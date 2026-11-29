@@ -1,0 +1,181 @@
+# Schema do banco de dados: versão 1
+
+Sistema de Agendamento de Quadras de Tênis · Supabase (PostgreSQL + Auth)
+
+Base: Documento de Visão v1.2 (RF01 a RF11, HU01 a HU10, RNF06 a RNF08, R5 a R7).
+
+Nesta versão o cliente não tem conta nem tabela própria (R5): o **nome e o telefone ficam dentro de `agendamentos`**, e o telefone (só dígitos, com DDD) é a identidade do cliente (P4).
+
+![Diagrama entidade-relacionamento](bate-bola-schema.png)
+
+## 1. Antes de aplicar
+
+1. Em **Authentication**, desligue a opção **Allow new users to sign up** (premissa P7: a conta do proprietário é criada pela equipe).
+2. **Não** desative o provedor de e-mail: o proprietário entra com e-mail e senha.
+3. O schema deve ficar como migration versionada em `supabase/migrations/<timestamp>_schema_inicial.sql`.
+4. Se o projeto já tem estas tabelas (por exemplo, veio de `supabase db pull`), **não rode o arquivo `schema_quadras_tenis.sql` de novo**. Nunca edite uma migration já aplicada: mudanças de schema entram em migrations novas.
+
+## 2. Tabelas
+
+### 2.1 `proprietarios` (RF07)
+
+Usuários do Supabase Auth que têm acesso à área restrita. O e-mail fica em `auth.users` e não é duplicado aqui.
+
+| Coluna | Tipo | Observação |
+| --- | --- | --- |
+| `user_id` | uuid | Chave primária e FK para `auth.users` (`on delete cascade`) |
+| `created_at` | timestamptz | |
+
+### 2.2 `quadras` (RF01, RF08, RF09)
+
+| Coluna | Tipo | Observação |
+| --- | --- | --- |
+| `id` | uuid | Chave primária |
+| `nome` | text | 1 a 80 caracteres |
+| `descricao` | text | Até 500 caracteres |
+| `ativa` | boolean | Disponível ou indisponível para agendamento (RF09) |
+| `excluida_em` | timestamptz | Remoção lógica (RF08): preserva o histórico dos relatórios |
+| `created_at`, `updated_at` | timestamptz | `updated_at` é mantido por trigger |
+
+O nome da quadra é único entre as quadras não removidas, sem diferenciar maiúsculas de minúsculas (índice `quadras_nome_unico`).
+
+### 2.3 `disponibilidades` (RF09, CT07)
+
+Janelas semanais de horas cheias em que cada quadra pode ser agendada.
+
+| Coluna | Tipo | Observação |
+| --- | --- | --- |
+| `id` | uuid | Chave primária |
+| `quadra_id` | uuid | FK para `quadras` (`on delete cascade`) |
+| `dia_semana` | smallint | 0 = domingo até 6 = sábado |
+| `hora_inicio` | smallint | 0 a 23 |
+| `hora_fim` | smallint | 1 a 24, **exclusiva** |
+| `created_at` | timestamptz | |
+
+A janela de 8 a 12 libera os horários 8, 9, 10 e 11. A restrição `hora_fim > hora_inicio` e uma restrição de exclusão (`disponibilidades_sem_sobreposicao`) impedem janelas sobrepostas na mesma quadra e no mesmo dia.
+
+Exemplo: segunda a sexta, das 8h às 18h, são cinco linhas (`dia_semana` de 1 a 5, `hora_inicio` 8, `hora_fim` 18).
+
+### 2.4 `agendamentos` (RF03 a RF06, RF10, RF11)
+
+| Coluna | Tipo | Observação |
+| --- | --- | --- |
+| `id` | uuid | Chave primária |
+| `quadra_id` | uuid | FK para `quadras` (`on delete restrict`) |
+| `data` | date | |
+| `hora_inicio` | smallint | 0 a 23 |
+| `hora_fim` | smallint | Gerada: `hora_inicio + 1` |
+| `nome_cliente` | text | 5 a 120 caracteres e ao menos um espaço (nome completo, RF03) |
+| `telefone_cliente` | text | Só dígitos, 10 ou 11 (DDD + número) |
+| `created_at` | timestamptz | |
+
+A duração é fixa em 1 hora (P5, R6), por isso só existe `hora_inicio`.
+
+A restrição única `agendamentos_quadra_horario_unico` sobre `(quadra_id, data, hora_inicio)` impede dois agendamentos no mesmo horário da mesma quadra, mesmo com acessos simultâneos (RF05, RNF08, CT05, risco R01).
+
+Índices: `(data, quadra_id)` para os filtros do proprietário e `(telefone_cliente, data)` para o limite diário.
+
+## 3. Regras de negócio no banco
+
+As regras valem para qualquer caminho de escrita, porque ficam no trigger `agendamentos_validar` (função `validar_agendamento`), e não só no app. Na ordem em que são verificadas:
+
+1. Bloqueio por telefone e data (`pg_advisory_xact_lock`), para que dois pedidos simultâneos não passem juntos do limite de 2 (RF04).
+2. A quadra precisa estar ativa e não removida.
+3. O horário precisa estar dentro de uma janela de `disponibilidades` da quadra, no dia da semana da data.
+4. O horário não pode já ter passado (fuso America/Sao_Paulo).
+5. A data não pode passar de 30 dias à frente. Esse horizonte impede que um script anônimo lote a agenda de meses. O número está no trigger e pode ser ajustado.
+6. No máximo 2 horários por dia para o mesmo telefone (RF04, CT04).
+
+Quando uma regra é violada, o erro é do tipo `P0001`, com a mensagem em português e o **código da regra em `details`** (`PostgrestException.details` no Flutter):
+
+| Código em `details` | Mensagem | Quem gera |
+| --- | --- | --- |
+| `DADOS_OBRIGATORIOS` | Informe o nome completo e o telefone. / Informe um telefone válido, com DDD. | `agendar_horario` |
+| `QUADRA_INDISPONIVEL` | Esta quadra não está disponível para agendamento. | trigger |
+| `FORA_DA_DISPONIBILIDADE` | Este horário está fora do período de funcionamento da quadra. | trigger |
+| `HORARIO_PASSADO` | Não é possível agendar um horário que já passou. | trigger |
+| `HORIZONTE_EXCEDIDO` | Só é possível agendar com até 30 dias de antecedência. | trigger |
+| `LIMITE_DIARIO` | O limite é de 2 horários por dia para o mesmo telefone. | trigger |
+| `HORARIO_OCUPADO` | Este horário não está mais disponível. | `agendar_horario`, ao violar a restrição única |
+
+## 4. Funções expostas ao cliente (sem login)
+
+O cliente nunca lê a tabela `agendamentos` (RNF07): ele só usa estas duas funções, que rodam com `security definer`.
+
+### `horarios_disponiveis(p_quadra_id uuid, p_data date)` (RF02, CT01)
+
+Devolve `hora_inicio` e `hora_fim` dos horários livres da quadra na data. Considera só quadras ativas, usa as janelas de `disponibilidades` do dia da semana, exclui horários já agendados e, para a data de hoje, exclui horas que já passaram.
+
+### `agendar_horario(p_quadra_id uuid, p_data date, p_hora_inicio smallint, p_nome text, p_telefone text)` (RF03, RF06, CT02 a CT05)
+
+Valida os dados, cria o agendamento e devolve a confirmação: `agendamento_id`, `quadra_nome`, `data`, `hora_inicio` e `hora_fim`.
+
+O telefone é normalizado antes de gravar: ficam só os dígitos e, se sobrarem 12 ou 13 dígitos começando por `55`, o código do país é removido. Assim `+55 31 99999-0000` e `(31) 99999-0000` viram a mesma chave, e o limite diário não pode ser burlado trocando a forma de digitar.
+
+### Funções auxiliares
+
+- `is_proprietario()`: devolve se o usuário logado está em `proprietarios`. É usada pelas policies.
+- `set_updated_at()`: trigger que atualiza `quadras.updated_at`.
+
+## 5. Permissões e RLS (RNF06, RNF07)
+
+Projetos novos do Supabase não expõem tabelas do schema `public` à Data API automaticamente, então o schema faz **GRANTs explícitos**. O RLS continua filtrando as linhas.
+
+| Papel | `quadras` | `disponibilidades` | `agendamentos` | `proprietarios` |
+| --- | --- | --- | --- | --- |
+| Anônimo | Lê só as ativas e não removidas | Nada | Nada | Nada |
+| Proprietário (`is_proprietario()`) | Tudo | Tudo | Lê e apaga | Nada pela API |
+
+- Ninguém insere em `agendamentos` pela API direta: o cliente usa `agendar_horario()`.
+- `proprietarios` não tem policy: só as funções `security definer` a leem.
+- O proprietário pode apagar um agendamento (erro, desistência ou agendamento indevido), e isso libera o horário.
+
+## 6. Implantação
+
+A conta do proprietário é criada pela equipe (P7): crie o usuário em **Authentication > Users** e registre o `uuid` dele. É um dado de implantação, não uma mudança de schema, então não precisa virar migration.
+
+```sql
+insert into public.proprietarios (user_id) values ('<uuid do usuário criado no Auth>');
+```
+
+## 7. Comportamentos decididos
+
+Para constar no relatório:
+
+- Desativar ou remover uma quadra, ou reduzir sua disponibilidade, **não cancela** agendamentos já feitos. A tela do proprietário deve avisar dos agendamentos futuros.
+- O proprietário enxerga quadras com `excluida_em` preenchido. O app deve filtrar `excluida_em is null` nas listas do dia a dia.
+- O telefone não é verificado (P4): qualquer pessoa pode usar o número de outra e consumir a cota diária dela. É uma limitação aceita no protótipo.
+- LGPD (R7, RNF07): o banco só restringe o acesso. Faltam, no app, o aviso de consentimento no formulário e uma política de retenção, por exemplo:
+
+```sql
+delete from public.agendamentos where data < current_date - interval '12 months';
+```
+
+## 8. Exemplo de relatório de locações (RF11, CT08)
+
+O RLS restringe a consulta ao proprietário. Troque o período conforme o relatório.
+
+```sql
+select q.nome as quadra, a.data, a.hora_inicio, a.hora_fim,
+       a.nome_cliente, a.telefone_cliente
+from public.agendamentos a
+join public.quadras q on q.id = a.quadra_id
+where a.data between '2026-11-01' and '2026-11-30'
+order by a.data, a.hora_inicio, q.nome;
+```
+
+## 9. Requisitos e onde são atendidos
+
+| Requisito | Onde no schema |
+| --- | --- |
+| RF01 Consultar quadras | `quadras` com a policy pública (só ativas) |
+| RF02 Consultar horários | `horarios_disponiveis()` |
+| RF03 Agendar horário | `agendar_horario()` e `agendamentos` |
+| RF04 Limite de 2 por dia | Trigger `agendamentos_validar` |
+| RF05 Evitar conflito | Restrição única `agendamentos_quadra_horario_unico` |
+| RF06 Confirmar agendamento | Retorno de `agendar_horario()` |
+| RF07 Login do proprietário | Supabase Auth e `proprietarios` |
+| RF08 Gerenciar quadras | `quadras` (remoção lógica) e policy do proprietário |
+| RF09 Disponibilizar quadras | `disponibilidades` e `quadras.ativa` |
+| RF10 Consultar agendamentos | `agendamentos` (leitura pelo proprietário) e seus índices |
+| RF11 Relatório de locações | Consulta da seção 8 |
