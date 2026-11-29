@@ -24,9 +24,9 @@ Aprovadas pelo grupo em 24/11/2026 (task T50, issue #62). Para mudar uma decisã
 
 ## Pontos de atenção
 
-- **Privacidade (RNF07):** o cliente não tem login, então o app usa a chave pública do Supabase. As regras de acesso (RLS) deixam o público ver só os horários ocupados, nunca nome e telefone.
-- **Chaves:** a chave pública (`anon`) pode ir no app. A chave `service_role` nunca vai para o código nem para o repositório.
+- **Privacidade (RNF07):** o cliente não tem login, então a aplicação web usa a chave pública do Supabase. As regras de acesso (RLS) deixam o público ver só os horários ocupados, nunca nome e telefone.
+- **Chaves:** a chave pública (`anon`) pode ir na aplicação web. A chave `service_role` nunca vai para o código nem para o repositório.
 - **Reservas falsas:** sem login, alguém pode reservar com telefones inventados. Risco aceito nesta versão.
 - **Pausa do Supabase gratuito:** o projeto pausa após uma semana sem uso (R07). Abrir o sistema antes das apresentações de 11 e 15/12.
-- **Desempenho (RNF05):** o Flutter Web demora no primeiro carregamento em celulares simples. Medir cedo com o app publicado.
+- **Desempenho (RNF05):** o Flutter Web demora no primeiro carregamento em celulares simples. Medir cedo com a aplicação publicada no GitHub Pages.
 - **Endereço no Pages:** o build precisa de `--base-href` com o nome do repositório, senão a página publicada abre em branco.
