@@ -6,4 +6,5 @@ supabase/.temp
 
 # Environment
 .env*
+!.env.example
 env.json
