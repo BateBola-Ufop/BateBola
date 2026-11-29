@@ -8,6 +8,7 @@
 | [Cronograma](cronograma.md) | Marcos, linha de base, caminho crítico e ligação com os épicos |
 | [Custos](custos.md) | Orçamento, custo por papel e controle de valor agregado |
 | [Riscos](riscos.md) | Registro de riscos, respostas e reservas |
+| [Primeira execução](primeira-execucao.md) | Instalar o Flutter, rodar a aplicação, testar PRs e problemas comuns |
 | [Como contribuir](../CONTRIBUTING.md) | Branches, commits, pull requests e Definition of Done |
 
 Os documentos originais (Word, Excel e GanttProject) foram entregues no Moodle e ficam na pasta do grupo no Drive. Os arquivos daqui são resumos para consulta durante o desenvolvimento.

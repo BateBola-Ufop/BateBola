@@ -65,8 +65,11 @@ batebola/
 
 ## 🚀 Como rodar
 
+> 🆕 **Primeira vez?** Siga o passo a passo em [`docs/primeira-execucao.md`](docs/primeira-execucao.md): instalação do Flutter, onde abrir a aplicação, como testar o PR de alguém e problemas comuns.
+
 ### Pré-requisitos
-- Flutter 3.x instalado (`flutter doctor` sem erros)
+- Flutter **3.50.1** (canal stable, Dart 3.14), a versão fixada para todo o grupo. Confira com `flutter --version`; se estiver mais antigo, rode `flutter upgrade`
+- `flutter doctor` com `[√]` em **Flutter** e **Chrome** (Android e Visual Studio não são necessários)
 - Google Chrome
 - Um projeto criado no [Supabase](https://supabase.com)
 
