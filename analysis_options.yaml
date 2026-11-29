@@ -1,0 +1,20 @@
+# Regras de análise estática do BateBola (T02).
+# Rode `flutter analyze` e `dart format .` antes de abrir um pull request.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - supabase/**
+    - node_modules/**
+    - web/**
+
+linter:
+  rules:
+    avoid_print: true
+    prefer_single_quotes: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    prefer_final_locals: true
+    always_declare_return_types: true
+    directives_ordering: true
