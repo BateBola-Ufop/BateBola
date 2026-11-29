@@ -90,7 +90,7 @@ flutter run -d chrome \
   --dart-define=SUPABASE_ANON_KEY=SUA_ANON_KEY
 ```
 
-> ⚠️ Nunca coloque a chave `service_role` no código nem no repositório. O app usa apenas a chave pública (`anon`).
+> ⚠️ Nunca coloque a chave `service_role` no código nem no repositório. A aplicação web usa apenas a chave pública (`anon`).
 
 ---
 
