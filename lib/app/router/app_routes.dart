@@ -1,0 +1,22 @@
+/// Todas as URLs do app. Ao criar uma tela nova, registre a rota aqui primeiro
+/// e atualize docs/rotas.md.
+class AppRoutes {
+  AppRoutes._();
+
+  // Cliente (sem login)
+  static const inicio = '/';
+  static const quadras = '/quadras';
+  static const horarios = '/quadras/:quadraId/horarios';
+  static const reserva = '/reserva';
+  static const confirmacao = '/confirmacao';
+
+  // Proprietário
+  static const proprietarioEntrar = '/proprietario/entrar';
+  static const proprietarioQuadras = '/proprietario/quadras';
+  static const proprietarioAgendamentos = '/proprietario/agendamentos';
+  static const proprietarioRelatorios = '/proprietario/relatorios';
+
+  /// Endereço dos horários de uma quadra (preenche o :quadraId).
+  static String horariosDaQuadra(String quadraId) =>
+      '/quadras/$quadraId/horarios';
+}

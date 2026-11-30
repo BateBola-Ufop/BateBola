@@ -1,41 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Raiz da aplicação. Rotas e tema entram aqui nas próximas tasks.
-class BateBolaApp extends StatelessWidget {
+import '../core/theme/app_theme.dart';
+import 'router/app_router.dart';
+
+/// Raiz da aplicação: tema e rotas.
+class BateBolaApp extends StatefulWidget {
   const BateBolaApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'BateBola',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
-      ),
-      home: const _EmConstrucao(),
-    );
-  }
+  State<BateBolaApp> createState() => _BateBolaAppState();
 }
 
-class _EmConstrucao extends StatelessWidget {
-  const _EmConstrucao();
+class _BateBolaAppState extends State<BateBolaApp> {
+  final _router = createAppRouter();
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('BateBola', style: textTheme.headlineMedium),
-            const SizedBox(height: 8),
-            Text('Agendamento de quadras de tênis', style: textTheme.bodyLarge),
-            const SizedBox(height: 4),
-            Text('Em construção', style: textTheme.bodySmall),
-          ],
-        ),
-      ),
+    return MaterialApp.router(
+      title: 'BateBola',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      routerConfig: _router,
     );
   }
 }
