@@ -1,10 +1,39 @@
-# Ignore
-node_modules
-
-# Supabase
-supabase/.temp
-
-# Environment
-.env*
+# Segredos
+.env
+.env.*
 !.env.example
 env.json
+*.pem
+*.key
+
+# Node e Supabase CLI
+node_modules/
+supabase/.temp/
+
+# Flutter e Dart
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+.widget_preview/
+migrate_working_dir/
+
+# Logs
+*.log
+
+# Sistemas operacionais
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editores e IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
