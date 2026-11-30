@@ -4,6 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/layout/responsive_scaffold.dart';
 import '../../core/widgets/not_found_page.dart';
 import '../../core/widgets/placeholder_page.dart';
+import '../../features/agendamento/domain/reserva.dart';
+import '../../features/agendamento/presentation/pages/confirmacao_page.dart';
+import '../../features/agendamento/presentation/pages/horarios_page.dart';
+import '../../features/agendamento/presentation/pages/lista_quadras_page.dart';
+import '../../features/agendamento/presentation/pages/reserva_page.dart';
 import 'app_routes.dart';
 
 const _menuCliente = [
@@ -33,8 +38,8 @@ const _menuProprietario = [
   ),
 ];
 
-/// Cria o roteador do app. As telas abaixo são provisórias: cada task troca o
-/// `PlaceholderPage` pela tela real (o ID da task aparece na própria tela).
+/// Cria o roteador do app. As telas do proprietário ainda são provisórias: cada
+/// task troca o `PlaceholderPage` pela tela real (o ID da task aparece na tela).
 GoRouter createAppRouter() {
   return GoRouter(
     initialLocation: AppRoutes.inicio,
@@ -58,23 +63,28 @@ GoRouter createAppRouter() {
         routes: [
           GoRoute(
             path: AppRoutes.quadras,
-            builder: (context, state) =>
-                const PlaceholderPage(title: 'Quadras', task: 'T25'),
+            builder: (context, state) => const ListaQuadrasPage(),
           ),
           GoRoute(
             path: AppRoutes.horarios,
             builder: (context, state) =>
-                const PlaceholderPage(title: 'Horários livres', task: 'T26'),
+                HorariosPage(quadraId: state.pathParameters['quadraId']!),
           ),
           GoRoute(
             path: AppRoutes.reserva,
-            builder: (context, state) =>
-                const PlaceholderPage(title: 'Reservar horário', task: 'T28'),
+            builder: (context, state) {
+              final extra = state.extra;
+              return ReservaPage(
+                horario: extra is HorarioEscolhido ? extra : null,
+              );
+            },
           ),
           GoRoute(
             path: AppRoutes.confirmacao,
-            builder: (context, state) =>
-                const PlaceholderPage(title: 'Reserva confirmada', task: 'T30'),
+            builder: (context, state) {
+              final extra = state.extra;
+              return ConfirmacaoPage(reserva: extra is Reserva ? extra : null);
+            },
           ),
           GoRoute(
             path: AppRoutes.proprietarioEntrar,
