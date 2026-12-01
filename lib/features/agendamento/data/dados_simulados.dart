@@ -37,7 +37,11 @@ typedef _ReservaSeed = ({
 class DadosSimulados {
   DadosSimulados._();
 
-  static const quadras = [
+  /// Quadras cadastradas. Os testes trocam a lista (por exemplo, para não haver
+  /// nenhuma quadra ativa).
+  static List<Quadra> quadras = List.of(_quadrasIniciais);
+
+  static const _quadrasIniciais = [
     Quadra(id: '1', nome: 'Quadra 1', descricao: 'Saibro, coberta'),
     Quadra(id: '3', nome: 'Quadra 3', descricao: 'Rápida, descoberta'),
     // Desativada: serve para mostrar que ela não aparece para o cliente.
@@ -137,6 +141,7 @@ class DadosSimulados {
   /// Volta ao estado inicial (só para testes).
   static void reiniciar() {
     _reservas.clear();
+    quadras = List.of(_quadrasIniciais);
     _contador = 0;
     agora = DateTime.now;
     atraso = const Duration(milliseconds: 400);
@@ -151,6 +156,18 @@ class DadosSimulados {
     for (final quadra in quadras)
       if (quadra.ativa) quadra,
   ];
+
+  /// Versão assíncrona de [quadrasAtivas], como será a leitura no banco: demora
+  /// um pouco e pode falhar.
+  static Future<List<Quadra>> buscarQuadrasAtivas() async {
+    if (atraso != Duration.zero) {
+      await Future<void>.delayed(atraso);
+    }
+    if (simularFalha) {
+      throw Exception('Falha simulada ao buscar as quadras.');
+    }
+    return quadrasAtivas();
+  }
 
   static Quadra? quadraPorId(String id) {
     for (final quadra in quadras) {
