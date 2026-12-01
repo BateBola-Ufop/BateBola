@@ -21,17 +21,19 @@ class HorarioEscolhido {
   String get rotulo => '${rotuloInicio(hora)} às ${rotuloInicio(hora + 1)}';
 }
 
-/// Reserva confirmada.
+/// Reserva confirmada (uma linha de `agendamentos` no banco).
 class Reserva {
   const Reserva({
+    required this.id,
     required this.horario,
     required this.nomeCliente,
     required this.telefone,
   });
 
+  final String id;
   final HorarioEscolhido horario;
   final String nomeCliente;
 
-  /// Só dígitos, com DDD.
+  /// Só dígitos, com DDD (sem o código do país).
   final String telefone;
 }

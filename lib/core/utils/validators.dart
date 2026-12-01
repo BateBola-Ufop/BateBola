@@ -1,5 +1,6 @@
 /// Validadores dos campos de formulário. Retornam a mensagem de erro, ou
-/// `null` quando o valor é válido.
+/// `null` quando o valor é válido. As regras de nome e telefone são as mesmas
+/// do banco (docs/db/schema_bate_bola.md, tabela `agendamentos`).
 class Validators {
   Validators._();
 
@@ -11,11 +12,24 @@ class Validators {
   /// Remove tudo que não for dígito (útil para guardar o telefone padronizado).
   static String onlyDigits(String value) => value.replaceAll(RegExp(r'\D'), '');
 
-  /// Celular com DDD: 11 dígitos, como na máscara (00) 00000-0000.
+  /// Nome completo: de 5 a 120 caracteres e ao menos um espaço (nome e
+  /// sobrenome).
+  static String? nomeCompleto(String? value) {
+    final nome = value?.trim() ?? '';
+    if (nome.isEmpty) return 'Informe seu nome completo';
+    if (nome.length < 5 || !nome.contains(' ')) {
+      return 'Informe nome e sobrenome';
+    }
+    if (nome.length > 120) return 'O nome pode ter no máximo 120 caracteres';
+    return null;
+  }
+
+  /// Telefone com DDD: 10 dígitos (fixo) ou 11 (celular).
   static String? phone(String? value) {
     if (required(value) != null) return 'Informe o telefone';
-    return onlyDigits(value!).length == 11
+    final digitos = onlyDigits(value!).length;
+    return (digitos == 10 || digitos == 11)
         ? null
-        : 'Telefone inválido. Use o DDD e 9 dígitos';
+        : 'Informe um telefone válido, com DDD';
   }
 }
