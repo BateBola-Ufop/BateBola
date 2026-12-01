@@ -9,7 +9,7 @@ widget novo, veja se já existe um aqui. Cores e espaçamentos vêm de
 | `AppPrimaryButton`, `AppSecondaryButton` | `app_buttons.dart` | Botões da tela |
 | `AppTextField` | `app_text_field.dart` | Campo de texto com rótulo e asterisco de obrigatório |
 | `AppPhoneField` | `app_phone_field.dart` | Celular com DDD, máscara `(00) 00000-0000` |
-| `AppDateField` | `app_date_field.dart` | Campo que abre o seletor de data (exibe dd/MM/aaaa) |
+| `AppDateField` | `app_date_field.dart` | Campo que abre o seletor de data, em português (exibe dd/MM/aaaa) |
 | `LoadingView` | `state_views.dart` | Estado de carregamento |
 | `ErrorView` | `state_views.dart` | Estado de erro, com botão "Tentar novamente" (`onRetry`) |
 | `EmptyView` | `state_views.dart` | Estado vazio, com ação opcional |
@@ -19,8 +19,5 @@ widget novo, veja se já existe um aqui. Cores e espaçamentos vêm de
 
 - `Validators.required`, `Validators.phone` e `Validators.onlyDigits` em `lib/core/utils/validators.dart`.
 - Para guardar o telefone padronizado, use `Validators.onlyDigits(controller.text)`.
-- `Formatters.date` em `lib/core/utils/formatters.dart`.
-
-## Pendências
-
-- O seletor de data aparece em inglês até a T61 configurar o pt-BR no app.
+- `Formatters.date` e `Formatters.dateLong` em `lib/core/utils/formatters.dart`.
+- `hojeEmBrasilia()` em `lib/core/utils/data_hora.dart`. Veja `docs/idioma-e-datas.md`.
