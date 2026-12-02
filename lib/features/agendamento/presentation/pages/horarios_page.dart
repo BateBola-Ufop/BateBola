@@ -21,7 +21,7 @@ class HorariosPage extends StatefulWidget {
 }
 
 class _HorariosPageState extends State<HorariosPage> {
-  DateTime _data = DadosSimulados.primeiroDiaAberto(DateTime.now());
+  DateTime _data = DateTime.now();
 
   @override
   Widget build(BuildContext context) {
