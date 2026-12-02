@@ -23,4 +23,18 @@ class Formatters {
     if (value == null) return '';
     return DateFormat("EEEE, d 'de' MMMM 'de' y", _locale).format(value);
   }
+
+  /// Telefone com DDD, só dígitos, no padrão fixo `(00) 0000-0000` (10
+  /// dígitos) ou celular `(00) 00000-0000` (11 dígitos).
+  static String phone(String digitos) {
+    if (digitos.length == 11) {
+      return '(${digitos.substring(0, 2)}) '
+          '${digitos.substring(2, 7)}-${digitos.substring(7)}';
+    }
+    if (digitos.length == 10) {
+      return '(${digitos.substring(0, 2)}) '
+          '${digitos.substring(2, 6)}-${digitos.substring(6)}';
+    }
+    return digitos;
+  }
 }

@@ -5,6 +5,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../domain/reserva.dart';
@@ -63,7 +64,7 @@ class ConfirmacaoPage extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Text('Nome: ${reserva.nomeCliente}', style: text.bodyLarge),
             Text(
-              'Telefone: ${_telefoneFormatado(reserva.telefone)}',
+              'Telefone: ${Formatters.phone(reserva.telefone)}',
               style: text.bodyLarge,
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -75,11 +76,5 @@ class ConfirmacaoPage extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _telefoneFormatado(String digitos) {
-    if (digitos.length != 11) return digitos;
-    return '(${digitos.substring(0, 2)}) '
-        '${digitos.substring(2, 7)}-${digitos.substring(7)}';
   }
 }

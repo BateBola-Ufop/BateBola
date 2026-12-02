@@ -20,6 +20,11 @@ void main() {
         'quarta-feira, 2 de dezembro de 2026',
       );
     });
+
+    test('phone formata celular (11 dígitos) e fixo (10 dígitos)', () {
+      expect(Formatters.phone('31999998888'), '(31) 99999-8888');
+      expect(Formatters.phone('3133334444'), '(31) 3333-4444');
+    });
   });
 
   group('hojeEmBrasilia', () {
