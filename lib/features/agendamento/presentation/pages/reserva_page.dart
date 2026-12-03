@@ -9,7 +9,10 @@ import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_phone_field.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../data/dados_simulados.dart';
+import '../../domain/agendamento_erro.dart';
 import '../../domain/reserva.dart';
+import '../widgets/erro_reserva.dart';
 import '../widgets/resumo_horario.dart';
 
 /// Formulário de reserva: o cliente informa nome completo e telefone.
@@ -28,6 +31,9 @@ class _ReservaPageState extends State<ReservaPage> {
   final _nome = TextEditingController();
   final _telefone = TextEditingController();
 
+  bool _enviando = false;
+  AgendamentoException? _erro;
+
   @override
   void dispose() {
     _nome.dispose();
@@ -35,17 +41,32 @@ class _ReservaPageState extends State<ReservaPage> {
     super.dispose();
   }
 
-  void _confirmar(HorarioEscolhido horario) {
+  Future<void> _confirmar(HorarioEscolhido horario) async {
     if (!_formKey.currentState!.validate()) return;
 
-    final reserva = Reserva(
-      horario: horario,
-      nomeCliente: _nome.text.trim(),
-      telefone: Validators.onlyDigits(_telefone.text),
-    );
-    // TODO(back-end): registrar a reserva (função no banco, limite de 2
-    // horários por dia por telefone).
-    context.go(AppRoutes.confirmacao, extra: reserva);
+    setState(() {
+      _enviando = true;
+      _erro = null;
+    });
+
+    try {
+      // TODO(back-end): trocar por agendar_horario(...) do Supabase
+      // (docs/db/schema_bate_bola.md, seção 4). O banco devolve o código da
+      // regra violada em `details`; use CodigoErroAgendamento.doBanco.
+      final reserva = await DadosSimulados.agendar(
+        horario: horario,
+        nome: _nome.text,
+        telefone: _telefone.text,
+      );
+      if (!mounted) return;
+      context.go(AppRoutes.confirmacao, extra: reserva);
+    } on AgendamentoException catch (erro) {
+      if (!mounted) return;
+      setState(() {
+        _erro = erro;
+        _enviando = false;
+      });
+    }
   }
 
   @override
@@ -64,6 +85,7 @@ class _ReservaPageState extends State<ReservaPage> {
     }
 
     final text = Theme.of(context).textTheme;
+    final erro = _erro;
 
     return PageBody(
       child: Column(
@@ -97,10 +119,7 @@ class _ReservaPageState extends State<ReservaPage> {
                         label: 'Nome completo',
                         hint: 'Seu nome',
                         controller: _nome,
-                        validator: (valor) => Validators.required(
-                          valor,
-                          message: 'Informe seu nome completo',
-                        ),
+                        validator: Validators.nomeCompleto,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       AppPhoneField(
@@ -108,9 +127,18 @@ class _ReservaPageState extends State<ReservaPage> {
                         textInputAction: TextInputAction.done,
                       ),
                       const SizedBox(height: AppSpacing.lg),
+                      if (erro != null) ...[
+                        ErroReserva(
+                          erro: erro,
+                          onEscolherOutro: () => context.go(
+                            AppRoutes.horariosDaQuadra(horario.quadra.id),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
                       AppPrimaryButton(
-                        label: 'Confirmar reserva',
-                        onPressed: () => _confirmar(horario),
+                        label: _enviando ? 'Enviando...' : 'Confirmar reserva',
+                        onPressed: _enviando ? null : () => _confirmar(horario),
                       ),
                     ],
                   ),

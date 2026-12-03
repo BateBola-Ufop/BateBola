@@ -4,7 +4,7 @@ Regras de trabalho do grupo no BateBola. Valem para código e documentação.
 
 ## 1. Escolher uma task
 
-- As tasks ficam nas [issues](https://github.com/JasminCordeiro/BateBola/issues) e no [quadro do projeto](https://github.com/users/JasminCordeiro/projects/4).
+- As tasks ficam nas [issues](https://github.com/BateBola-Ufop/BateBola/issues) e no [quadro do projeto](https://github.com/users/JasminCordeiro/projects/4).
 - Cada task tem um ID (`T01` a `T63`) e pertence a um épico (pacote da EAP).
 - A label `papel:*` mostra de qual papel é a task. Veja quem ocupa cada papel em [`docs/equipe.md`](docs/equipe.md).
 - Ao começar, atribua a issue a você e mude o Status para **In Progress** no quadro.

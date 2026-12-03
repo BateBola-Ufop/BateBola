@@ -1,0 +1,61 @@
+# T07 – Publica a aplicação no GitHub Pages a cada merge no main.
+# Endereço: https://batebola-ufop.github.io/BateBola/
+name: Publicação no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1 # versão fixada pelo grupo (decisão 1)
+          channel: stable
+          cache: true
+
+      - name: Dependências
+        run: flutter pub get
+
+      # O --base-href precisa ser o nome do repositório, com as maiúsculas,
+      # senão a página publicada abre em branco.
+      # As chaves vêm dos secrets do repositório (Settings → Secrets and
+      # variables → Actions). Só a chave pública (anon), nunca a service_role.
+      - name: Build
+        run: >
+          flutter build web --release
+          --base-href /BateBola/
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    name: Publicar
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

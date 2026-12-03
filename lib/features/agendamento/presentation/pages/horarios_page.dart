@@ -12,16 +12,43 @@ import '../../domain/reserva.dart';
 
 /// Horários livres de uma quadra em uma data.
 class HorariosPage extends StatefulWidget {
-  const HorariosPage({super.key, required this.quadraId});
+  const HorariosPage({super.key, required this.quadraId, this.dataInicial});
 
   final String quadraId;
+
+  /// Data mostrada ao abrir. Padrão: o primeiro dia com horários livres.
+  final DateTime? dataInicial;
 
   @override
   State<HorariosPage> createState() => _HorariosPageState();
 }
 
 class _HorariosPageState extends State<HorariosPage> {
-  DateTime _data = DateTime.now();
+  late DateTime _data;
+  Future<List<int>>? _horarios;
+
+  @override
+  void initState() {
+    super.initState();
+    final quadra = DadosSimulados.quadraPorId(widget.quadraId);
+    final hoje = DadosSimulados.hoje();
+    _data =
+        widget.dataInicial ??
+        (quadra == null
+            ? hoje
+            : DadosSimulados.primeiroDiaComHorarios(quadra, hoje));
+    _carregar();
+  }
+
+  void _carregar() {
+    final quadra = DadosSimulados.quadraPorId(widget.quadraId);
+    if (quadra == null || !quadra.ativa) {
+      _horarios = null;
+      return;
+    }
+    // TODO(back-end): trocar pela função horarios_disponiveis (T57).
+    _horarios = DadosSimulados.buscarHorariosLivres(quadra, _data);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,8 +66,7 @@ class _HorariosPageState extends State<HorariosPage> {
     }
 
     final text = Theme.of(context).textTheme;
-    // TODO(back-end): buscar os horários livres no repositório.
-    final horarios = DadosSimulados.horariosLivres(quadra, _data);
+    final hoje = DadosSimulados.hoje();
 
     return PageBody(
       child: Column(
@@ -64,7 +90,14 @@ class _HorariosPageState extends State<HorariosPage> {
             child: AppDateField(
               value: _data,
               isRequired: false,
-              onChanged: (data) => setState(() => _data = data),
+              firstDate: hoje,
+              lastDate: hoje.add(
+                const Duration(days: DadosSimulados.horizonteDias),
+              ),
+              onChanged: (data) => setState(() {
+                _data = data;
+                _carregar();
+              }),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -73,32 +106,53 @@ class _HorariosPageState extends State<HorariosPage> {
             style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text('Cada horário dura 1 hora.', style: text.bodyMedium),
+          Text(
+            'Cada horário dura 1 hora. Dá para agendar até '
+            '${DadosSimulados.horizonteDias} dias à frente.',
+            style: text.bodyMedium,
+          ),
           const SizedBox(height: AppSpacing.md),
-          if (horarios.isEmpty)
-            Text(
-              'Sem horários livres nesta data. Escolha outra data.',
-              style: text.bodyLarge,
-            )
-          else
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final hora in horarios)
-                  _HorarioButton(
-                    hora: hora,
-                    onPressed: () => context.go(
-                      AppRoutes.reserva,
-                      extra: HorarioEscolhido(
-                        quadra: quadra,
-                        data: _data,
-                        hora: hora,
+          FutureBuilder<List<int>>(
+            future: _horarios,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const LoadingView(message: 'Carregando horários...');
+              }
+              if (snapshot.hasError) {
+                return ErrorView(
+                  message: 'Não foi possível carregar os horários.',
+                  onRetry: () => setState(_carregar),
+                );
+              }
+
+              final horarios = snapshot.data ?? const <int>[];
+              if (horarios.isEmpty) {
+                return Text(
+                  'Não há horários livres nesta data. Escolha outra data.',
+                  style: text.bodyLarge,
+                );
+              }
+
+              return Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final hora in horarios)
+                    _HorarioButton(
+                      hora: hora,
+                      onPressed: () => context.go(
+                        AppRoutes.reserva,
+                        extra: HorarioEscolhido(
+                          quadra: quadra,
+                          data: _data,
+                          hora: hora,
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );

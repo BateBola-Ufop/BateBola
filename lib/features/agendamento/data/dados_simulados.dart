@@ -1,65 +1,177 @@
 import '../../quadras/domain/quadra.dart';
+import '../domain/agendamento_erro.dart';
+import '../domain/reserva.dart';
 
-/// Horário de seg. a sáb., 8h às 22h, usado nas quadras de exemplo.
-const _janelasPadrao = [
-  JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 22),
-  JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 22),
-  JanelaFuncionamento(diaSemana: 3, horaInicio: 8, horaFim: 22),
-  JanelaFuncionamento(diaSemana: 4, horaInicio: 8, horaFim: 22),
-  JanelaFuncionamento(diaSemana: 5, horaInicio: 8, horaFim: 22),
-  JanelaFuncionamento(diaSemana: 6, horaInicio: 8, horaFim: 22),
-];
+/// Reserva do seed (docs/db/seed_v1.md). [dias] conta a partir da segunda-feira
+/// da semana atual, como no seed do banco.
+typedef _ReservaSeed = ({
+  int dias,
+  String quadraId,
+  int hora,
+  String nome,
+  String telefone,
+});
 
-const _quadrasSemente = [
-  Quadra(
-    id: '1',
-    nome: 'Quadra 1',
-    descricao: 'Saibro, coberta e com iluminação noturna',
-    janelas: _janelasPadrao,
-  ),
-  Quadra(
-    id: '2',
-    nome: 'Quadra 2',
-    descricao: 'Piso rápido, descoberta',
-    janelas: _janelasPadrao,
-  ),
-  Quadra(
-    id: '3',
-    nome: 'Quadra 3',
-    descricao: 'Em manutenção',
-    ativa: false,
-    janelas: _janelasPadrao,
-  ),
-];
-
-/// Dados de exemplo das telas do cliente (T62) e do painel do proprietário
-/// (T20, T21, T23).
+/// Dados e regras de exemplo das telas do cliente (T62) e do painel do
+/// proprietário (T20, T21, T22, T23).
+///
+/// Imita o banco (docs/db/schema_bate_bola.md e seed_v1.md): quadras do seed,
+/// janelas de funcionamento, as mesmas reservas do seed, limite de 2 horários
+/// por dia por telefone, horizonte de 30 dias e os códigos de erro das regras.
 ///
 /// TODO(back-end): trocar por dados reais quando a camada de acesso aos dados
-/// estiver pronta. As telas só usam os métodos desta classe.
+/// (T58) estiver pronta. `buscarHorariosLivres` equivale a
+/// `horarios_disponiveis` (T57) e `agendar` a `agendar_horario`. As telas só
+/// usam os métodos desta classe.
 class DadosSimulados {
   DadosSimulados._();
 
-  static List<Quadra> _quadras = List.of(_quadrasSemente);
-  static int _contador = _quadrasSemente.length;
+  /// Quadras cadastradas, ativas ou não. Os testes trocam a lista (por
+  /// exemplo, para não haver nenhuma quadra ativa).
+  static List<Quadra> quadras = List.of(_quadrasIniciais);
+
+  static const _quadrasIniciais = [
+    // Segunda a sexta, das 8h às 18h; sábado, das 8h às 12h.
+    Quadra(
+      id: '1',
+      nome: 'Quadra 1',
+      descricao: 'Saibro, coberta',
+      janelas: [
+        JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 3, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 4, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 5, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 6, horaInicio: 8, horaFim: 12),
+      ],
+    ),
+    // Segunda a sexta, das 8h às 18h.
+    Quadra(
+      id: '3',
+      nome: 'Quadra 3',
+      descricao: 'Rápida, descoberta',
+      janelas: [
+        JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 3, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 4, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 5, horaInicio: 8, horaFim: 18),
+      ],
+    ),
+    // Desativada: serve para mostrar que ela não aparece para o cliente.
+    Quadra(id: '4', nome: 'Quadra 4', descricao: 'Em manutenção', ativa: false),
+  ];
+
+  /// Até quantos dias à frente é possível agendar.
+  static const horizonteDias = 30;
+
+  /// Máximo de horários por dia para o mesmo telefone.
+  static const limitePorDia = 2;
+
+  static const _seed = <_ReservaSeed>[
+    (
+      dias: 7,
+      quadraId: '1',
+      hora: 9,
+      nome: 'Maria Souza Lima',
+      telefone: '31999990001',
+    ),
+    (
+      dias: 7,
+      quadraId: '1',
+      hora: 10,
+      nome: 'João Pereira Alves',
+      telefone: '31999990002',
+    ),
+    (
+      dias: 8,
+      quadraId: '1',
+      hora: 10,
+      nome: 'Carlos Eduardo Dias',
+      telefone: '31999990000',
+    ),
+    (
+      dias: 8,
+      quadraId: '1',
+      hora: 11,
+      nome: 'Carlos Eduardo Dias',
+      telefone: '31999990000',
+    ),
+    (
+      dias: 9,
+      quadraId: '3',
+      hora: 14,
+      nome: 'Ana Clara Rocha',
+      telefone: '31999990003',
+    ),
+    (
+      dias: 12,
+      quadraId: '1',
+      hora: 9,
+      nome: 'Beatriz Nogueira Costa',
+      telefone: '31999990004',
+    ),
+    (
+      dias: 21,
+      quadraId: '3',
+      hora: 15,
+      nome: 'Eduardo Martins Prado',
+      telefone: '31999990005',
+    ),
+  ];
+
+  /// Relógio usado pelas regras. Os testes trocam por uma data fixa.
+  static DateTime Function() agora = DateTime.now;
+
+  /// Tempo de espera que imita a chamada ao banco. Os testes usam zero.
+  static Duration atraso = const Duration(milliseconds: 400);
+
+  /// Faz `buscarHorariosLivres` falhar, para testar a tela de erro.
+  static bool simularFalha = false;
+
+  static final List<Reserva> _reservas = [];
+  static int _contador = 0;
+
+  /// Próximo id de quadra cadastrada no painel (as do seed vão até 4).
+  static int _contadorQuadras = 4;
 
   /// Volta ao estado inicial (só para testes).
   static void reiniciar() {
-    _quadras = List.of(_quadrasSemente);
-    _contador = _quadrasSemente.length;
+    _reservas.clear();
+    quadras = List.of(_quadrasIniciais);
+    _contador = 0;
+    _contadorQuadras = 4;
+    agora = DateTime.now;
+    atraso = const Duration(milliseconds: 400);
+    simularFalha = false;
   }
 
+  /// Data de hoje, sem a hora.
+  static DateTime hoje() => _soData(agora());
+
   /// Todas as quadras, ativas ou não (para o painel do proprietário).
-  static List<Quadra> todasQuadras() => List.unmodifiable(_quadras);
+  static List<Quadra> todasQuadras() => List.unmodifiable(quadras);
 
   /// Só as quadras ativas aparecem para o cliente.
   static List<Quadra> quadrasAtivas() => [
-    for (final quadra in _quadras)
+    for (final quadra in quadras)
       if (quadra.ativa) quadra,
   ];
 
+  /// Versão assíncrona de [quadrasAtivas], como será a leitura no banco: demora
+  /// um pouco e pode falhar.
+  static Future<List<Quadra>> buscarQuadrasAtivas() async {
+    if (atraso != Duration.zero) {
+      await Future<void>.delayed(atraso);
+    }
+    if (simularFalha) {
+      throw Exception('Falha simulada ao buscar as quadras.');
+    }
+    return quadrasAtivas();
+  }
+
   static Quadra? quadraPorId(String id) {
-    for (final quadra in _quadras) {
+    for (final quadra in quadras) {
       if (quadra.id == id) return quadra;
     }
     return null;
@@ -72,12 +184,12 @@ class DadosSimulados {
     required List<JanelaFuncionamento> janelas,
   }) {
     final quadra = Quadra(
-      id: '${++_contador}',
+      id: '${++_contadorQuadras}',
       nome: nome,
       descricao: descricao,
       janelas: janelas,
     );
-    _quadras.add(quadra);
+    quadras.add(quadra);
     return quadra;
   }
 
@@ -88,8 +200,8 @@ class DadosSimulados {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
   }) {
-    final indice = _quadras.indexWhere((quadra) => quadra.id == id);
-    final atual = _quadras[indice];
+    final indice = quadras.indexWhere((quadra) => quadra.id == id);
+    final atual = quadras[indice];
     final editada = Quadra(
       id: atual.id,
       nome: nome,
@@ -97,15 +209,15 @@ class DadosSimulados {
       ativa: atual.ativa,
       janelas: janelas,
     );
-    _quadras[indice] = editada;
+    quadras[indice] = editada;
     return editada;
   }
 
   /// Ativa ou desativa uma quadra (T22). Quadras desativadas somem da lista
   /// do cliente; as reservas já feitas não são alteradas.
   static Quadra alterarSituacao({required String id, required bool ativa}) {
-    final indice = _quadras.indexWhere((quadra) => quadra.id == id);
-    final atual = _quadras[indice];
+    final indice = quadras.indexWhere((quadra) => quadra.id == id);
+    final atual = quadras[indice];
     final alterada = Quadra(
       id: atual.id,
       nome: atual.nome,
@@ -113,31 +225,191 @@ class DadosSimulados {
       ativa: ativa,
       janelas: atual.janelas,
     );
-    _quadras[indice] = alterada;
+    quadras[indice] = alterada;
     return alterada;
   }
 
   /// Horas livres (início de cada horário de 1 hora) da quadra na data.
-  static List<int> horariosLivres(Quadra quadra, DateTime data) => [
-    for (final hora in _horasDeFuncionamento(quadra, data))
-      if (!_ocupado(quadra, data, hora)) hora,
-  ];
-
-  static List<int> _horasDeFuncionamento(Quadra quadra, DateTime data) {
-    final diaSemana = data.weekday % 7;
+  static List<int> horariosLivres(Quadra quadra, DateTime data) {
+    if (!quadra.ativa) return const [];
+    final dia = _soData(data);
     return [
-      for (final janela in quadra.janelas)
-        if (janela.diaSemana == diaSemana)
-          for (var hora = janela.horaInicio; hora < janela.horaFim; hora++)
-            hora,
+      for (final hora in _horasDeFuncionamento(quadra, dia))
+        if (!_jaPassou(dia, hora) && !_ocupado(quadra, dia, hora)) hora,
     ];
   }
 
-  // Ocupação de exemplo: varia por quadra e por dia; o primeiro horário do
-  // dia fica sempre livre.
-  static bool _ocupado(Quadra quadra, DateTime data, int hora) {
-    final horas = _horasDeFuncionamento(quadra, data);
-    if (horas.isNotEmpty && hora == horas.first) return false;
-    return (hora + data.day + quadra.id.codeUnitAt(0)) % 3 == 0;
+  /// Versão assíncrona de [horariosLivres], como será a chamada ao banco: demora
+  /// um pouco e pode falhar.
+  static Future<List<int>> buscarHorariosLivres(
+    Quadra quadra,
+    DateTime data,
+  ) async {
+    if (atraso != Duration.zero) {
+      await Future<void>.delayed(atraso);
+    }
+    if (simularFalha) {
+      throw Exception('Falha simulada ao buscar os horários.');
+    }
+    return horariosLivres(quadra, data);
+  }
+
+  /// Primeiro dia, a partir de [desde], em que a quadra tem horário livre.
+  static DateTime primeiroDiaComHorarios(Quadra quadra, DateTime desde) {
+    var dia = _soData(desde);
+    for (var i = 0; i <= horizonteDias; i++) {
+      if (horariosLivres(quadra, dia).isNotEmpty) return dia;
+      dia = DateTime(dia.year, dia.month, dia.day + 1);
+    }
+    return _soData(desde);
+  }
+
+  /// Cria o agendamento ou lança [AgendamentoException] com o código da regra
+  /// violada, na mesma ordem em que o banco verifica.
+  static Future<Reserva> agendar({
+    required HorarioEscolhido horario,
+    required String nome,
+    required String telefone,
+  }) async {
+    if (atraso != Duration.zero) {
+      await Future<void>.delayed(atraso);
+    }
+
+    final nomeLimpo = nome.trim();
+    if (nomeLimpo.length < 5 || !nomeLimpo.contains(' ')) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.dadosObrigatorios,
+        'Informe o nome completo e o telefone.',
+      );
+    }
+
+    // O banco guarda só os dígitos e remove o código do país (55).
+    var digitos = telefone.replaceAll(RegExp(r'\D'), '');
+    if ((digitos.length == 12 || digitos.length == 13) &&
+        digitos.startsWith('55')) {
+      digitos = digitos.substring(2);
+    }
+    if (digitos.length != 10 && digitos.length != 11) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.dadosObrigatorios,
+        'Informe um telefone válido, com DDD.',
+      );
+    }
+
+    final quadra = horario.quadra;
+    final dia = _soData(horario.data);
+    final hora = horario.hora;
+
+    if (!quadra.ativa) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.quadraIndisponivel,
+        'Esta quadra não está disponível para agendamento.',
+      );
+    }
+    if (!_horasDeFuncionamento(quadra, dia).contains(hora)) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.foraDaDisponibilidade,
+        'Este horário está fora do período de funcionamento da quadra.',
+      );
+    }
+    if (_jaPassou(dia, hora)) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.horarioPassado,
+        'Não é possível agendar um horário que já passou.',
+      );
+    }
+    if (dia.isAfter(hoje().add(const Duration(days: horizonteDias)))) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.horizonteExcedido,
+        'Só é possível agendar com até 30 dias de antecedência.',
+      );
+    }
+
+    final doTelefoneNoDia = _todasAsReservas()
+        .where((r) => r.telefone == digitos && _mesmaData(r.horario.data, dia))
+        .length;
+    if (doTelefoneNoDia >= limitePorDia) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.limiteDiario,
+        'O limite é de 2 horários por dia para o mesmo telefone.',
+      );
+    }
+    if (_ocupado(quadra, dia, hora)) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.horarioOcupado,
+        'Este horário não está mais disponível.',
+      );
+    }
+
+    final reserva = Reserva(
+      id: '${++_contador}',
+      horario: HorarioEscolhido(quadra: quadra, data: dia, hora: hora),
+      nomeCliente: nomeLimpo,
+      telefone: digitos,
+    );
+    _reservas.add(reserva);
+    return reserva;
+  }
+
+  static DateTime _soData(DateTime data) =>
+      DateTime(data.year, data.month, data.day);
+
+  static bool _mesmaData(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Reservas do seed, com as datas calculadas a partir da segunda-feira da
+  /// semana atual. Ignora as de quadras que não existem mais na lista.
+  static List<Reserva> _reservasDoSeed() {
+    final hojeData = hoje();
+    final segunda = DateTime(
+      hojeData.year,
+      hojeData.month,
+      hojeData.day - (hojeData.weekday - 1),
+    );
+    return [
+      for (final item in _seed)
+        if (quadraPorId(item.quadraId) case final quadra?)
+          Reserva(
+            id: 'seed-${item.dias}-${item.quadraId}-${item.hora}',
+            horario: HorarioEscolhido(
+              quadra: quadra,
+              data: DateTime(
+                segunda.year,
+                segunda.month,
+                segunda.day + item.dias,
+              ),
+              hora: item.hora,
+            ),
+            nomeCliente: item.nome,
+            telefone: item.telefone,
+          ),
+    ];
+  }
+
+  static List<Reserva> _todasAsReservas() => [
+    ..._reservasDoSeed(),
+    ..._reservas,
+  ];
+
+  /// Horas de funcionamento da quadra no dia, pelas janelas cadastradas (T23).
+  static List<int> _horasDeFuncionamento(Quadra quadra, DateTime dia) => [
+    for (final janela in quadra.janelas)
+      if (janela.diaSemana == dia.weekday % 7)
+        for (var hora = janela.horaInicio; hora < janela.horaFim; hora++) hora,
+  ];
+
+  static bool _jaPassou(DateTime dia, int hora) {
+    final hojeData = hoje();
+    if (dia.isBefore(hojeData)) return true;
+    return _mesmaData(dia, hojeData) && hora <= agora().hour;
+  }
+
+  static bool _ocupado(Quadra quadra, DateTime dia, int hora) {
+    return _todasAsReservas().any(
+      (r) =>
+          r.horario.quadra.id == quadra.id &&
+          _mesmaData(r.horario.data, dia) &&
+          r.horario.hora == hora,
+    );
   }
 }

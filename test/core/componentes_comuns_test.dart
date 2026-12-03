@@ -16,13 +16,33 @@ void main() {
       expect(Validators.phone('(31) 99999-8888'), isNull);
     });
 
-    test('recusa vazio e número incompleto', () {
+    test('aceita fixo com DDD (10 dígitos), como o banco', () {
+      expect(Validators.phone('(31) 3333-4444'), isNull);
+    });
+
+    test('recusa vazio, incompleto e longo demais', () {
       expect(Validators.phone(''), isNotNull);
       expect(Validators.phone('(31) 9999'), isNotNull);
+      expect(Validators.phone('319999988889'), isNotNull);
     });
 
     test('onlyDigits remove a máscara', () {
       expect(Validators.onlyDigits('(31) 99999-8888'), '31999998888');
+    });
+  });
+
+  group('Validators.nomeCompleto', () {
+    test('aceita nome e sobrenome', () {
+      expect(Validators.nomeCompleto('Maria Silva'), isNull);
+    });
+
+    test('recusa vazio e nome sem sobrenome', () {
+      expect(Validators.nomeCompleto(''), isNotNull);
+      expect(Validators.nomeCompleto('Maria'), isNotNull);
+    });
+
+    test('recusa nome longo demais', () {
+      expect(Validators.nomeCompleto('Maria ${'a' * 130}'), isNotNull);
     });
   });
 

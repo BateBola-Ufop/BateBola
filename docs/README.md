@@ -13,4 +13,4 @@
 
 Os documentos originais (Word, Excel e GanttProject) foram entregues no Moodle e ficam na pasta do grupo no Drive. Os arquivos daqui são resumos para consulta durante o desenvolvimento.
 
-As tasks ficam nas [issues](https://github.com/JasminCordeiro/BateBola/issues) e no [quadro do projeto](https://github.com/users/JasminCordeiro/projects/4).
+As tasks ficam nas [issues](https://github.com/BateBola-Ufop/BateBola/issues) e no [quadro do projeto](https://github.com/users/JasminCordeiro/projects/4).

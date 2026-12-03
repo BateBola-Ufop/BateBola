@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../utils/data_hora.dart';
 import '../utils/formatters.dart';
 import 'app_text_field.dart';
 
 /// Campo de data: ao tocar, abre o seletor de data. Exibe dd/MM/aaaa.
 ///
-/// O idioma do seletor segue o do app (a T61 configura o pt-BR).
+/// O seletor aparece em português, porque o app usa o idioma pt-BR (T61).
 class AppDateField extends StatefulWidget {
   const AppDateField({
     super.key,
@@ -22,7 +23,7 @@ class AppDateField extends StatefulWidget {
   final ValueChanged<DateTime> onChanged;
   final String label;
 
-  /// Primeira data permitida. Padrão: hoje.
+  /// Primeira data permitida. Padrão: hoje, no horário de Brasília.
   final DateTime? firstDate;
 
   /// Última data permitida. Padrão: 1 ano a partir de hoje.
@@ -55,14 +56,20 @@ class _AppDateFieldState extends State<AppDateField> {
   }
 
   Future<void> _pick() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final today = hojeEmBrasilia();
+    final first = widget.firstDate ?? today;
+    final last = widget.lastDate ?? today.add(const Duration(days: 365));
+
+    // O seletor exige que a data inicial esteja dentro do intervalo.
+    var initial = widget.value ?? today;
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
 
     final picked = await showDatePicker(
       context: context,
-      initialDate: widget.value ?? today,
-      firstDate: widget.firstDate ?? today,
-      lastDate: widget.lastDate ?? today.add(const Duration(days: 365)),
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
     );
     if (picked != null) widget.onChanged(picked);
   }
