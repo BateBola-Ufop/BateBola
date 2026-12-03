@@ -12,11 +12,19 @@ Ao criar uma tela nova: registre a rota nos dois arquivos, troque o
 | Endereço | Tela | Task | Situação |
 | --- | --- | --- | --- |
 | `/` | Redireciona para `/quadras` | T09 | Pronta |
-| `/quadras` | Lista de quadras | T25 | Provisória |
-| `/quadras/:quadraId/horarios` | Horários livres por quadra e data | T26 | Provisória |
-| `/reserva` | Formulário de reserva | T28 | Provisória |
-| `/confirmacao` | Reserva confirmada | T30 | Provisória |
+| `/quadras` | Lista de quadras ativas | T62, T25 | Simulada |
+| `/quadras/:quadraId/horarios` | Horários livres por quadra e data | T62, T26 | Simulada |
+| `/reserva` | Formulário de reserva (nome e telefone) | T62, T28 | Simulada |
+| `/confirmacao` | Reserva confirmada | T62, T30 | Simulada |
 | `/proprietario/entrar` | Login do proprietário | a confirmar | Provisória |
+
+"Simulada" significa que a tela funciona com dados de exemplo
+(`lib/features/agendamento/data/dados_simulados.dart`). Os pontos que dependem
+do back-end estão marcados com `TODO(back-end)`.
+
+As telas `/reserva` e `/confirmacao` recebem os dados pela navegação interna;
+se forem abertas direto pelo endereço (ou a página for recarregada), mostram
+uma mensagem e um botão para voltar às quadras.
 
 ## Proprietário
 

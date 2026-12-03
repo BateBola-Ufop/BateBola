@@ -15,7 +15,7 @@ void main() {
   testWidgets('a raiz abre a lista de quadras', (tester) async {
     await _abrirApp(tester, const Size(1440, 900));
 
-    expect(find.textContaining('T25'), findsOneWidget);
+    expect(find.text('Reserve uma quadra de tênis'), findsOneWidget);
   });
 
   testWidgets('computador (1440 px): menu no topo, sem botão de gaveta', (
