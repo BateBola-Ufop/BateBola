@@ -66,6 +66,33 @@ void main() {
     expect(find.text('Nova descrição da Quadra 1'), findsOneWidget);
   });
 
+  testWidgets('T22: desativar quadra some para o cliente mas fica no painel', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras');
+
+    expect(find.text('Quadra 1'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('alterar-situacao-quadra-1')));
+    await tester.pumpAndSettle();
+
+    // Continua no painel, agora marcada como inativa.
+    expect(find.text('Quadra 1'), findsOneWidget);
+    expect(find.text('Inativa'), findsNWidgets(2));
+
+    // Some da lista do cliente.
+    await _irPara(tester, '/quadras');
+    expect(find.text('Quadra 1'), findsNothing);
+
+    // Reativar devolve a quadra para o cliente.
+    await _irPara(tester, '/proprietario/quadras');
+    await tester.tap(find.byKey(const ValueKey('alterar-situacao-quadra-1')));
+    await tester.pumpAndSettle();
+
+    await _irPara(tester, '/quadras');
+    expect(find.text('Quadra 1'), findsOneWidget);
+  });
+
   testWidgets(
     'CT07: quadra cadastrada com horários aparece para o cliente e só os '
     'horários dentro do período podem ser reservados',

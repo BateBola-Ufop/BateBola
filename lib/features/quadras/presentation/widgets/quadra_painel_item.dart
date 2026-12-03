@@ -5,17 +5,19 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../domain/quadra.dart';
 
-/// Linha de uma quadra no painel do proprietário: nome, descrição e
-/// situação (ativa ou inativa) (T20).
+/// Linha de uma quadra no painel do proprietário: nome, descrição,
+/// situação (ativa ou inativa) (T20) e ação para ativar/desativar (T22).
 class QuadraPainelItem extends StatelessWidget {
   const QuadraPainelItem({
     super.key,
     required this.quadra,
     required this.onEditar,
+    required this.onAlterarSituacao,
   });
 
   final Quadra quadra;
   final VoidCallback onEditar;
+  final VoidCallback onAlterarSituacao;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +62,15 @@ class QuadraPainelItem extends StatelessWidget {
               key: ValueKey('editar-quadra-${quadra.id}'),
               label: 'Editar',
               onPressed: onEditar,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          SizedBox(
+            width: 120,
+            child: AppSecondaryButton(
+              key: ValueKey('alterar-situacao-quadra-${quadra.id}'),
+              label: quadra.ativa ? 'Desativar' : 'Ativar',
+              onPressed: onAlterarSituacao,
             ),
           ),
         ],

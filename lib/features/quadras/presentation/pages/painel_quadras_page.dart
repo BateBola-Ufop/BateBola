@@ -10,8 +10,19 @@ import '../../../agendamento/data/dados_simulados.dart';
 import '../widgets/quadra_painel_item.dart';
 
 /// Painel do proprietário: lista todas as quadras, ativas ou não (T20).
-class PainelQuadrasPage extends StatelessWidget {
+class PainelQuadrasPage extends StatefulWidget {
   const PainelQuadrasPage({super.key});
+
+  @override
+  State<PainelQuadrasPage> createState() => _PainelQuadrasPageState();
+}
+
+class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
+  void _alterarSituacao(String quadraId, bool ativa) {
+    setState(() {
+      DadosSimulados.alterarSituacao(id: quadraId, ativa: ativa);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +61,8 @@ class PainelQuadrasPage extends StatelessWidget {
               QuadraPainelItem(
                 quadra: quadra,
                 onEditar: () => context.go(AppRoutes.editarQuadra(quadra.id)),
+                onAlterarSituacao: () =>
+                    _alterarSituacao(quadra.id, !quadra.ativa),
               ),
         ],
       ),
