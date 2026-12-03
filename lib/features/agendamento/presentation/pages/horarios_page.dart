@@ -21,7 +21,17 @@ class HorariosPage extends StatefulWidget {
 }
 
 class _HorariosPageState extends State<HorariosPage> {
-  DateTime _data = DadosSimulados.primeiroDiaAberto(DateTime.now());
+  late DateTime _data;
+
+  @override
+  void initState() {
+    super.initState();
+    final quadra = DadosSimulados.quadraPorId(widget.quadraId);
+    final hoje = DadosSimulados.hoje();
+    _data = quadra == null
+        ? hoje
+        : DadosSimulados.primeiroDiaComHorarios(quadra, hoje);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +49,8 @@ class _HorariosPageState extends State<HorariosPage> {
     }
 
     final text = Theme.of(context).textTheme;
-    // TODO(back-end): buscar os horários livres no repositório.
+    final hoje = DadosSimulados.hoje();
+    // TODO(back-end): buscar os horários livres (função horarios_disponiveis).
     final horarios = DadosSimulados.horariosLivres(quadra, _data);
 
     return PageBody(
@@ -64,6 +75,10 @@ class _HorariosPageState extends State<HorariosPage> {
             child: AppDateField(
               value: _data,
               isRequired: false,
+              firstDate: hoje,
+              lastDate: hoje.add(
+                const Duration(days: DadosSimulados.horizonteDias),
+              ),
               onChanged: (data) => setState(() => _data = data),
             ),
           ),
@@ -73,7 +88,11 @@ class _HorariosPageState extends State<HorariosPage> {
             style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text('Cada horário dura 1 hora.', style: text.bodyMedium),
+          Text(
+            'Cada horário dura 1 hora. Dá para agendar até '
+            '${DadosSimulados.horizonteDias} dias à frente.',
+            style: text.bodyMedium,
+          ),
           const SizedBox(height: AppSpacing.md),
           if (horarios.isEmpty)
             Text(
