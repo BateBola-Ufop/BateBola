@@ -7,6 +7,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('BateBola'), findsOneWidget);
-    expect(find.textContaining('Em construção'), findsOneWidget);
+    expect(find.text('Reserve uma quadra de tênis'), findsOneWidget);
   });
 }
