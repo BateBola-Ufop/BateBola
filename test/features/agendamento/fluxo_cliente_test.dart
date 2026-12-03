@@ -65,6 +65,43 @@ void main() {
     expect(find.textContaining('Maria da Silva'), findsOneWidget);
   });
 
+  testWidgets(
+    'CT02: reserva confirmada mostra quadra, data e horário, e o horário '
+    'deixa de aparecer como livre',
+    (tester) async {
+      // Cenário da issue: 10:00 da Quadra 1 em 20/11/2026 (sexta-feira).
+      DadosSimulados.agora = () => DateTime(2026, 11, 20, 8);
+
+      await _abrirApp(tester);
+
+      await tester.tap(find.byKey(const ValueKey('ver-horarios-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('hora-10')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'Maria da Silva',
+      );
+      await tester.enterText(find.byType(TextFormField).at(1), '31999998888');
+      await tester.tap(find.text('Confirmar reserva'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Reserva confirmada'), findsOneWidget);
+      expect(find.text('Quadra 1'), findsOneWidget);
+      expect(find.text('Data: 20/11/2026'), findsOneWidget);
+      expect(find.text('Horário: 10:00 às 11:00'), findsOneWidget);
+
+      // O horário ocupado some da lista para outro cliente.
+      await tester.tap(find.text('Voltar às quadras'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ver-horarios-1')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('hora-10')), findsNothing);
+    },
+  );
+
   testWidgets('recusa a reserva sem nome e sem telefone', (tester) async {
     await _abrirApp(tester);
 
