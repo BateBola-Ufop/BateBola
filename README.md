@@ -99,15 +99,25 @@ flutter run -d chrome \
 
 ## 🌐 Publicação
 
-O deploy é feito no GitHub Pages:
+A publicação é automática: a cada merge no `main`, o workflow [`deploy.yml`](.github/workflows/deploy.yml) gera o build e publica no GitHub Pages. Também dá para rodar manualmente em **Actions → Publicação no GitHub Pages → Run workflow**.
+
+Endereço: **https://jasmincordeiro.github.io/BateBola/**
+
+As chaves do Supabase ficam nos secrets do repositório (**Settings → Secrets and variables → Actions**): `SUPABASE_URL` e `SUPABASE_ANON_KEY`.
+
+Para gerar o mesmo build na sua máquina:
 
 ```bash
-flutter build web --base-href /batebola/ \
+flutter build web --base-href /BateBola/ \
   --dart-define=SUPABASE_URL=... \
   --dart-define=SUPABASE_ANON_KEY=...
 ```
 
-Endereço: **https://jasmincordeiro.github.io/batebola/**
+> O `--base-href` precisa ser o nome do repositório, com as maiúsculas (`/BateBola/`), senão a página publicada abre em branco.
+
+### Verificação automática (CI)
+
+Em cada pull request, o workflow [`ci.yml`](.github/workflows/ci.yml) roda `dart format`, `flutter analyze` e `flutter test`. O PR só deve ser mergeado com a verificação verde.
 
 ---
 
