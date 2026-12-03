@@ -26,7 +26,7 @@ substituir esta classe.
 | --- | --- | --- |
 | `buscarHorariosLivres` | função `horarios_disponiveis` | T57 |
 | `agendar` | função `agendar_horario` | T58 |
-| `quadrasAtivas` | leitura de `quadras` (só as ativas) | T58 |
+| `buscarQuadrasAtivas` | leitura de `quadras` (só as ativas) | T58 |
 
 Os erros do banco chegam em `PostgrestException.details`. Use
 `CodigoErroAgendamento.doBanco(details)` para convertê-los e lance
