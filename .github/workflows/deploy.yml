@@ -1,5 +1,5 @@
 # T07 – Publica a aplicação no GitHub Pages a cada merge no main.
-# Endereço: https://jasmincordeiro.github.io/BateBola/
+# Endereço: https://batebola-ufop.github.io/BateBola/
 name: Publicação no GitHub Pages
 
 on:
