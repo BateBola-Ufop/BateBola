@@ -3,12 +3,17 @@ import 'package:batebola/features/agendamento/domain/agendamento_erro.dart';
 import 'package:batebola/features/agendamento/domain/reserva.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Hoje é terça-feira, 1/12/2026, 9h.
+// Hoje é terça-feira, 1/12/2026, 9h. O seed (docs/db/seed_v1.md) conta a partir
+// da segunda-feira da semana (30/11): seg + 7 = 7/12, seg + 8 = 8/12 e
+// seg + 12 = 12/12.
 final _agora = DateTime(2026, 12, 1, 9);
 final _quarta = DateTime(2026, 12, 2);
 final _quinta = DateTime(2026, 12, 3);
 final _sabado = DateTime(2026, 12, 5);
 final _domingo = DateTime(2026, 12, 6);
+final _segundaDoSeed = DateTime(2026, 12, 7);
+final _tercaDoSeed = DateTime(2026, 12, 8);
+final _sabadoDoSeed = DateTime(2026, 12, 12);
 
 Future<Reserva> _agendar({
   required DateTime data,
@@ -42,10 +47,16 @@ void main() {
   tearDown(DadosSimulados.reiniciar);
 
   group('horários livres', () {
-    test('sábado da Quadra 1 libera 8h às 12h, com a 9h ocupada', () {
+    test('CT01: sábado da Quadra 1 libera 8h, 10h e 11h, sem a 9h', () {
       final quadra = DadosSimulados.quadraPorId('1')!;
 
-      expect(DadosSimulados.horariosLivres(quadra, _sabado), [8, 10, 11]);
+      expect(DadosSimulados.horariosLivres(quadra, _sabadoDoSeed), [8, 10, 11]);
+    });
+
+    test('sábado sem reservas libera as 4 horas da janela', () {
+      final quadra = DadosSimulados.quadraPorId('1')!;
+
+      expect(DadosSimulados.horariosLivres(quadra, _sabado), [8, 9, 10, 11]);
     });
 
     test('domingo fechado e Quadra 3 fecha aos sábados', () {
@@ -68,6 +79,26 @@ void main() {
       final quadra = DadosSimulados.quadraPorId('4')!;
 
       expect(DadosSimulados.horariosLivres(quadra, _quarta), isEmpty);
+    });
+
+    test('buscarHorariosLivres devolve o mesmo que horariosLivres', () async {
+      final quadra = DadosSimulados.quadraPorId('1')!;
+
+      expect(await DadosSimulados.buscarHorariosLivres(quadra, _sabadoDoSeed), [
+        8,
+        10,
+        11,
+      ]);
+    });
+
+    test('buscarHorariosLivres falha quando simularFalha está ligado', () {
+      final quadra = DadosSimulados.quadraPorId('1')!;
+      DadosSimulados.simularFalha = true;
+
+      expect(
+        DadosSimulados.buscarHorariosLivres(quadra, _sabadoDoSeed),
+        throwsException,
+      );
     });
   });
 
@@ -100,6 +131,20 @@ void main() {
         expect((await _agendar(data: _quinta, hora: 10)).id, isNotEmpty);
       },
     );
+
+    test('CT04: Carlos já tem 10h e 11h na terça do seed', () async {
+      await expectLater(
+        _agendar(data: _tercaDoSeed, hora: 12),
+        _erroComCodigo(CodigoErroAgendamento.limiteDiario),
+      );
+    });
+
+    test('CT05: 9h da segunda do seed já está ocupada', () async {
+      await expectLater(
+        _agendar(data: _segundaDoSeed, hora: 9, telefone: '31999990009'),
+        _erroComCodigo(CodigoErroAgendamento.horarioOcupado),
+      );
+    });
 
     test('HORARIO_OCUPADO: outro telefone no mesmo horário', () async {
       await _agendar(data: _quarta, hora: 10);
