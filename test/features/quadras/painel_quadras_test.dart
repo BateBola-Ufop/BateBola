@@ -31,8 +31,8 @@ void main() {
     await _irPara(tester, '/proprietario/quadras');
 
     expect(find.text('Quadra 1'), findsOneWidget);
-    expect(find.text('Quadra 2'), findsOneWidget);
     expect(find.text('Quadra 3'), findsOneWidget);
+    expect(find.text('Quadra 4'), findsOneWidget);
     expect(find.text('Ativa'), findsNWidgets(2));
     expect(find.text('Inativa'), findsOneWidget);
   });
@@ -97,6 +97,10 @@ void main() {
     'CT07: quadra cadastrada com horários aparece para o cliente e só os '
     'horários dentro do período podem ser reservados',
     (tester) async {
+      // Data fixa antes da segunda usada abaixo, para os horários não
+      // contarem como já passados.
+      DadosSimulados.agora = () => DateTime(2026, 11, 22, 7);
+
       await _abrirApp(tester);
       await _irPara(tester, '/proprietario/quadras/nova');
 
