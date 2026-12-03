@@ -36,12 +36,17 @@ jobs:
       # senão a página publicada abre em branco.
       # As chaves vêm dos secrets do repositório (Settings → Secrets and
       # variables → Actions). Só a chave pública (anon), nunca a service_role.
+      # APP_VERSION vem do `version:` do pubspec.yaml (sem o +build) e
+      # APP_COMMIT é o commit publicado; os dois aparecem no rodapé.
       - name: Build
-        run: >
-          flutter build web --release
-          --base-href /BateBola/
-          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
-          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          VERSAO=$(grep '^version:' pubspec.yaml | cut -d' ' -f2 | cut -d+ -f1)
+          flutter build web --release \
+            --base-href /BateBola/ \
+            --dart-define=APP_VERSION=$VERSAO \
+            --dart-define=APP_COMMIT=${GITHUB_SHA::7} \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
 
       - uses: actions/configure-pages@v5
 

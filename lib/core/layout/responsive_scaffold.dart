@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../versao.dart';
 import 'breakpoints.dart';
 
 /// Item do menu de navegação.
@@ -93,6 +94,7 @@ class ResponsiveScaffold extends StatelessWidget {
                   ),
                 ),
           body: child,
+          bottomNavigationBar: const _RodapeVersao(),
         );
       },
     );
@@ -122,6 +124,28 @@ class _TopNavButton extends StatelessWidget {
         ),
       ),
       child: Text(item.label),
+    );
+  }
+}
+
+/// Rodapé com a versão publicada, para saber o que está no ar.
+class _RodapeVersao extends StatelessWidget {
+  const _RodapeVersao();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Text(
+          rotuloVersao(),
+          key: const Key('rodape-versao'),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.textSecondary),
+        ),
+      ),
     );
   }
 }
