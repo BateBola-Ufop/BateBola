@@ -2,18 +2,6 @@ import '../../quadras/domain/quadra.dart';
 import '../domain/agendamento_erro.dart';
 import '../domain/reserva.dart';
 
-/// Janela semanal de funcionamento (tabela `disponibilidades`).
-class _Janela {
-  const _Janela(this.diaSemana, this.horaInicio, this.horaFim);
-
-  /// 0 = domingo até 6 = sábado.
-  final int diaSemana;
-  final int horaInicio;
-
-  /// Exclusiva: a janela 8 a 12 libera os horários 8, 9, 10 e 11.
-  final int horaFim;
-}
-
 /// Reserva do seed (docs/db/seed_v1.md). [dias] conta a partir da segunda-feira
 /// da semana atual, como no seed do banco.
 typedef _ReservaSeed = ({
@@ -24,7 +12,8 @@ typedef _ReservaSeed = ({
   String telefone,
 });
 
-/// Dados e regras de exemplo das telas do cliente.
+/// Dados e regras de exemplo das telas do cliente (T62) e do painel do
+/// proprietário (T20, T21, T22, T23).
 ///
 /// Imita o banco (docs/db/schema_bate_bola.md e seed_v1.md): quadras do seed,
 /// janelas de funcionamento, as mesmas reservas do seed, limite de 2 horários
@@ -37,13 +26,38 @@ typedef _ReservaSeed = ({
 class DadosSimulados {
   DadosSimulados._();
 
-  /// Quadras cadastradas. Os testes trocam a lista (por exemplo, para não haver
-  /// nenhuma quadra ativa).
+  /// Quadras cadastradas, ativas ou não. Os testes trocam a lista (por
+  /// exemplo, para não haver nenhuma quadra ativa).
   static List<Quadra> quadras = List.of(_quadrasIniciais);
 
   static const _quadrasIniciais = [
-    Quadra(id: '1', nome: 'Quadra 1', descricao: 'Saibro, coberta'),
-    Quadra(id: '3', nome: 'Quadra 3', descricao: 'Rápida, descoberta'),
+    // Segunda a sexta, das 8h às 18h; sábado, das 8h às 12h.
+    Quadra(
+      id: '1',
+      nome: 'Quadra 1',
+      descricao: 'Saibro, coberta',
+      janelas: [
+        JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 3, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 4, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 5, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 6, horaInicio: 8, horaFim: 12),
+      ],
+    ),
+    // Segunda a sexta, das 8h às 18h.
+    Quadra(
+      id: '3',
+      nome: 'Quadra 3',
+      descricao: 'Rápida, descoberta',
+      janelas: [
+        JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 3, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 4, horaInicio: 8, horaFim: 18),
+        JanelaFuncionamento(diaSemana: 5, horaInicio: 8, horaFim: 18),
+      ],
+    ),
     // Desativada: serve para mostrar que ela não aparece para o cliente.
     Quadra(id: '4', nome: 'Quadra 4', descricao: 'Em manutenção', ativa: false),
   ];
@@ -53,26 +67,6 @@ class DadosSimulados {
 
   /// Máximo de horários por dia para o mesmo telefone.
   static const limitePorDia = 2;
-
-  static const _janelas = <String, List<_Janela>>{
-    // Quadra 1: segunda a sexta, das 8h às 18h; sábado, das 8h às 12h.
-    '1': [
-      _Janela(1, 8, 18),
-      _Janela(2, 8, 18),
-      _Janela(3, 8, 18),
-      _Janela(4, 8, 18),
-      _Janela(5, 8, 18),
-      _Janela(6, 8, 12),
-    ],
-    // Quadra 3: segunda a sexta, das 8h às 18h.
-    '3': [
-      _Janela(1, 8, 18),
-      _Janela(2, 8, 18),
-      _Janela(3, 8, 18),
-      _Janela(4, 8, 18),
-      _Janela(5, 8, 18),
-    ],
-  };
 
   static const _seed = <_ReservaSeed>[
     (
@@ -138,11 +132,15 @@ class DadosSimulados {
   static final List<Reserva> _reservas = [];
   static int _contador = 0;
 
+  /// Próximo id de quadra cadastrada no painel (as do seed vão até 4).
+  static int _contadorQuadras = 4;
+
   /// Volta ao estado inicial (só para testes).
   static void reiniciar() {
     _reservas.clear();
     quadras = List.of(_quadrasIniciais);
     _contador = 0;
+    _contadorQuadras = 4;
     agora = DateTime.now;
     atraso = const Duration(milliseconds: 400);
     simularFalha = false;
@@ -150,6 +148,9 @@ class DadosSimulados {
 
   /// Data de hoje, sem a hora.
   static DateTime hoje() => _soData(agora());
+
+  /// Todas as quadras, ativas ou não (para o painel do proprietário).
+  static List<Quadra> todasQuadras() => List.unmodifiable(quadras);
 
   /// Só as quadras ativas aparecem para o cliente.
   static List<Quadra> quadrasAtivas() => [
@@ -174,6 +175,58 @@ class DadosSimulados {
       if (quadra.id == id) return quadra;
     }
     return null;
+  }
+
+  /// Cadastra uma quadra nova (T21). Começa ativa.
+  static Quadra cadastrarQuadra({
+    required String nome,
+    required String descricao,
+    required List<JanelaFuncionamento> janelas,
+  }) {
+    final quadra = Quadra(
+      id: '${++_contadorQuadras}',
+      nome: nome,
+      descricao: descricao,
+      janelas: janelas,
+    );
+    quadras.add(quadra);
+    return quadra;
+  }
+
+  /// Edita nome, descrição e horários de uma quadra existente (T21, T23).
+  static Quadra editarQuadra({
+    required String id,
+    required String nome,
+    required String descricao,
+    required List<JanelaFuncionamento> janelas,
+  }) {
+    final indice = quadras.indexWhere((quadra) => quadra.id == id);
+    final atual = quadras[indice];
+    final editada = Quadra(
+      id: atual.id,
+      nome: nome,
+      descricao: descricao,
+      ativa: atual.ativa,
+      janelas: janelas,
+    );
+    quadras[indice] = editada;
+    return editada;
+  }
+
+  /// Ativa ou desativa uma quadra (T22). Quadras desativadas somem da lista
+  /// do cliente; as reservas já feitas não são alteradas.
+  static Quadra alterarSituacao({required String id, required bool ativa}) {
+    final indice = quadras.indexWhere((quadra) => quadra.id == id);
+    final atual = quadras[indice];
+    final alterada = Quadra(
+      id: atual.id,
+      nome: atual.nome,
+      descricao: atual.descricao,
+      ativa: ativa,
+      janelas: atual.janelas,
+    );
+    quadras[indice] = alterada;
+    return alterada;
   }
 
   /// Horas livres (início de cada horário de 1 hora) da quadra na data.
@@ -305,7 +358,7 @@ class DadosSimulados {
       a.year == b.year && a.month == b.month && a.day == b.day;
 
   /// Reservas do seed, com as datas calculadas a partir da segunda-feira da
-  /// semana atual.
+  /// semana atual. Ignora as de quadras que não existem mais na lista.
   static List<Reserva> _reservasDoSeed() {
     final hojeData = hoje();
     final segunda = DateTime(
@@ -315,20 +368,21 @@ class DadosSimulados {
     );
     return [
       for (final item in _seed)
-        Reserva(
-          id: 'seed-${item.dias}-${item.quadraId}-${item.hora}',
-          horario: HorarioEscolhido(
-            quadra: quadraPorId(item.quadraId)!,
-            data: DateTime(
-              segunda.year,
-              segunda.month,
-              segunda.day + item.dias,
+        if (quadraPorId(item.quadraId) case final quadra?)
+          Reserva(
+            id: 'seed-${item.dias}-${item.quadraId}-${item.hora}',
+            horario: HorarioEscolhido(
+              quadra: quadra,
+              data: DateTime(
+                segunda.year,
+                segunda.month,
+                segunda.day + item.dias,
+              ),
+              hora: item.hora,
             ),
-            hora: item.hora,
+            nomeCliente: item.nome,
+            telefone: item.telefone,
           ),
-          nomeCliente: item.nome,
-          telefone: item.telefone,
-        ),
     ];
   }
 
@@ -337,15 +391,12 @@ class DadosSimulados {
     ..._reservas,
   ];
 
-  static List<int> _horasDeFuncionamento(Quadra quadra, DateTime dia) {
-    final janelas = _janelas[quadra.id] ?? const <_Janela>[];
-    return [
-      for (final janela in janelas)
-        if (janela.diaSemana == dia.weekday % 7)
-          for (var hora = janela.horaInicio; hora < janela.horaFim; hora++)
-            hora,
-    ];
-  }
+  /// Horas de funcionamento da quadra no dia, pelas janelas cadastradas (T23).
+  static List<int> _horasDeFuncionamento(Quadra quadra, DateTime dia) => [
+    for (final janela in quadra.janelas)
+      if (janela.diaSemana == dia.weekday % 7)
+        for (var hora = janela.horaInicio; hora < janela.horaFim; hora++) hora,
+  ];
 
   static bool _jaPassou(DateTime dia, int hora) {
     final hojeData = hoje();

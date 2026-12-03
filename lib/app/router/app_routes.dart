@@ -13,10 +13,17 @@ class AppRoutes {
   // Proprietário
   static const proprietarioEntrar = '/proprietario/entrar';
   static const proprietarioQuadras = '/proprietario/quadras';
+  static const proprietarioQuadraNova = '/proprietario/quadras/nova';
+  static const proprietarioQuadraEditar =
+      '/proprietario/quadras/:quadraId/editar';
   static const proprietarioAgendamentos = '/proprietario/agendamentos';
   static const proprietarioRelatorios = '/proprietario/relatorios';
 
   /// Endereço dos horários de uma quadra (preenche o :quadraId).
   static String horariosDaQuadra(String quadraId) =>
       '/quadras/$quadraId/horarios';
+
+  /// Endereço para editar uma quadra (preenche o :quadraId).
+  static String editarQuadra(String quadraId) =>
+      '/proprietario/quadras/$quadraId/editar';
 }

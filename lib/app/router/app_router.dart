@@ -9,6 +9,8 @@ import '../../features/agendamento/presentation/pages/confirmacao_page.dart';
 import '../../features/agendamento/presentation/pages/horarios_page.dart';
 import '../../features/agendamento/presentation/pages/lista_quadras_page.dart';
 import '../../features/agendamento/presentation/pages/reserva_page.dart';
+import '../../features/quadras/presentation/pages/formulario_quadra_page.dart';
+import '../../features/quadras/presentation/pages/painel_quadras_page.dart';
 import 'app_routes.dart';
 
 const _menuCliente = [
@@ -109,9 +111,16 @@ GoRouter createAppRouter() {
         routes: [
           GoRoute(
             path: AppRoutes.proprietarioQuadras,
-            builder: (context, state) => const PlaceholderPage(
-              title: 'Quadras do proprietário',
-              task: 'T20 a T23',
+            builder: (context, state) => const PainelQuadrasPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.proprietarioQuadraNova,
+            builder: (context, state) => const FormularioQuadraPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.proprietarioQuadraEditar,
+            builder: (context, state) => FormularioQuadraPage(
+              quadraId: state.pathParameters['quadraId']!,
             ),
           ),
           GoRoute(

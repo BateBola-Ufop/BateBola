@@ -32,9 +32,14 @@ A proteção por login ainda não existe (`TODO(back-end)` em `app_router.dart`)
 
 | Endereço | Tela | Task | Situação |
 | --- | --- | --- | --- |
-| `/proprietario/quadras` | Quadras (listar, cadastrar, editar, desativar, horários) | T20 a T23 | Provisória |
+| `/proprietario/quadras` | Lista as quadras, com nome, descrição e situação | T20 | Simulada |
+| `/proprietario/quadras/nova` | Cadastra uma quadra (nome, descrição e horários por dia da semana) | T21, T23 | Simulada |
+| `/proprietario/quadras/:quadraId/editar` | Edita uma quadra existente | T21, T23 | Simulada |
 | `/proprietario/agendamentos` | Lista de agendamentos | T31 | Provisória |
 | `/proprietario/relatorios` | Relatório por período | T32 | Provisória |
+
+Ainda não é possível desativar uma quadra pelo painel (T22) nem proteger estas
+rotas com login (T19).
 
 ## Layout
 
