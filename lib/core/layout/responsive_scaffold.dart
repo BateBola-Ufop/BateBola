@@ -1,0 +1,127 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
+import 'breakpoints.dart';
+
+/// Item do menu de navegação.
+class NavItem {
+  const NavItem({required this.label, required this.path, required this.icon});
+
+  final String label;
+  final String path;
+  final IconData icon;
+}
+
+/// Estrutura de página com menu responsivo: links no topo a partir de
+/// [Breakpoints.desktop] e gaveta lateral abaixo disso.
+class ResponsiveScaffold extends StatelessWidget {
+  const ResponsiveScaffold({
+    super.key,
+    required this.items,
+    required this.currentPath,
+    required this.homePath,
+    required this.child,
+  });
+
+  final List<NavItem> items;
+  final String currentPath;
+  final String homePath;
+  final Widget child;
+
+  bool _isSelected(NavItem item) =>
+      currentPath == item.path || currentPath.startsWith('${item.path}/');
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= Breakpoints.desktop;
+
+        return Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            leading: isDesktop
+                ? null
+                : Builder(
+                    builder: (menuContext) => IconButton(
+                      key: const Key('menu-button'),
+                      icon: const Icon(Icons.menu),
+                      tooltip: 'Menu',
+                      onPressed: () => Scaffold.of(menuContext).openDrawer(),
+                    ),
+                  ),
+            title: InkWell(
+              onTap: () => context.go(homePath),
+              child: const Text(
+                'BateBola',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            actions: isDesktop
+                ? [
+                    for (final item in items)
+                      _TopNavButton(
+                        item: item,
+                        selected: _isSelected(item),
+                        onPressed: () => context.go(item.path),
+                      ),
+                    const SizedBox(width: AppSpacing.md),
+                  ]
+                : null,
+          ),
+          drawer: isDesktop
+              ? null
+              : Drawer(
+                  child: SafeArea(
+                    child: ListView(
+                      children: [
+                        for (final item in items)
+                          ListTile(
+                            key: ValueKey('drawer:${item.path}'),
+                            leading: Icon(item.icon),
+                            title: Text(item.label),
+                            selected: _isSelected(item),
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              context.go(item.path);
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+          body: child,
+        );
+      },
+    );
+  }
+}
+
+class _TopNavButton extends StatelessWidget {
+  const _TopNavButton({
+    required this.item,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final NavItem item;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      key: ValueKey('nav:${item.path}'),
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: selected ? AppColors.primary : AppColors.textSecondary,
+        textStyle: TextStyle(
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        ),
+      ),
+      child: Text(item.label),
+    );
+  }
+}
