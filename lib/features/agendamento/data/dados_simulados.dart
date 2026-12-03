@@ -14,27 +14,39 @@ class _Janela {
   final int horaFim;
 }
 
+/// Reserva do seed (docs/db/seed_v1.md). [dias] conta a partir da segunda-feira
+/// da semana atual, como no seed do banco.
+typedef _ReservaSeed = ({
+  int dias,
+  String quadraId,
+  int hora,
+  String nome,
+  String telefone,
+});
+
 /// Dados e regras de exemplo das telas do cliente.
 ///
 /// Imita o banco (docs/db/schema_bate_bola.md e seed_v1.md): quadras do seed,
-/// janelas de funcionamento, limite de 2 horários por dia por telefone,
-/// horizonte de 30 dias e os códigos de erro das regras.
+/// janelas de funcionamento, as mesmas reservas do seed, limite de 2 horários
+/// por dia por telefone, horizonte de 30 dias e os códigos de erro das regras.
 ///
 /// TODO(back-end): trocar por dados reais quando a camada de acesso aos dados
-/// (T58) estiver pronta. `horariosLivres` equivale a `horarios_disponiveis` e
-/// `agendar` a `agendar_horario`. As telas só usam os métodos desta classe.
+/// (T58) estiver pronta. `buscarHorariosLivres` equivale a
+/// `horarios_disponiveis` (T57) e `agendar` a `agendar_horario`. As telas só
+/// usam os métodos desta classe.
 class DadosSimulados {
   DadosSimulados._();
 
-  static const quadras = [
+  /// Quadras cadastradas. Os testes trocam a lista (por exemplo, para não haver
+  /// nenhuma quadra ativa).
+  static List<Quadra> quadras = List.of(_quadrasIniciais);
+
+  static const _quadrasIniciais = [
     Quadra(id: '1', nome: 'Quadra 1', descricao: 'Saibro, coberta'),
     Quadra(id: '3', nome: 'Quadra 3', descricao: 'Rápida, descoberta'),
     // Desativada: serve para mostrar que ela não aparece para o cliente.
     Quadra(id: '4', nome: 'Quadra 4', descricao: 'Em manutenção', ativa: false),
   ];
-
-  /// Primeiro horário do dia nas janelas do seed.
-  static const primeiraHora = 8;
 
   /// Até quantos dias à frente é possível agendar.
   static const horizonteDias = 30;
@@ -62,11 +74,66 @@ class DadosSimulados {
     ],
   };
 
+  static const _seed = <_ReservaSeed>[
+    (
+      dias: 7,
+      quadraId: '1',
+      hora: 9,
+      nome: 'Maria Souza Lima',
+      telefone: '31999990001',
+    ),
+    (
+      dias: 7,
+      quadraId: '1',
+      hora: 10,
+      nome: 'João Pereira Alves',
+      telefone: '31999990002',
+    ),
+    (
+      dias: 8,
+      quadraId: '1',
+      hora: 10,
+      nome: 'Carlos Eduardo Dias',
+      telefone: '31999990000',
+    ),
+    (
+      dias: 8,
+      quadraId: '1',
+      hora: 11,
+      nome: 'Carlos Eduardo Dias',
+      telefone: '31999990000',
+    ),
+    (
+      dias: 9,
+      quadraId: '3',
+      hora: 14,
+      nome: 'Ana Clara Rocha',
+      telefone: '31999990003',
+    ),
+    (
+      dias: 12,
+      quadraId: '1',
+      hora: 9,
+      nome: 'Beatriz Nogueira Costa',
+      telefone: '31999990004',
+    ),
+    (
+      dias: 21,
+      quadraId: '3',
+      hora: 15,
+      nome: 'Eduardo Martins Prado',
+      telefone: '31999990005',
+    ),
+  ];
+
   /// Relógio usado pelas regras. Os testes trocam por uma data fixa.
   static DateTime Function() agora = DateTime.now;
 
   /// Tempo de espera que imita a chamada ao banco. Os testes usam zero.
   static Duration atraso = const Duration(milliseconds: 400);
+
+  /// Faz `buscarHorariosLivres` falhar, para testar a tela de erro.
+  static bool simularFalha = false;
 
   static final List<Reserva> _reservas = [];
   static int _contador = 0;
@@ -74,9 +141,11 @@ class DadosSimulados {
   /// Volta ao estado inicial (só para testes).
   static void reiniciar() {
     _reservas.clear();
+    quadras = List.of(_quadrasIniciais);
     _contador = 0;
     agora = DateTime.now;
     atraso = const Duration(milliseconds: 400);
+    simularFalha = false;
   }
 
   /// Data de hoje, sem a hora.
@@ -87,6 +156,18 @@ class DadosSimulados {
     for (final quadra in quadras)
       if (quadra.ativa) quadra,
   ];
+
+  /// Versão assíncrona de [quadrasAtivas], como será a leitura no banco: demora
+  /// um pouco e pode falhar.
+  static Future<List<Quadra>> buscarQuadrasAtivas() async {
+    if (atraso != Duration.zero) {
+      await Future<void>.delayed(atraso);
+    }
+    if (simularFalha) {
+      throw Exception('Falha simulada ao buscar as quadras.');
+    }
+    return quadrasAtivas();
+  }
 
   static Quadra? quadraPorId(String id) {
     for (final quadra in quadras) {
@@ -103,6 +184,21 @@ class DadosSimulados {
       for (final hora in _horasDeFuncionamento(quadra, dia))
         if (!_jaPassou(dia, hora) && !_ocupado(quadra, dia, hora)) hora,
     ];
+  }
+
+  /// Versão assíncrona de [horariosLivres], como será a chamada ao banco: demora
+  /// um pouco e pode falhar.
+  static Future<List<int>> buscarHorariosLivres(
+    Quadra quadra,
+    DateTime data,
+  ) async {
+    if (atraso != Duration.zero) {
+      await Future<void>.delayed(atraso);
+    }
+    if (simularFalha) {
+      throw Exception('Falha simulada ao buscar os horários.');
+    }
+    return horariosLivres(quadra, data);
   }
 
   /// Primeiro dia, a partir de [desde], em que a quadra tem horário livre.
@@ -176,7 +272,7 @@ class DadosSimulados {
       );
     }
 
-    final doTelefoneNoDia = _reservas
+    final doTelefoneNoDia = _todasAsReservas()
         .where((r) => r.telefone == digitos && _mesmaData(r.horario.data, dia))
         .length;
     if (doTelefoneNoDia >= limitePorDia) {
@@ -208,6 +304,39 @@ class DadosSimulados {
   static bool _mesmaData(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
+  /// Reservas do seed, com as datas calculadas a partir da segunda-feira da
+  /// semana atual.
+  static List<Reserva> _reservasDoSeed() {
+    final hojeData = hoje();
+    final segunda = DateTime(
+      hojeData.year,
+      hojeData.month,
+      hojeData.day - (hojeData.weekday - 1),
+    );
+    return [
+      for (final item in _seed)
+        Reserva(
+          id: 'seed-${item.dias}-${item.quadraId}-${item.hora}',
+          horario: HorarioEscolhido(
+            quadra: quadraPorId(item.quadraId)!,
+            data: DateTime(
+              segunda.year,
+              segunda.month,
+              segunda.day + item.dias,
+            ),
+            hora: item.hora,
+          ),
+          nomeCliente: item.nome,
+          telefone: item.telefone,
+        ),
+    ];
+  }
+
+  static List<Reserva> _todasAsReservas() => [
+    ..._reservasDoSeed(),
+    ..._reservas,
+  ];
+
   static List<int> _horasDeFuncionamento(Quadra quadra, DateTime dia) {
     final janelas = _janelas[quadra.id] ?? const <_Janela>[];
     return [
@@ -225,17 +354,11 @@ class DadosSimulados {
   }
 
   static bool _ocupado(Quadra quadra, DateTime dia, int hora) {
-    final reservado = _reservas.any(
+    return _todasAsReservas().any(
       (r) =>
           r.horario.quadra.id == quadra.id &&
           _mesmaData(r.horario.data, dia) &&
           r.horario.hora == hora,
     );
-    if (reservado) return true;
-
-    // Ocupação de exemplo: varia por quadra e por dia; o primeiro horário do
-    // dia fica sempre livre.
-    if (hora == primeiraHora) return false;
-    return (hora + dia.day + quadra.id.codeUnitAt(0)) % 3 == 0;
   }
 }

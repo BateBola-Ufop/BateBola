@@ -49,7 +49,7 @@ O `[X]` em **Android toolchain** e em **Visual Studio** pode ser ignorado. Eles 
 ## 2. Clonar o repositório
 
 ```powershell
-git clone https://github.com/JasminCordeiro/BateBola.git
+git clone https://github.com/BateBola-Ufop/BateBola.git
 cd BateBola
 ```
 

@@ -75,7 +75,7 @@ batebola/
 
 ### 1. Clonar
 ```bash
-git clone https://github.com/JasminCordeiro/batebola.git
+git clone https://github.com/BateBola-Ufop/BateBola.git
 cd batebola
 flutter pub get
 ```
@@ -99,21 +99,31 @@ flutter run -d chrome \
 
 ## 🌐 Publicação
 
-O deploy é feito no GitHub Pages:
+A publicação é automática: a cada merge no `main`, o workflow [`deploy.yml`](.github/workflows/deploy.yml) gera o build e publica no GitHub Pages. Também dá para rodar manualmente em **Actions → Publicação no GitHub Pages → Run workflow**.
+
+Endereço: **https://batebola-ufop.github.io/BateBola/**
+
+As chaves do Supabase ficam nos secrets do repositório (**Settings → Secrets and variables → Actions**): `SUPABASE_URL` e `SUPABASE_ANON_KEY`.
+
+Para gerar o mesmo build na sua máquina:
 
 ```bash
-flutter build web --base-href /batebola/ \
+flutter build web --base-href /BateBola/ \
   --dart-define=SUPABASE_URL=... \
   --dart-define=SUPABASE_ANON_KEY=...
 ```
 
-Endereço: **https://jasmincordeiro.github.io/batebola/**
+> O `--base-href` precisa ser o nome do repositório, com as maiúsculas (`/BateBola/`), senão a página publicada abre em branco.
+
+### Verificação automática (CI)
+
+Em cada pull request, o workflow [`ci.yml`](.github/workflows/ci.yml) roda `dart format`, `flutter analyze` e `flutter test`. O PR só deve ser mergeado com a verificação verde.
 
 ---
 
 ## 🌿 Fluxo de trabalho
 
-- As tarefas ficam nas [issues](https://github.com/JasminCordeiro/BateBola/issues) e no [quadro do projeto](https://github.com/users/JasminCordeiro/projects/4).
+- As tarefas ficam nas [issues](https://github.com/BateBola-Ufop/BateBola/issues) e no [quadro do projeto](https://github.com/users/JasminCordeiro/projects/4).
 - `main` é a versão publicada e só recebe código por pull request.
 - Cada tarefa é feita em uma branch própria, com o ID da task: `feature/T27-funcao-reserva`, `fix/T39-limite-reservas` etc.
 - Cada pull request é revisado por pelo menos uma pessoa antes do merge.
