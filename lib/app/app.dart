@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_theme.dart';
 import 'router/app_router.dart';
 
-/// Raiz da aplicação: tema e rotas.
+/// Raiz da aplicação: tema, idioma e rotas.
 class BateBolaApp extends StatefulWidget {
   const BateBolaApp({super.key});
 
@@ -27,6 +27,11 @@ class _BateBolaAppState extends State<BateBolaApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       routerConfig: _router,
+      // Idioma: português do Brasil (T61). As traduções dos widgets vêm do
+      // próprio material_ui.
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const <Locale>[Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
     );
   }
 }
