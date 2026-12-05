@@ -34,6 +34,18 @@ git pull
 git checkout -b feature/T27-funcao-reserva
 ```
 
+### Versão
+
+O rodapé da aplicação mostra a versão do `pubspec.yaml` e o commit publicado. Todo PR que muda o que o usuário vê sobe a versão (`version:` no `pubspec.yaml`), para dar para saber o que está no ar:
+
+| Mudança | Exemplo |
+| --- | --- |
+| Funcionalidade nova | `1.1.0+2` → `1.2.0+3` |
+| Correção | `1.1.0+2` → `1.1.1+3` |
+| Só documentação, testes ou CI | Não muda |
+
+O número depois do `+` sobe 1 a cada versão.
+
 ## 3. Commits
 
 Mensagem curta, em português, no imperativo, com o tipo e o ID da task:
