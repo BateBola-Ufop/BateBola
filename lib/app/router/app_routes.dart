@@ -10,6 +10,7 @@ class AppRoutes {
   static const reserva = '/reserva';
   static const confirmacao = '/confirmacao';
   static const minhasReservas = '/minhas-reservas';
+  static const convite = '/convite/:codigo';
 
   // Proprietário
   static const proprietarioEntrar = '/proprietario/entrar';
@@ -85,6 +86,9 @@ class AppRoutes {
       fragment: rota,
     ).toString();
   }
+
+  /// Endereço do convite de uma reserva (preenche o :codigo).
+  static String conviteDaReserva(String codigo) => '/convite/$codigo';
 
   /// Endereço dos detalhes de um agendamento (preenche o :reservaId).
   static String detalhesDoAgendamento(String reservaId) =>

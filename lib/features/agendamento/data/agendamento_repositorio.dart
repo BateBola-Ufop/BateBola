@@ -1,5 +1,6 @@
 import '../../../core/supabase/supabase_config.dart';
 import '../../quadras/domain/quadra.dart';
+import '../domain/convite.dart';
 import '../domain/reserva.dart';
 import 'agendamento_simulado.dart';
 import 'agendamento_supabase.dart';
@@ -41,4 +42,19 @@ abstract class AgendamentoRepositorio {
   /// Reservas do telefone de hoje em diante, em ordem de data e hora
   /// (Minhas reservas, mudança #121).
   Future<List<Reserva>> consultarReservas({required String telefone});
+
+  /// Convite da reserva com o [codigo], ou `null` se não existir.
+  Future<Convite?> verConvite(String codigo);
+
+  /// Confirma presença no convite ou lança `AgendamentoException`
+  /// (convite inválido, encerrado, lotado, telefone já confirmado).
+  Future<void> entrarNoConvite({
+    required String codigo,
+    required String nome,
+    required String telefone,
+  });
+
+  /// Nome completo de quem confirmou presença em cada reserva do telefone,
+  /// de hoje em diante (Minhas reservas). A chave é o id da reserva.
+  Future<Map<String, List<String>>> convidadosDoTelefone(String telefone);
 }

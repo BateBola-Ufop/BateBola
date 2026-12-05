@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +13,7 @@ import '../../data/agendamento_repositorio.dart';
 import '../../data/reservas_do_aparelho.dart';
 import '../../domain/reserva.dart';
 import '../widgets/caixa_destaque.dart';
+import 'confirmacao_page.dart';
 
 /// Minhas reservas (mudança #121): as reservas feitas neste aparelho e a
 /// busca pelo telefone, que funciona em qualquer aparelho, sem login. A busca
@@ -29,11 +31,38 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
 
   final List<Reserva> _doAparelho = ReservasDoAparelho.listar();
 
+  /// Quem confirmou presença em cada reserva (id → nomes).
+  final Map<String, List<String>> _convidados = {};
+
   /// Resultado da última busca; `null` enquanto não buscou.
   List<Reserva>? _encontradas;
   String _telefoneBuscado = '';
   bool _buscando = false;
   String? _erro;
+
+  @override
+  void initState() {
+    super.initState();
+    final hoje = AgendamentoRepositorio.atual.hoje();
+    final telefones = {
+      for (final r in _doAparelho)
+        if (!r.horario.data.isBefore(hoje)) r.telefone,
+    };
+    for (final telefone in telefones) {
+      _carregarConvidados(telefone);
+    }
+  }
+
+  Future<void> _carregarConvidados(String telefone) async {
+    try {
+      final porReserva = await AgendamentoRepositorio.atual
+          .convidadosDoTelefone(telefone);
+      if (!mounted) return;
+      setState(() => _convidados.addAll(porReserva));
+    } catch (_) {
+      // Sem a lista de convidados a tela continua útil; não mostra erro.
+    }
+  }
 
   @override
   void dispose() {
@@ -55,6 +84,7 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
       encontradas = await AgendamentoRepositorio.atual.consultarReservas(
         telefone: telefone,
       );
+      await _carregarConvidados(telefone);
     } catch (_) {
       erro = 'Não foi possível buscar agora. Tente de novo em instantes.';
     }
@@ -134,7 +164,8 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
               style: text.bodyMedium,
             )
           else
-            for (final r in encontradas) _CartaoReserva(reserva: r),
+            for (final r in encontradas)
+              _CartaoReserva(reserva: r, convidados: _convidados[r.id]),
         ],
         const SizedBox(height: AppSpacing.xl),
         Text('Feitas neste aparelho', style: text.titleLarge),
@@ -146,7 +177,8 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
             style: text.bodyMedium,
           )
         else ...[
-          for (final r in proximas) _CartaoReserva(reserva: r),
+          for (final r in proximas)
+            _CartaoReserva(reserva: r, convidados: _convidados[r.id]),
           if (passadas.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             Text('Já passaram', style: text.titleMedium),
@@ -170,23 +202,63 @@ int _porHorario(Reserva a, Reserva b) {
 }
 
 class _CartaoReserva extends StatelessWidget {
-  const _CartaoReserva({required this.reserva, this.passada = false});
+  const _CartaoReserva({
+    required this.reserva,
+    this.passada = false,
+    this.convidados,
+  });
 
   final Reserva reserva;
   final bool passada;
+
+  /// Nomes de quem confirmou pelo convite; `null` se não carregou.
+  final List<String>? convidados;
+
+  Future<void> _copiarConvite(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: textoConvite(reserva)));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Convite copiado')));
+  }
 
   @override
   Widget build(BuildContext context) {
     final quadra = reserva.horario.quadra;
     final espaco = quadra.nomeEspaco.isEmpty ? '' : ' · ${quadra.nomeEspaco}';
+    final confirmados = convidados ?? const [];
     return Padding(
       key: Key('minha-reserva-${reserva.id}'),
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Opacity(
         opacity: passada ? 0.6 : 1,
-        child: CaixaDestaque(
-          titulo: '${quadra.nome}$espaco',
-          texto: '${textoHorario(reserva.horario)}\n${reserva.nomeCliente}',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CaixaDestaque(
+              titulo: '${quadra.nome}$espaco',
+              texto: [
+                textoHorario(reserva.horario),
+                reserva.nomeCliente,
+                if (confirmados.isNotEmpty)
+                  'Confirmados: ${confirmados.join(', ')}',
+              ].join('\n'),
+            ),
+            if (!passada && reserva.codigo.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: Key('copiar-convite-${reserva.id}'),
+                  onPressed: () => _copiarConvite(context),
+                  icon: const Icon(Icons.link, size: 18),
+                  label: Text(
+                    confirmados.isEmpty
+                        ? 'Copiar convite'
+                        : 'Copiar convite (${confirmados.length} '
+                              '${confirmados.length == 1 ? 'confirmado' : 'confirmados'})',
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

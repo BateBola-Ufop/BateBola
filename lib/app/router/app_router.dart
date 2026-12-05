@@ -7,6 +7,7 @@ import '../../core/widgets/not_found_page.dart';
 import '../../features/agendamento/data/agendamento_repositorio.dart';
 import '../../features/agendamento/domain/reserva.dart';
 import '../../features/agendamento/presentation/pages/confirmacao_page.dart';
+import '../../features/agendamento/presentation/pages/convite_page.dart';
 import '../../features/agendamento/presentation/pages/horarios_page.dart';
 import '../../features/agendamento/presentation/pages/lista_quadras_page.dart';
 import '../../features/agendamento/presentation/pages/minhas_reservas_page.dart';
@@ -234,6 +235,11 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
           GoRoute(
             path: AppRoutes.minhasReservas,
             builder: (context, state) => const MinhasReservasPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.convite,
+            builder: (context, state) =>
+                ConvitePage(codigo: state.pathParameters['codigo']!),
           ),
           GoRoute(
             path: AppRoutes.proprietarioEntrar,
