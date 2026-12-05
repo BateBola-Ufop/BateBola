@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../../core/utils/data_hora.dart';
 import '../../quadras/domain/quadra.dart';
 import '../domain/agendamento_erro.dart';
@@ -367,9 +369,30 @@ class DadosSimulados {
       horario: HorarioEscolhido(quadra: quadra, data: dia, hora: hora),
       nomeCliente: nomeLimpo,
       telefone: digitos,
+      codigo: gerarCodigoReserva(),
     );
     _reservas.add(reserva);
     return reserva;
+  }
+
+  /// A reserva do telefone com o código, ou `null` (Minhas reservas).
+  static Reserva? consultarReserva({
+    required String telefone,
+    required String codigo,
+  }) {
+    final digitos = telefone.replaceAll(RegExp(r'\D'), '');
+    final numero =
+        (digitos.length == 12 || digitos.length == 13) &&
+            digitos.startsWith('55')
+        ? digitos.substring(2)
+        : digitos;
+    final procurado = normalizarCodigoReserva(codigo);
+    for (final reserva in _todasAsReservas()) {
+      if (reserva.telefone == numero && reserva.codigo == procurado) {
+        return reserva;
+      }
+    }
+    return null;
   }
 
   static DateTime _soData(DateTime data) =>
@@ -403,9 +426,14 @@ class DadosSimulados {
             ),
             nomeCliente: item.nome,
             telefone: item.telefone,
+            codigo: codigoDoSeed(item.dias, item.quadraId, item.hora),
           ),
     ];
   }
+
+  /// Código fixo de cada reserva do seed, para os testes e a demonstração.
+  static String codigoDoSeed(int dias, String quadraId, int hora) =>
+      gerarCodigoReserva(Random(dias * 1000 + int.parse(quadraId) * 24 + hora));
 
   static List<Reserva> _todasAsReservas() => [
     ..._reservasDoSeed(),

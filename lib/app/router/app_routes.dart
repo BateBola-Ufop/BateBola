@@ -9,6 +9,7 @@ class AppRoutes {
   static const horarios = '/quadras/:quadraId/horarios';
   static const reserva = '/reserva';
   static const confirmacao = '/confirmacao';
+  static const minhasReservas = '/minhas-reservas';
 
   // Proprietário
   static const proprietarioEntrar = '/proprietario/entrar';
