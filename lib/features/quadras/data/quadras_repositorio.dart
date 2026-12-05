@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase/supabase_config.dart';
+import '../../../core/utils/data_hora.dart';
 import '../../agendamento/data/agendamento_supabase.dart';
 import '../../agendamento/data/dados_simulados.dart';
 import '../domain/quadra.dart';
@@ -40,6 +41,13 @@ abstract class QuadrasRepositorio {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
   });
+
+  /// Remove a quadra (exclusão lógica): ela some da lista do cliente e do
+  /// painel, mas o histórico de agendamentos e o relatório continuam intactos.
+  Future<void> remover({required String id});
+
+  /// Quantidade de agendamentos de hoje em diante nesta quadra.
+  Future<int> contarReservasFuturas({required String id});
 
   /// Ativa ou desativa (T22). Desativada, some da lista do cliente.
   Future<void> alterarSituacao({required String id, required bool ativa});
@@ -85,6 +93,15 @@ class QuadrasSimuladas implements QuadrasRepositorio {
       janelas: janelas,
     );
   }
+
+  @override
+  Future<void> remover({required String id}) async {
+    DadosSimulados.removerQuadra(id);
+  }
+
+  @override
+  Future<int> contarReservasFuturas({required String id}) async =>
+      DadosSimulados.contarReservasFuturas(id);
 
   @override
   Future<void> alterarSituacao({
@@ -173,6 +190,29 @@ class QuadrasSupabase implements QuadrasRepositorio {
     await _db.from('disponibilidades').delete().eq('quadra_id', id);
     await _gravarJanelas(id, janelas);
   }
+
+  @override
+  Future<void> remover({required String id}) async {
+    // A exclusão lógica preserva o histórico e evita a restrição da chave estrangeira.
+    final alteradas = await _db
+        .from('quadras')
+        .update({'excluida_em': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', id)
+        .eq('proprietario_id', _dono)
+        .isFilter('excluida_em', null)
+        .select('id');
+
+    if (alteradas.isEmpty) {
+      throw StateError('A quadra não existe ou não pôde ser removida.');
+    }
+  }
+
+  @override
+  Future<int> contarReservasFuturas({required String id}) async => _db
+      .from('agendamentos')
+      .count()
+      .eq('quadra_id', id)
+      .gte('data', dataDoBanco(hojeEmBrasilia()));
 
   @override
   Future<void> alterarSituacao({required String id, required bool ativa}) =>

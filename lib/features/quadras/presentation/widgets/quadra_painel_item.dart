@@ -13,11 +13,13 @@ class QuadraPainelItem extends StatelessWidget {
     required this.quadra,
     required this.onEditar,
     required this.onAlterarSituacao,
+    required this.onExcluir,
   });
 
   final Quadra quadra;
   final VoidCallback onEditar;
   final VoidCallback onAlterarSituacao;
+  final VoidCallback onExcluir;
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +75,15 @@ class QuadraPainelItem extends StatelessWidget {
               key: ValueKey('alterar-situacao-quadra-${quadra.id}'),
               label: quadra.ativa ? 'Desativar' : 'Ativar',
               onPressed: onAlterarSituacao,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          SizedBox(
+            width: 120,
+            child: AppSecondaryButton(
+              key: ValueKey('remover-quadra-${quadra.id}'),
+              label: 'Remover',
+              onPressed: onExcluir,
             ),
           ),
         ],

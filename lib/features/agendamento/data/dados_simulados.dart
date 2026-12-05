@@ -132,6 +132,7 @@ class DadosSimulados {
   static bool simularFalha = false;
 
   static final List<Reserva> _reservas = [];
+  static final List<Reserva> _reservasArquivadas = [];
   static int _contador = 0;
 
   /// Próximo id de quadra cadastrada no painel (as do seed vão até 4).
@@ -140,6 +141,7 @@ class DadosSimulados {
   /// Volta ao estado inicial (só para testes).
   static void reiniciar() {
     _reservas.clear();
+    _reservasArquivadas.clear();
     quadras = List.of(_quadrasIniciais);
     _contador = 0;
     _contadorQuadras = 4;
@@ -241,6 +243,26 @@ class DadosSimulados {
     );
     quadras[indice] = alterada;
     return alterada;
+  }
+
+  /// Remove uma quadra da lista simulada, preservando as reservas existentes.
+  static void removerQuadra(String id) {
+    _reservasArquivadas.addAll(
+      _reservasDoSeed().where((reserva) => reserva.horario.quadra.id == id),
+    );
+    quadras.removeWhere((quadra) => quadra.id == id);
+  }
+
+  /// Conta reservas da quadra a partir de hoje, inclusive, no horário local.
+  static int contarReservasFuturas(String id) {
+    final hojeData = hoje();
+    return _todasAsReservas()
+        .where(
+          (reserva) =>
+              reserva.horario.quadra.id == id &&
+              !reserva.horario.data.isBefore(hojeData),
+        )
+        .length;
   }
 
   /// Horas livres (início de cada horário de 1 hora) da quadra na data.
@@ -402,6 +424,7 @@ class DadosSimulados {
 
   static List<Reserva> _todasAsReservas() => [
     ..._reservasDoSeed(),
+    ..._reservasArquivadas,
     ..._reservas,
   ];
 

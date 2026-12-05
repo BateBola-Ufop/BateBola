@@ -126,6 +126,34 @@ void main() {
     expect(find.text('Quadra 1'), findsOneWidget);
   });
 
+  testWidgets('remover quadra pede confirmação e preserva agendamentos', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras');
+
+    await tester.tap(find.byKey(const ValueKey('remover-quadra-1')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('agendamentos futuros'), findsOneWidget);
+
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quadra 1'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('remover-quadra-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirmar-remocao-quadra')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quadra 1'), findsNothing);
+    expect(
+      DadosSimulados.todasAsReservas().any(
+        (reserva) => reserva.horario.quadra.id == '1',
+      ),
+      isTrue,
+    );
+  });
+
   testWidgets(
     'CT07: quadra cadastrada com horários aparece para o cliente e só os '
     'horários dentro do período podem ser reservados',
