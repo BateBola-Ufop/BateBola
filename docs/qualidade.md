@@ -29,7 +29,7 @@ Cada métrica tem meta verificável e vem de um requisito ou cenário de teste. 
 
 | ID | Critério | Meta | Como medir | Responsável | Origem |
 | --- | --- | --- | --- | --- | --- |
-| Q01 | Funcionalidade | 12 de 12 cenários de teste aprovados | Executar CT01–CT12 na versão publicada (T36) | Eduarda | CT01–CT12 |
+| Q01 | Funcionalidade | 13 de 13 cenários de teste aprovados | Executar CT01–CT13 na versão publicada (T36) | Eduarda | CT01–CT13 |
 | Q02 | Consistência das reservas | 0 reservas duplicadas, mesmo com 2 pedidos simultâneos | Teste da função de reserva (T35) e CT05 | Guilherme e João Pedro | RNF08, CT05, R01 |
 | Q03 | Regra de 2 horários por dia | 100% das 3ª reservas no mesmo dia e telefone recusadas | Teste automatizado (T35) e CT04 | João Pedro | RF04, CT04 |
 | Q04 | Usabilidade | Reserva em até 3 telas; pelo menos 4 de 5 usuários concluem sem ajuda | Teste com usuários (T38) | Eduarda | RNF04, R09 |

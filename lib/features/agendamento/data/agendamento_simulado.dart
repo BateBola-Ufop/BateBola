@@ -63,4 +63,8 @@ class AgendamentoSimulado implements AgendamentoRepositorio {
   Future<Map<String, List<String>>> convidadosDoTelefone(
     String telefone,
   ) async => DadosSimulados.convidadosDoTelefone(telefone);
+
+  @override
+  Future<List<Reserva>> reservasComoConvidado(String telefone) async =>
+      DadosSimulados.reservasComoConvidado(telefone);
 }

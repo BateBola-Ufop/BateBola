@@ -78,7 +78,7 @@ Define o problema, os dois perfis de usuário, a perspectiva do produto, as prem
 
 ### 3.2 Documento de requisitos
 
-14 requisitos funcionais (RF01–RF06, RF13 e RF14 do cliente, RF07–RF12 do proprietário), 14 histórias de usuário no escopo (HU01–HU10, HU41 a HU44), 12 cenários de teste (CT01–CT12) e 11 requisitos não funcionais (RNF01–RNF11). As histórias HU11–HU40 foram levantadas, mas ficaram fora do escopo desta versão. RF12, HU41, HU42, CT09 e CT10 entraram pela mudança #112 (cadastro do proprietário); RF13, HU43 e CT11, pela mudança #121 (Minhas reservas); RF14, HU44 e CT12, pela mudança #73 (convite).
+14 requisitos funcionais (RF01–RF06, RF13 e RF14 do cliente, RF07–RF12 do proprietário), 15 histórias de usuário no escopo (HU01–HU10, HU41 a HU45), 13 cenários de teste (CT01–CT13) e 11 requisitos não funcionais (RNF01–RNF11). As histórias HU11–HU40 foram levantadas, mas ficaram fora do escopo desta versão. RF12, HU41, HU42, CT09 e CT10 entraram pela mudança #112 (cadastro do proprietário); RF13, HU43 e CT11, pela mudança #121 (Minhas reservas); RF14, HU44, HU45, CT12 e CT13, pela mudança #73 (convite).
 
 > **Documento completo:** [visao.md](visao.md), seções 4 e 5.
 
@@ -204,7 +204,7 @@ Cada semana fechou com uma ata: entregas, decisões, riscos revisados e ações 
 
 ### 4.7 Situação do produto em 05/12
 
-A versão **1.13.0** está publicada e ligada ao Supabase: os dados simulados ficaram só para desenvolvimento e testes. Entre 04 e 05/12 entraram os PRs #93 a #119 e a mudança Minhas reservas, com o design do Figma aplicado às telas do cliente, o cadastro do proprietário, a foto da quadra, a consulta das reservas pelo cliente e o convite com confirmação de presença, e a `main` tem 156 testes automatizados passando.
+A versão **1.14.0** está publicada e ligada ao Supabase: os dados simulados ficaram só para desenvolvimento e testes. Entre 04 e 05/12 entraram os PRs #93 a #119 e a mudança Minhas reservas, com o design do Figma aplicado às telas do cliente, o cadastro do proprietário, a foto da quadra, a consulta das reservas pelo cliente e o convite com confirmação de presença (que o convidado também vê em Minhas reservas), e a `main` tem 179 testes automatizados passando.
 
 | Parte | Situação |
 | --- | --- |
@@ -214,7 +214,7 @@ A versão **1.13.0** está publicada e ligada ao Supabase: os dados simulados fi
 | Telas do cliente com o design do Figma: home, painel de horários, reserva, confirmação e busca | Prontas (#105, #107 a #111) |
 | Foto da quadra no cadastro do proprietário e no cartão do cliente | Pronto, no Supabase (#119) |
 | Minhas reservas: reservas do aparelho e busca pelo telefone (RF13, mudança #121) | Pronto; depende das migrações `20261205220000_minhas_reservas.sql` e `20261206010000_minhas_reservas_so_telefone.sql` no Supabase |
-| Convite da reserva: link para os amigos confirmarem presença, e os confirmados em Minhas reservas (RF14, mudança #73) | Pronto; depende da migração `20261206020000_convite_reserva.sql` no Supabase |
+| Convite da reserva: link para os amigos confirmarem presença, e os confirmados em Minhas reservas; o convidado vê ali os jogos em que confirmou (RF14, mudança #73) | Pronto; depende das migrações `20261206020000_convite_reserva.sql` e `20261206030000_convidado_ve_reservas.sql` no Supabase |
 | Cadastro, edição, desativação e horários de funcionamento das quadras (RF07–RF09) | Pronto, no Supabase (#102) |
 | Lista de agendamentos com filtros e relatório por período (RF10, RF11) | Pronto (#100) |
 | Exportar o relatório em CSV (T33, opcional) | Pronto (#103) |
@@ -234,7 +234,7 @@ A versão **1.13.0** está publicada e ligada ao Supabase: os dados simulados fi
 | Data do M2 | 17/11 (original) · 02/12 (replanejado) | 03/12 com dados simulados; integração com o Supabase em 04/12 |
 | Horas do backlog | 235 h |  |
 | Desvio médio das estimativas por épico | até 25% |  |
-| Cenários de teste aprovados | 8 de 8 (12 de 12 após as mudanças #112, #121 e #73) | 156 testes automatizados passando; CT01–CT12: **a completar** (T36) |
+| Cenários de teste aprovados | 8 de 8 (13 de 13 após as mudanças #112, #121 e #73) | 179 testes automatizados passando; CT01–CT13: **a completar** (T36) |
 | Defeitos encontrados / corrigidos | – |  |
 | CPI e SPI no M3 | pelo menos 0,9 |  |
 
