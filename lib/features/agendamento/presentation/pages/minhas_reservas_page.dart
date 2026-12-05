@@ -36,6 +36,9 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
 
   /// Resultado da última busca; `null` enquanto não buscou.
   List<Reserva>? _encontradas;
+
+  /// Jogos em que o telefone buscado é convidado.
+  List<Reserva> _comoConvidado = const [];
   String _telefoneBuscado = '';
   bool _buscando = false;
   String? _erro;
@@ -79,11 +82,12 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
     });
 
     List<Reserva>? encontradas;
+    var comoConvidado = const <Reserva>[];
     String? erro;
     try {
-      encontradas = await AgendamentoRepositorio.atual.consultarReservas(
-        telefone: telefone,
-      );
+      final repositorio = AgendamentoRepositorio.atual;
+      encontradas = await repositorio.consultarReservas(telefone: telefone);
+      comoConvidado = await repositorio.reservasComoConvidado(telefone);
       await _carregarConvidados(telefone);
     } catch (_) {
       erro = 'Não foi possível buscar agora. Tente de novo em instantes.';
@@ -93,6 +97,7 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
       _buscando = false;
       _erro = erro;
       _encontradas = encontradas;
+      _comoConvidado = comoConvidado;
       _telefoneBuscado = telefone;
     });
   }
@@ -117,8 +122,9 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
         Text('Minhas reservas', style: text.headlineMedium),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Informe o telefone usado na reserva para ver as suas reservas de '
-          'hoje em diante, em qualquer aparelho.',
+          'Informe o seu telefone para ver, em qualquer aparelho, as suas '
+          'reservas e os jogos em que você confirmou presença por convite, '
+          'de hoje em diante.',
           style: text.bodyMedium,
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -129,7 +135,7 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
             children: [
               AppPhoneField(
                 key: const Key('busca-telefone'),
-                label: 'Telefone usado na reserva',
+                label: 'Seu telefone',
                 controller: _telefone,
                 textInputAction: TextInputAction.done,
               ),
@@ -157,15 +163,21 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
             style: text.titleLarge,
           ),
           const SizedBox(height: AppSpacing.md),
-          if (encontradas.isEmpty)
+          if (encontradas.isEmpty && _comoConvidado.isEmpty)
             Text(
-              'Nenhuma reserva de hoje em diante para esse telefone.',
+              'Nenhuma reserva nem convite de hoje em diante para esse '
+              'telefone.',
               key: const Key('nenhuma-encontrada'),
               style: text.bodyMedium,
-            )
-          else
-            for (final r in encontradas)
-              _CartaoReserva(reserva: r, convidados: _convidados[r.id]),
+            ),
+          for (final r in encontradas)
+            _CartaoReserva(reserva: r, convidados: _convidados[r.id]),
+          if (_comoConvidado.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text('Jogos em que você foi convidado', style: text.titleMedium),
+            const SizedBox(height: AppSpacing.sm),
+            for (final r in _comoConvidado) _CartaoConvite(reserva: r),
+          ],
         ],
         const SizedBox(height: AppSpacing.xl),
         Text('Feitas neste aparelho', style: text.titleLarge),
@@ -260,6 +272,46 @@ class _CartaoReserva extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Jogo em que a pessoa confirmou presença pelo convite de outra.
+class _CartaoConvite extends StatelessWidget {
+  const _CartaoConvite({required this.reserva});
+
+  /// `nomeCliente` é o primeiro nome de quem reservou.
+  final Reserva reserva;
+
+  @override
+  Widget build(BuildContext context) {
+    final quadra = reserva.horario.quadra;
+    final espaco = quadra.nomeEspaco.isEmpty ? '' : ' · ${quadra.nomeEspaco}';
+    return Padding(
+      key: Key('convite-${reserva.id}'),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CaixaDestaque(
+            titulo: '${quadra.nome}$espaco',
+            texto:
+                '${textoHorario(reserva.horario)}\n'
+                'Convite de ${reserva.nomeCliente} · presença confirmada',
+          ),
+          if (reserva.codigo.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: Key('ver-convite-${reserva.id}'),
+                onPressed: () =>
+                    context.go(AppRoutes.conviteDaReserva(reserva.codigo)),
+                icon: const Icon(Icons.groups_outlined, size: 18),
+                label: const Text('Ver quem vai jogar'),
+              ),
+            ),
+        ],
       ),
     );
   }
