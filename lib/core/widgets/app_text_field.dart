@@ -18,6 +18,7 @@ class AppTextField extends StatelessWidget {
     this.onTap,
     this.suffixIcon,
     this.isRequired = true,
+    this.obscureText = false,
     this.textInputAction = TextInputAction.next,
   });
 
@@ -31,6 +32,9 @@ class AppTextField extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? suffixIcon;
   final bool isRequired;
+
+  /// Esconde o texto digitado (senha).
+  final bool obscureText;
   final TextInputAction textInputAction;
 
   @override
@@ -61,6 +65,7 @@ class AppTextField extends StatelessWidget {
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
           readOnly: readOnly,
+          obscureText: obscureText,
           onTap: onTap,
           textInputAction: textInputAction,
           decoration: InputDecoration(hintText: hint, suffixIcon: suffixIcon),

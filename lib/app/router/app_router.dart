@@ -3,14 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/layout/responsive_scaffold.dart';
 import '../../core/widgets/not_found_page.dart';
-import '../../core/widgets/placeholder_page.dart';
 import '../../features/agendamento/domain/reserva.dart';
 import '../../features/agendamento/presentation/pages/confirmacao_page.dart';
 import '../../features/agendamento/presentation/pages/horarios_page.dart';
 import '../../features/agendamento/presentation/pages/lista_quadras_page.dart';
 import '../../features/agendamento/presentation/pages/reserva_page.dart';
+import '../../features/auth/data/autenticacao.dart';
+import '../../features/auth/presentation/pages/entrar_page.dart';
+import '../../features/painel/presentation/pages/agendamentos_page.dart';
 import '../../features/quadras/presentation/pages/formulario_quadra_page.dart';
 import '../../features/quadras/presentation/pages/painel_quadras_page.dart';
+import '../../features/relatorios/presentation/pages/relatorio_page.dart';
 import 'app_routes.dart';
 
 const _menuCliente = [
@@ -40,11 +43,27 @@ const _menuProprietario = [
   ),
 ];
 
-/// Cria o roteador do app. As telas do proprietário ainda são provisórias: cada
-/// task troca o `PlaceholderPage` pela tela real (o ID da task aparece na tela).
-GoRouter createAppRouter() {
+/// Cria o roteador do app. A área do proprietário só abre com login (T19):
+/// sem login, qualquer rota de `/proprietario/` leva à tela de entrar e, depois
+/// do login, volta para a página pedida.
+GoRouter createAppRouter({Autenticacao? autenticacao}) {
+  final auth = autenticacao ?? Autenticacao.atual;
   return GoRouter(
     initialLocation: AppRoutes.inicio,
+    refreshListenable: auth,
+    redirect: (context, state) {
+      final caminho = state.uri.path;
+      final entrando = caminho == AppRoutes.proprietarioEntrar;
+      final areaRestrita = caminho.startsWith('/proprietario/') && !entrando;
+      if (areaRestrita && !auth.logado) {
+        return Uri(
+          path: AppRoutes.proprietarioEntrar,
+          queryParameters: {'de': caminho},
+        ).toString();
+      }
+      if (entrando && auth.logado) return AppRoutes.proprietarioQuadras;
+      return null;
+    },
     errorBuilder: (context, state) =>
         const NotFoundPage(homePath: AppRoutes.inicio),
     routes: [
@@ -90,22 +109,20 @@ GoRouter createAppRouter() {
           ),
           GoRoute(
             path: AppRoutes.proprietarioEntrar,
-            builder: (context, state) => const PlaceholderPage(
-              title: 'Entrar (proprietário)',
-              task: 'login do proprietário',
-            ),
+            builder: (context, state) =>
+                EntrarPage(destino: state.uri.queryParameters['de']),
           ),
         ],
       ),
 
-      // ---- Área do proprietário ----
-      // TODO(back-end): proteger estas rotas com `redirect` quando o login
-      // existir (decisão #4 do grupo: go_router protege a área do proprietário).
+      // ---- Área do proprietário (exige login; ver o redirect acima) ----
       ShellRoute(
         builder: (context, state, child) => ResponsiveScaffold(
           items: _menuProprietario,
           currentPath: state.uri.path,
           homePath: AppRoutes.proprietarioQuadras,
+          // Ao sair, o redirect leva de volta à tela de entrar.
+          onSair: auth.sair,
           child: child,
         ),
         routes: [
@@ -125,13 +142,11 @@ GoRouter createAppRouter() {
           ),
           GoRoute(
             path: AppRoutes.proprietarioAgendamentos,
-            builder: (context, state) =>
-                const PlaceholderPage(title: 'Agendamentos', task: 'T31'),
+            builder: (context, state) => const AgendamentosPage(),
           ),
           GoRoute(
             path: AppRoutes.proprietarioRelatorios,
-            builder: (context, state) =>
-                const PlaceholderPage(title: 'Relatórios', task: 'T32'),
+            builder: (context, state) => const RelatorioPage(),
           ),
         ],
       ),

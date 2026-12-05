@@ -1,5 +1,6 @@
 import 'package:batebola/app/app.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
+import 'package:batebola/features/auth/data/autenticacao.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +14,7 @@ Future<void> _abrirApp(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-// O login do proprietário (T19) ainda não existe: navega direto pela rota.
+// Os testes do painel já começam com o proprietário logado.
 Future<void> _irPara(WidgetTester tester, String caminho) async {
   final context = tester.element(find.text('BateBola'));
   GoRouter.of(context).go(caminho);
@@ -21,8 +22,14 @@ Future<void> _irPara(WidgetTester tester, String caminho) async {
 }
 
 void main() {
-  setUp(DadosSimulados.reiniciar);
-  tearDown(DadosSimulados.reiniciar);
+  setUp(() {
+    DadosSimulados.reiniciar();
+    Autenticacao.atual = AutenticacaoSimulada(logado: true);
+  });
+  tearDown(() {
+    DadosSimulados.reiniciar();
+    Autenticacao.atual = AutenticacaoSimulada();
+  });
 
   testWidgets('T20: painel lista todas as quadras, com nome e situação', (
     tester,

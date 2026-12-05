@@ -405,6 +405,10 @@ class DadosSimulados {
     ..._reservas,
   ];
 
+  /// Todas as reservas (seed + feitas na sessão), para as telas do
+  /// proprietário (T31, T32).
+  static List<Reserva> todasAsReservas() => _todasAsReservas();
+
   /// Horas de funcionamento da quadra no dia, pelas janelas cadastradas (T23).
   static List<int> _horasDeFuncionamento(Quadra quadra, DateTime dia) => [
     for (final janela in quadra.janelas)
