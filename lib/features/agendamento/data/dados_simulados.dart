@@ -375,24 +375,24 @@ class DadosSimulados {
     return reserva;
   }
 
-  /// A reserva do telefone com o código, ou `null` (Minhas reservas).
-  static Reserva? consultarReserva({
-    required String telefone,
-    required String codigo,
-  }) {
+  /// Reservas do telefone de hoje em diante, em ordem (Minhas reservas).
+  static List<Reserva> consultarReservas({required String telefone}) {
     final digitos = telefone.replaceAll(RegExp(r'\D'), '');
     final numero =
         (digitos.length == 12 || digitos.length == 13) &&
             digitos.startsWith('55')
         ? digitos.substring(2)
         : digitos;
-    final procurado = normalizarCodigoReserva(codigo);
-    for (final reserva in _todasAsReservas()) {
-      if (reserva.telefone == numero && reserva.codigo == procurado) {
-        return reserva;
-      }
-    }
-    return null;
+    final hojeData = hoje();
+    return [
+      for (final reserva in _todasAsReservas())
+        if (reserva.telefone == numero &&
+            !reserva.horario.data.isBefore(hojeData))
+          reserva,
+    ]..sort((a, b) {
+      final porData = a.horario.data.compareTo(b.horario.data);
+      return porData != 0 ? porData : a.horario.hora.compareTo(b.horario.hora);
+    });
   }
 
   static DateTime _soData(DateTime data) =>
