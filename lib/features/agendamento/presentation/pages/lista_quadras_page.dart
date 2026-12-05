@@ -19,10 +19,25 @@ import '../widgets/quadra_card.dart';
 /// Porta de entrada do cliente (Figma "Home pública"): saudação, busca por
 /// nome, escolha da data e a grade de quadras ativas, com paginação.
 class ListaQuadrasPage extends StatefulWidget {
-  const ListaQuadrasPage({super.key, this.buscaInicial = ''});
+  const ListaQuadrasPage({
+    super.key,
+    this.buscaInicial = '',
+    this.painel,
+    this.quadraSelecionada,
+  });
 
   /// Texto vindo da busca do topo (`/quadras?busca=...`).
   final String buscaInicial;
+
+  /// Painel da reserva (horários, responsável, resumo...). No desktop fica à
+  /// direita da lista, como no Figma; no celular aparece sozinho.
+  final Widget? painel;
+
+  /// Quadra aberta no painel, marcada na lista.
+  final String? quadraSelecionada;
+
+  /// Largura do conteúdo a partir da qual lista e painel ficam lado a lado.
+  static const larguraLadoALado = 960.0;
 
   /// Quadras por página.
   static const porPagina = 8;
@@ -35,6 +50,10 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
   AgendamentoRepositorio get _repositorio => AgendamentoRepositorio.atual;
 
   late Future<List<Quadra>> _quadras;
+
+  /// Última lista carregada: a lista ao lado do painel é recriada a cada
+  /// etapa da reserva e assim não pisca enquanto recarrega.
+  static List<Quadra>? _ultimas;
   late final TextEditingController _busca = TextEditingController(
     text: widget.buscaInicial,
   );
@@ -57,8 +76,21 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(ListaQuadrasPage antiga) {
+    super.didUpdateWidget(antiga);
+    if (antiga.buscaInicial != widget.buscaInicial) {
+      _busca.text = widget.buscaInicial;
+      _filtro = widget.buscaInicial;
+      _pagina = 0;
+    }
+  }
+
   void _carregar() {
-    _quadras = _repositorio.buscarQuadrasAtivas();
+    _quadras = _repositorio.buscarQuadrasAtivas().then((quadras) {
+      _ultimas = quadras;
+      return quadras;
+    });
   }
 
   void _buscar() => setState(() {
@@ -82,115 +114,164 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
   void _abrirHorarios(Quadra quadra) =>
       context.go(AppRoutes.horariosDaQuadra(quadra.id, data: _data));
 
-  String _link(Quadra quadra) => Uri.base
-      .replace(fragment: AppRoutes.horariosDaQuadra(quadra.id))
-      .toString();
-
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final largura = MediaQuery.sizeOf(context).width;
     final desktop = largura >= Breakpoints.desktop;
 
+    final painel = widget.painel;
+
     return PageBody(
       footer: const AppFooter(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Hoje é um ótimo dia para jogar tênis!',
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w400),
-          ),
-          Text(
-            'Reserve uma quadra',
-            style: desktop
-                ? AppTypography.pageTitle
-                : AppTypography.pageTitle.copyWith(fontSize: 32, height: 1.3),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          _BarraFiltros(
-            busca: _busca,
-            data: _data,
-            hoje: _repositorio.hoje(),
-            desktop: desktop,
-            onBuscar: _buscar,
-            onData: _escolherData,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          FutureBuilder<List<Quadra>>(
-            future: _quadras,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const LoadingView(message: 'Carregando quadras...');
-              }
-              if (snapshot.hasError) {
-                return ErrorView(
-                  message: 'Não foi possível carregar as quadras.',
-                  onRetry: () => setState(_carregar),
-                );
-              }
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final ladoALado =
+              constraints.maxWidth >= ListaQuadrasPage.larguraLadoALado;
+          if (painel != null && !ladoALado) return _CartaoPainel(painel);
 
-              final todas = snapshot.data ?? const <Quadra>[];
-              if (todas.isEmpty) {
-                return const EmptyView(
-                  message: 'Nenhuma quadra disponível no momento',
-                );
-              }
-
-              final quadras = _filtrar(todas);
-              if (quadras.isEmpty) {
-                return EmptyView(
-                  message: 'Nenhuma quadra encontrada para "$_filtro"',
-                  icon: Icons.search_off,
-                );
-              }
-
-              final paginas = (quadras.length / ListaQuadrasPage.porPagina)
-                  .ceil();
-              final pagina = math.min(_pagina, paginas - 1);
-              final inicio = pagina * ListaQuadrasPage.porPagina;
-              final visiveis = quadras.sublist(
-                inicio,
-                math.min(inicio + ListaQuadrasPage.porPagina, quadras.length),
-              );
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _rotuloResultados(visiveis.length, quadras.length),
-                    key: const Key('resultados'),
-                    style: text.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  _Grade(
-                    children: [
-                      for (final quadra in visiveis)
-                        QuadraCard(
-                          quadra: quadra,
-                          linkCompartilhar: _link(quadra),
-                          onVerHorarios: () => _abrirHorarios(quadra),
-                        ),
-                    ],
-                  ),
-                  if (paginas > 1) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    Center(
-                      child: _Paginacao(
-                        pagina: pagina,
-                        total: paginas,
-                        onPagina: (p) => setState(() => _pagina = p),
-                      ),
-                    ),
+          final lista = _lista(context);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ..._cabecalho(context, desktop),
+              const SizedBox(height: AppSpacing.xl),
+              if (painel == null)
+                lista
+              else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 647, child: lista),
+                    const SizedBox(width: AppSpacing.lg),
+                    Expanded(flex: 693, child: _CartaoPainel(painel)),
                   ],
-                ],
-              );
-            },
-          ),
-        ],
+                ),
+            ],
+          );
+        },
       ),
+    );
+  }
+
+  List<Widget> _cabecalho(BuildContext context, bool desktop) {
+    final text = Theme.of(context).textTheme;
+    return [
+      Text(
+        'Hoje é um ótimo dia para jogar tênis!',
+        style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w400),
+      ),
+      Text(
+        'Reserve uma quadra',
+        style: desktop
+            ? AppTypography.pageTitle
+            : AppTypography.pageTitle.copyWith(fontSize: 32, height: 1.3),
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      _BarraFiltros(
+        busca: _busca,
+        data: _data,
+        hoje: _repositorio.hoje(),
+        desktop: desktop,
+        onBuscar: _buscar,
+        onData: _escolherData,
+      ),
+    ];
+  }
+
+  Widget _lista(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return FutureBuilder<List<Quadra>>(
+      future: _quadras,
+      initialData: widget.painel == null ? null : _ultimas,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData && !snapshot.hasError) {
+          return const LoadingView(message: 'Carregando quadras...');
+        }
+        if (snapshot.hasError) {
+          return ErrorView(
+            message: 'Não foi possível carregar as quadras.',
+            onRetry: () => setState(_carregar),
+          );
+        }
+
+        final todas = snapshot.data ?? const <Quadra>[];
+        if (todas.isEmpty) {
+          return const EmptyView(
+            message: 'Nenhuma quadra disponível no momento',
+          );
+        }
+
+        final quadras = _filtrar(todas);
+        if (quadras.isEmpty) {
+          return EmptyView(
+            message: 'Nenhuma quadra encontrada para "$_filtro"',
+            icon: Icons.search_off,
+          );
+        }
+
+        final paginas = (quadras.length / ListaQuadrasPage.porPagina).ceil();
+        final pagina = math.min(_pagina, paginas - 1);
+        final inicio = pagina * ListaQuadrasPage.porPagina;
+        final visiveis = quadras.sublist(
+          inicio,
+          math.min(inicio + ListaQuadrasPage.porPagina, quadras.length),
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _rotuloResultados(visiveis.length, quadras.length),
+              key: const Key('resultados'),
+              style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _Grade(
+              children: [
+                for (final quadra in visiveis)
+                  QuadraCard(
+                    quadra: quadra,
+                    linkCompartilhar: linkDaQuadra(quadra.id),
+                    selecionada: quadra.id == widget.quadraSelecionada,
+                    onVerHorarios: () => _abrirHorarios(quadra),
+                  ),
+              ],
+            ),
+            if (paginas > 1) ...[
+              const SizedBox(height: AppSpacing.lg),
+              Center(
+                child: _Paginacao(
+                  pagina: pagina,
+                  total: paginas,
+                  onPagina: (p) => setState(() => _pagina = p),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Moldura do painel da reserva (Figma: cartão branco de borda clara).
+class _CartaoPainel extends StatelessWidget {
+  const _CartaoPainel(this.painel);
+
+  final Widget painel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('painel'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: painel,
     );
   }
 }

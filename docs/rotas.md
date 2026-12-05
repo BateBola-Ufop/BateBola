@@ -13,7 +13,7 @@ Ao criar uma tela nova: registre a rota nos dois arquivos, troque o
 | --- | --- | --- | --- |
 | `/` | Redireciona para `/quadras` | T09 | Pronta |
 | `/quadras` | Lista de quadras ativas | T62, T25 | Simulada |
-| `/quadras/:quadraId/horarios` | Horários livres por quadra e data | T62, T26 | Simulada |
+| `/quadras/:quadraId/horarios` | Painel da quadra ao lado da lista (Figma): faixa de dias e horários livres. Aceita `?data=aaaa-mm-dd` e `&hora=9` | T62, T26 | Simulada |
 | `/reserva` | Formulário de reserva (nome e telefone) | T62, T28 | Simulada |
 | `/confirmacao` | Reserva confirmada | T62, T30 | Simulada |
 | `/proprietario/entrar` | Login do proprietário | a confirmar | Provisória |

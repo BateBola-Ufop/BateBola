@@ -27,7 +27,16 @@ Future<void> _escolherPrimeiroHorario(
 ) async {
   await tester.tap(find.byKey(ValueKey('ver-horarios-$quadraId')));
   await tester.pumpAndSettle();
+  await tester.ensureVisible(_botoesDeHora().first);
   await tester.tap(_botoesDeHora().first);
+  await tester.pumpAndSettle();
+  await _reservar(tester);
+}
+
+/// Toca em "Reservar quadra", no fim do painel de horários.
+Future<void> _reservar(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const Key('reservar')));
+  await tester.tap(find.byKey(const Key('reservar')));
   await tester.pumpAndSettle();
 }
 
@@ -77,8 +86,10 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('ver-horarios-1')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('hora-10')));
       await tester.tap(find.byKey(const ValueKey('hora-10')));
       await tester.pumpAndSettle();
+      await _reservar(tester);
 
       await tester.enterText(
         find.byType(TextFormField).at(0),

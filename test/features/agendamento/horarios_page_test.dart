@@ -12,7 +12,9 @@ final _domingo = DateTime(2026, 12, 6);
 Widget _pagina({required DateTime data}) => MaterialApp(
   theme: AppTheme.light,
   home: Scaffold(
-    body: HorariosPage(quadraId: '1', dataInicial: data),
+    body: SingleChildScrollView(
+      child: HorariosPage(quadraId: '1', dataInicial: data),
+    ),
   ),
 );
 

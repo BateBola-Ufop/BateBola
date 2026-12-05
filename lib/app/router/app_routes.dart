@@ -28,13 +28,21 @@ class AppRoutes {
       : Uri(path: quadras, queryParameters: {'busca': busca}).toString();
 
   /// Endereço dos horários de uma quadra (preenche o :quadraId). Com [data],
-  /// a tela abre nesse dia (`?data=aaaa-mm-dd`).
-  static String horariosDaQuadra(String quadraId, {DateTime? data}) {
+  /// a tela abre nesse dia (`?data=aaaa-mm-dd`); com [hora], esse horário já
+  /// vem marcado (`&hora=9`).
+  static String horariosDaQuadra(String quadraId, {DateTime? data, int? hora}) {
     final caminho = '/quadras/$quadraId/horarios';
     if (data == null) return caminho;
     final mes = data.month.toString().padLeft(2, '0');
     final dia = data.day.toString().padLeft(2, '0');
-    return '$caminho?data=${data.year}-$mes-$dia';
+    final marcada = hora == null ? '' : '&hora=$hora';
+    return '$caminho?data=${data.year}-$mes-$dia$marcada';
+  }
+
+  /// Lê o `?hora=` da tela de horários; inválida vira `null`.
+  static int? lerHora(String? valor) {
+    final hora = int.tryParse(valor ?? '');
+    return hora != null && hora >= 0 && hora < 24 ? hora : null;
   }
 
   /// Lê o `?data=aaaa-mm-dd` da tela de horários; inválida vira `null`.

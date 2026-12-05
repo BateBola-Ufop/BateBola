@@ -50,6 +50,10 @@ const _menuProprietario = [
   ),
 ];
 
+/// Páginas do cliente montadas sobre a lista de quadras (com o rodapé dela).
+bool _temRodapeFigma(String caminho) =>
+    caminho == AppRoutes.quadras || caminho.startsWith('${AppRoutes.quadras}/');
+
 /// Cria o roteador do app. A área do proprietário só abre com login (T19):
 /// sem login, qualquer rota de `/proprietario/` leva à tela de entrar e, depois
 /// do login, volta para a página pedida.
@@ -105,27 +109,39 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
                 child: const Text('Entrar'),
               ),
           ],
-          // A home tem o rodapé do Figma, que já mostra a versão.
-          mostrarVersao: state.uri.path != AppRoutes.quadras,
+          // A home e as etapas da reserva têm o rodapé do Figma, que já
+          // mostra a versão.
+          mostrarVersao: !_temRodapeFigma(state.uri.path),
           child: child,
         ),
         routes: [
+          // As etapas da reserva abrem num painel ao lado da lista de quadras
+          // (Figma), sem animação de troca de página.
           GoRoute(
             path: AppRoutes.quadras,
-            builder: (context, state) {
-              final busca = state.uri.queryParameters['busca'] ?? '';
-              return ListaQuadrasPage(
-                key: ValueKey('quadras:$busca'),
-                buscaInicial: busca,
-              );
-            },
+            pageBuilder: (context, state) => NoTransitionPage(
+              child: ListaQuadrasPage(
+                buscaInicial: state.uri.queryParameters['busca'] ?? '',
+              ),
+            ),
           ),
           GoRoute(
             path: AppRoutes.horarios,
-            builder: (context, state) => HorariosPage(
-              quadraId: state.pathParameters['quadraId']!,
-              dataInicial: AppRoutes.lerData(state.uri.queryParameters['data']),
-            ),
+            pageBuilder: (context, state) {
+              final quadraId = state.pathParameters['quadraId']!;
+              final query = state.uri.queryParameters;
+              return NoTransitionPage(
+                child: ListaQuadrasPage(
+                  quadraSelecionada: quadraId,
+                  painel: HorariosPage(
+                    key: ValueKey(state.uri.toString()),
+                    quadraId: quadraId,
+                    dataInicial: AppRoutes.lerData(query['data']),
+                    horaInicial: AppRoutes.lerHora(query['hora']),
+                  ),
+                ),
+              );
+            },
           ),
           GoRoute(
             path: AppRoutes.reserva,
