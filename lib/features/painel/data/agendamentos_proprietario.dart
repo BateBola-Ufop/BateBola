@@ -24,6 +24,10 @@ abstract class AgendamentosProprietario {
     required DateTime ate,
     String? quadraId,
   });
+
+  /// Uma reserva pelo id, ou `null` se não existir (detalhes do
+  /// agendamento).
+  Future<Reserva?> buscarReserva(String id);
 }
 
 /// Ordena por data, horário e nome da quadra.
@@ -59,6 +63,14 @@ class AgendamentosSimulados implements AgendamentosProprietario {
           reserva,
     ]..sort(compararReservas);
   }
+
+  @override
+  Future<Reserva?> buscarReserva(String id) async {
+    for (final reserva in DadosSimulados.todasAsReservas()) {
+      if (reserva.id == id) return reserva;
+    }
+    return null;
+  }
 }
 
 /// Lê `agendamentos` com a policy do proprietário (só quem está em
@@ -88,10 +100,7 @@ class AgendamentosSupabase implements AgendamentosProprietario {
   }) async {
     var consulta = _db
         .from('agendamentos')
-        .select(
-          'id, data, hora_inicio, nome_cliente, telefone_cliente, '
-          'quadras(id, nome, descricao, ativa)',
-        )
+        .select(_colunas)
         .gte('data', dataDoBanco(de))
         .lte('data', dataDoBanco(ate));
     if (quadraId != null) consulta = consulta.eq('quadra_id', quadraId);
@@ -100,6 +109,20 @@ class AgendamentosSupabase implements AgendamentosProprietario {
     return [for (final linha in linhas) reservaDaLinha(linha)]
       ..sort(compararReservas);
   }
+
+  @override
+  Future<Reserva?> buscarReserva(String id) async {
+    final linha = await _db
+        .from('agendamentos')
+        .select(_colunas)
+        .eq('id', id)
+        .maybeSingle();
+    return linha == null ? null : reservaDaLinha(linha);
+  }
+
+  static const _colunas =
+      'id, data, hora_inicio, nome_cliente, telefone_cliente, '
+      'quadras(id, nome, descricao, ativa)';
 }
 
 /// Converte uma linha de `agendamentos` com a quadra embutida.

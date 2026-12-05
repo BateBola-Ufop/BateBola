@@ -35,7 +35,9 @@ A proteção por login ainda não existe (`TODO(back-end)` em `app_router.dart`)
 | `/proprietario/quadras` | Lista as quadras, com nome, descrição e situação | T20 | Simulada |
 | `/proprietario/quadras/nova` | Cadastra uma quadra (nome, descrição e horários por dia da semana) | T21, T23 | Simulada |
 | `/proprietario/quadras/:quadraId/editar` | Edita uma quadra existente | T21, T23 | Simulada |
-| `/proprietario/agendamentos` | Lista de agendamentos | T31 | Provisória |
+| `/proprietario/visao-geral` | Visão geral: números do período e locações por dia da semana | Figma | Pronta |
+| `/proprietario/agendamentos` | Lista de agendamentos | T31 | Pronta |
+| `/proprietario/agendamentos/:reservaId` | Detalhes de um agendamento, com botão de WhatsApp | Figma | Pronta |
 | `/proprietario/relatorios` | Relatório por período | T32 | Provisória |
 
 Ainda não é possível desativar uma quadra pelo painel (T22) nem proteger estas

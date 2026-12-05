@@ -10,6 +10,7 @@ class TabelaReservas extends StatelessWidget {
     super.key,
     required this.reservas,
     this.mostrarData = true,
+    this.onAbrir,
   });
 
   final List<Reserva> reservas;
@@ -17,8 +18,12 @@ class TabelaReservas extends StatelessWidget {
   /// A lista de um único dia (T31) não precisa repetir a data.
   final bool mostrarData;
 
+  /// Quando informado, cada linha ganha o botão "Ver detalhes".
+  final void Function(Reserva reserva)? onAbrir;
+
   @override
   Widget build(BuildContext context) {
+    final onAbrir = this.onAbrir;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
@@ -30,6 +35,7 @@ class TabelaReservas extends StatelessWidget {
           const DataColumn(label: Text('Horário')),
           const DataColumn(label: Text('Nome')),
           const DataColumn(label: Text('Telefone')),
+          if (onAbrir != null) const DataColumn(label: Text('')),
         ],
         rows: [
           for (final reserva in reservas)
@@ -42,6 +48,14 @@ class TabelaReservas extends StatelessWidget {
                 DataCell(Text(reserva.horario.rotulo)),
                 DataCell(Text(reserva.nomeCliente)),
                 DataCell(Text(Formatters.phone(reserva.telefone))),
+                if (onAbrir != null)
+                  DataCell(
+                    TextButton(
+                      key: ValueKey('detalhes-${reserva.id}'),
+                      onPressed: () => onAbrir(reserva),
+                      child: const Text('Ver detalhes'),
+                    ),
+                  ),
               ],
             ),
         ],

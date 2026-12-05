@@ -57,6 +57,7 @@ void main() {
         expect(find.text('João Pereira Alves'), findsOneWidget);
         expect(find.text('09:00 às 10:00'), findsOneWidget);
         expect(find.text('Ana Clara Rocha'), findsNothing);
+        expect(find.text('Ver detalhes'), findsNWidgets(2));
       },
     );
 
@@ -122,6 +123,8 @@ void main() {
         // 12/12 e 21/12 estão fora do período.
         expect(find.text('Beatriz Nogueira Costa'), findsNothing);
         expect(find.text('Eduardo Martins Prado'), findsNothing);
+        // T33: com locações, aparece o botão de baixar o CSV.
+        expect(find.byKey(const Key('baixar-csv')), findsOneWidget);
       },
     );
 
@@ -139,6 +142,7 @@ void main() {
 
       expect(find.text('Total: 0 locações no período'), findsOneWidget);
       expect(find.text('Nenhuma locação neste período.'), findsOneWidget);
+      expect(find.byKey(const Key('baixar-csv')), findsNothing);
     });
 
     testWidgets('recusa período com data final antes da inicial', (
