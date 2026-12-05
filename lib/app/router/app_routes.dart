@@ -16,6 +16,7 @@ class AppRoutes {
   static const proprietarioQuadraNova = '/proprietario/quadras/nova';
   static const proprietarioQuadraEditar =
       '/proprietario/quadras/:quadraId/editar';
+  static const proprietarioVisaoGeral = '/proprietario/visao-geral';
   static const proprietarioAgendamentos = '/proprietario/agendamentos';
   static const proprietarioRelatorios = '/proprietario/relatorios';
 

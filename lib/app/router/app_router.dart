@@ -14,6 +14,7 @@ import '../../features/painel/presentation/pages/agendamentos_page.dart';
 import '../../features/quadras/presentation/pages/formulario_quadra_page.dart';
 import '../../features/quadras/presentation/pages/painel_quadras_page.dart';
 import '../../features/relatorios/presentation/pages/relatorio_page.dart';
+import '../../features/visao_geral/presentation/pages/visao_geral_page.dart';
 import 'app_routes.dart';
 
 const _menuCliente = [
@@ -26,6 +27,11 @@ const _menuCliente = [
 ];
 
 const _menuProprietario = [
+  NavItem(
+    label: 'Visão geral',
+    path: AppRoutes.proprietarioVisaoGeral,
+    icon: Icons.insights_outlined,
+  ),
   NavItem(
     label: 'Quadras',
     path: AppRoutes.proprietarioQuadras,
@@ -139,6 +145,10 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
             builder: (context, state) => FormularioQuadraPage(
               quadraId: state.pathParameters['quadraId']!,
             ),
+          ),
+          GoRoute(
+            path: AppRoutes.proprietarioVisaoGeral,
+            builder: (context, state) => const VisaoGeralPage(),
           ),
           GoRoute(
             path: AppRoutes.proprietarioAgendamentos,
