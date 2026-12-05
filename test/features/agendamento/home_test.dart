@@ -84,7 +84,8 @@ void main() {
     expect(seguinte.dx, greaterThan(ponto.dx));
     expect(((seguinte - ponto) - (ponto - anterior)).distance, lessThan(2));
 
-    await tester.pump(const Duration(milliseconds: 2090));
+    // O primeiro quadro após o fim do ciclo agenda o reinício.
+    await tester.pump(const Duration(milliseconds: 2091));
     expect((tester.getTopLeft(bola) - inicio).distance, lessThan(0.01));
     expect(tester.getSize(quadra), tamanhoDaQuadra);
 
