@@ -93,6 +93,53 @@ void main() {
     expect(find.byKey(const ValueKey('dia:2026-12-01')), findsNothing);
   });
 
+  testWidgets('a seta "Próximos dias" avança a faixa até o último dia', (
+    tester,
+  ) async {
+    // Hoje é 1/12 e dá para reservar até 31/12 (30 dias à frente).
+    await _abrir(tester, '/quadras/1/horarios?data=2026-12-02');
+    bool visivel(String dia) =>
+        find.byKey(ValueKey('dia:$dia')).evaluate().isNotEmpty;
+
+    expect(visivel('2026-12-01'), isTrue);
+
+    // Cada toque avança; a faixa não volta sozinha para o dia escolhido.
+    await tester.tap(find.byKey(const Key('dias-seguintes')));
+    await tester.pumpAndSettle();
+    expect(visivel('2026-12-02'), isFalse);
+    expect(visivel('2026-12-11'), isTrue);
+
+    await tester.tap(find.byKey(const Key('dias-seguintes')));
+    await tester.pumpAndSettle();
+    expect(visivel('2026-12-21'), isTrue);
+
+    // No fim, a faixa para no último dia e a seta desliga.
+    await tester.tap(find.byKey(const Key('dias-seguintes')));
+    await tester.pumpAndSettle();
+    expect(visivel('2026-12-31'), isTrue);
+    expect(visivel('2027-01-01'), isFalse);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const Key('dias-seguintes')))
+          .onPressed,
+      isNull,
+    );
+
+    // Voltar também anda dia a dia até o começo.
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const Key('dias-anteriores')));
+      await tester.pumpAndSettle();
+    }
+    expect(visivel('2026-12-01'), isTrue);
+
+    // Escolher um dia continua funcionando depois de andar a faixa.
+    await tester.tap(find.byKey(const Key('dias-seguintes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('dia:2026-12-15')));
+    await tester.pumpAndSettle();
+    expect(visivel('2026-12-15'), isTrue);
+  });
+
   testWidgets('fechar o painel volta para a lista', (tester) async {
     await _abrir(tester, '/quadras/1/horarios');
 
