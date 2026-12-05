@@ -48,6 +48,32 @@ void main() {
     expect(find.text('Informe o nome da quadra'), findsOneWidget);
   });
 
+  testWidgets('T21: recusa cadastrar quadra com nome repetido', (tester) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras/nova');
+
+    await tester.enterText(find.byType(TextFormField).first, ' quadra 1 ');
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Já existe uma quadra com esse nome'), findsOneWidget);
+    expect(DadosSimulados.todasQuadras(), hasLength(3));
+  });
+
+  testWidgets('T21: editar sem trocar o nome não acusa nome repetido', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras/1/editar');
+
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Já existe uma quadra com esse nome'), findsNothing);
+  });
+
   testWidgets('T21: editar quadra muda a descrição que o cliente vê', (
     tester,
   ) async {

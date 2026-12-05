@@ -41,6 +41,14 @@ void main() {
     });
   });
 
+  group('agoraEmBrasilia', () {
+    test('converte a hora UTC para a hora de Brasília', () {
+      final agora = agoraEmBrasilia(agora: DateTime.utc(2026, 12, 1, 2, 30));
+
+      expect(agora, DateTime(2026, 11, 30, 23, 30));
+    });
+  });
+
   testWidgets('o app abre em português do Brasil', (tester) async {
     await tester.pumpWidget(const BateBolaApp());
     await tester.pumpAndSettle();

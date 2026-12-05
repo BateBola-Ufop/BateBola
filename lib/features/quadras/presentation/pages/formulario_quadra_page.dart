@@ -143,10 +143,20 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
                     label: 'Nome',
                     hint: 'Ex.: Quadra 2',
                     controller: _nome,
-                    validator: (valor) => Validators.required(
-                      valor,
-                      message: 'Informe o nome da quadra',
-                    ),
+                    validator: (valor) {
+                      final erro = Validators.required(
+                        valor,
+                        message: 'Informe o nome da quadra',
+                      );
+                      if (erro != null) return erro;
+                      if (DadosSimulados.nomeEmUso(
+                        valor!,
+                        ignorarId: widget.quadraId,
+                      )) {
+                        return 'Já existe uma quadra com esse nome';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: AppSpacing.md),
                   AppTextField(
