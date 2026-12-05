@@ -5,6 +5,7 @@
 | [Visão e requisitos](visao.md) | Problema, premissas, restrições, RF, histórias de usuário, cenários de teste e RNF |
 | [Decisões técnicas](decisoes.md) | Tecnologias e padrões escolhidos pelo grupo |
 | [Equipe e papéis](equipe.md) | Quem faz o quê e a carga de cada papel |
+| [EAP](eap.md) | Diagrama da Estrutura Analítica do Projeto: 7 entregas e 26 pacotes |
 | [Cronograma](cronograma.md) | Marcos, linha de base, caminho crítico e ligação com os épicos |
 | [Custos](custos.md) | Orçamento, custo por papel e controle de valor agregado |
 | [Riscos](riscos.md) | Registro de riscos, respostas e reservas |
