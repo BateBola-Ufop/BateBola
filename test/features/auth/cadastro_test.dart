@@ -80,7 +80,8 @@ void main() {
     await _preencher(tester);
 
     expect(Autenticacao.atual.logado, isTrue);
-    expect(find.byKey(const Key('sair')), findsOneWidget);
+    expect(find.byKey(const Key('avatar')), findsOneWidget);
+    expect(Autenticacao.atual.nomeEspaco, isNotNull);
   });
 
   testWidgets('T67: valida os campos antes de enviar', (tester) async {

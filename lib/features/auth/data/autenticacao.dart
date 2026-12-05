@@ -36,6 +36,12 @@ abstract class Autenticacao extends ChangeNotifier {
 
   bool get logado;
 
+  /// E-mail de quem entrou (cabeçalho do menu do avatar); `null` sem login.
+  String? get email;
+
+  /// Nome do espaço informado no cadastro (T66), se houver.
+  String? get nomeEspaco;
+
   /// Entra com e-mail e senha ou lança [AutenticacaoException].
   Future<void> entrar({required String email, required String senha});
 
@@ -62,6 +68,15 @@ class AutenticacaoSupabase extends Autenticacao {
 
   @override
   bool get logado => _auth.currentSession != null;
+
+  @override
+  String? get email => _auth.currentUser?.email;
+
+  @override
+  String? get nomeEspaco {
+    final nome = _auth.currentUser?.userMetadata?['nome_espaco'];
+    return nome is String && nome.trim().isNotEmpty ? nome.trim() : null;
+  }
 
   @override
   Future<void> entrar({required String email, required String senha}) async {
@@ -159,12 +174,21 @@ class AutenticacaoSupabase extends Autenticacao {
 class AutenticacaoSimulada extends Autenticacao {
   AutenticacaoSimulada({bool logado = false}) {
     _logado = logado;
+    if (logado) _email = 'proprietario@exemplo.com';
   }
 
   bool _logado = false;
+  String? _email;
+  String? _nomeEspaco;
 
   @override
   bool get logado => _logado;
+
+  @override
+  String? get email => _logado ? _email : null;
+
+  @override
+  String? get nomeEspaco => _logado ? _nomeEspaco : null;
 
   @override
   Future<void> entrar({required String email, required String senha}) async {
@@ -172,6 +196,7 @@ class AutenticacaoSimulada extends Autenticacao {
       throw const AutenticacaoException('E-mail ou senha incorretos.');
     }
     _logado = true;
+    _email = email.trim();
     notifyListeners();
   }
 
@@ -192,6 +217,8 @@ class AutenticacaoSimulada extends Autenticacao {
     }
     _emails.add(chave);
     _logado = true;
+    _email = email.trim();
+    _nomeEspaco = nomeEspaco.trim().isEmpty ? null : nomeEspaco.trim();
     notifyListeners();
     return ResultadoCadastro.logado;
   }

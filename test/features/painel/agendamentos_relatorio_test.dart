@@ -52,10 +52,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('2 agendamentos'), findsOneWidget);
+        expect(
+          find.text('2 reservas encontradas · 7 de dezembro de 2026'),
+          findsOneWidget,
+        );
         expect(find.text('Maria Souza Lima'), findsOneWidget);
         expect(find.text('João Pereira Alves'), findsOneWidget);
-        expect(find.text('09:00 às 10:00'), findsOneWidget);
+        expect(find.text('09h–10h'), findsOneWidget);
         expect(find.text('Ana Clara Rocha'), findsNothing);
         expect(find.text('Ver detalhes'), findsNWidgets(2));
       },
@@ -78,14 +81,19 @@ void main() {
         _app(AgendamentosPage(dataInicial: DateTime(2026, 12, 7))),
       );
       await tester.pumpAndSettle();
-      expect(find.text('3 agendamentos'), findsOneWidget);
+      expect(find.textContaining('3 reservas encontradas'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('filtro-quadra')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Quadra 1').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('2 agendamentos'), findsOneWidget);
+      // O filtro só vale depois de "Aplicar filtros".
+      expect(find.textContaining('3 reservas encontradas'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('aplicar-filtros')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('2 reservas encontradas'), findsOneWidget);
       expect(find.text('Maria Souza Lima'), findsOneWidget);
       expect(find.text('Paula Teixeira'), findsNothing);
     });
@@ -97,7 +105,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Nenhum agendamento nesta data.'), findsOneWidget);
+      expect(find.text('Nenhuma reserva encontrada'), findsOneWidget);
+      expect(find.byKey(const Key('sem-reservas')), findsOneWidget);
     });
   });
 
@@ -116,7 +125,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Total: 5 locações no período'), findsOneWidget);
+        expect(
+          find.text('Total do período: 5 locações · 5 horas reservadas'),
+          findsOneWidget,
+        );
+        expect(find.text('2 quadras utilizadas'), findsOneWidget);
         expect(find.text('Quadra 1: 4 · Quadra 3: 1'), findsOneWidget);
         expect(find.text('Carlos Eduardo Dias'), findsNWidgets(2));
         expect(find.text('(31) 99999-0003'), findsOneWidget);
@@ -140,8 +153,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Total: 0 locações no período'), findsOneWidget);
       expect(find.text('Nenhuma locação neste período.'), findsOneWidget);
+      expect(find.byKey(const Key('total-relatorio')), findsNothing);
       expect(find.byKey(const Key('baixar-csv')), findsNothing);
     });
 

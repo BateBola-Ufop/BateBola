@@ -3,16 +3,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/page_body.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/data_hora.dart';
+import '../../../../core/utils/datas.dart';
 import '../../../../core/widgets/app_date_field.dart';
+import '../../../../core/widgets/painel_widgets.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../agendamento/domain/reserva.dart';
 import '../../../quadras/domain/quadra.dart';
 import '../../data/agendamentos_proprietario.dart';
+import '../widgets/filtro_quadra.dart';
 import '../widgets/tabela_reservas.dart';
 
-/// Agendamentos de um dia, com filtro por data e por quadra (T31, RF10).
+/// "Agendamentos" (T31, RF10; Figma P12 e P17): as reservas de um dia, com
+/// filtro por data e por quadra.
 class AgendamentosPage extends StatefulWidget {
   const AgendamentosPage({super.key, this.dataInicial});
 
@@ -26,15 +31,26 @@ class AgendamentosPage extends StatefulWidget {
 class _AgendamentosPageState extends State<AgendamentosPage> {
   AgendamentosProprietario get _dados => AgendamentosProprietario.atual;
 
-  late DateTime _data = widget.dataInicial ?? hojeEmBrasilia();
+  final DateTime _hoje = hojeEmBrasilia();
+  late final DateTime _dataPadrao = widget.dataInicial ?? _hoje;
+
+  /// Filtros escolhidos nos campos (valem ao tocar em "Aplicar filtros").
+  late DateTime _dataEscolhida = _dataPadrao;
+  String? _quadraEscolhida;
+
+  /// Filtros da lista mostrada.
+  late DateTime _data = _dataPadrao;
   String? _quadraId;
-  late Future<List<Quadra>> _quadras;
+
+  /// Muda a cada "Limpar", para os campos voltarem ao valor padrão.
+  int _limpezas = 0;
+
+  late final Future<List<Quadra>> _quadras = _dados.buscarQuadras();
   late Future<List<Reserva>> _reservas;
 
   @override
   void initState() {
     super.initState();
-    _quadras = _dados.buscarQuadras();
     _carregar();
   }
 
@@ -46,46 +62,33 @@ class _AgendamentosPageState extends State<AgendamentosPage> {
     );
   }
 
+  void _aplicar() => setState(() {
+    _data = _dataEscolhida;
+    _quadraId = _quadraEscolhida;
+    _carregar();
+  });
+
+  void _limpar() => setState(() {
+    _dataEscolhida = _data = _dataPadrao;
+    _quadraEscolhida = _quadraId = null;
+    _limpezas++;
+    _carregar();
+  });
+
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final hoje = hojeEmBrasilia();
-
     return PageBody(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Agendamentos',
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Escolha a data e, se quiser, uma quadra.',
-            style: text.bodyLarge,
+          const TituloPagina(
+            titulo: 'Agendamentos',
+            subtitulo:
+                'Acompanhe quem reservou cada quadra e organize os próximos '
+                'jogos.',
           ),
           const SizedBox(height: AppSpacing.lg),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.md,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              SizedBox(
-                width: 240,
-                child: AppDateField(
-                  value: _data,
-                  isRequired: false,
-                  firstDate: DateTime(hoje.year - 1, hoje.month, hoje.day),
-                  lastDate: DateTime(hoje.year + 1, hoje.month, hoje.day),
-                  onChanged: (data) => setState(() {
-                    _data = data;
-                    _carregar();
-                  }),
-                ),
-              ),
-              SizedBox(width: 260, child: _filtroQuadra()),
-            ],
-          ),
+          _filtros(),
           const SizedBox(height: AppSpacing.lg),
           FutureBuilder<List<Reserva>>(
             future: _reservas,
@@ -99,33 +102,7 @@ class _AgendamentosPageState extends State<AgendamentosPage> {
                   onRetry: () => setState(_carregar),
                 );
               }
-              final reservas = snapshot.data ?? const <Reserva>[];
-              if (reservas.isEmpty) {
-                return Text(
-                  'Nenhum agendamento nesta data.',
-                  style: text.bodyLarge,
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    reservas.length == 1
-                        ? '1 agendamento'
-                        : '${reservas.length} agendamentos',
-                    style: text.titleMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  TabelaReservas(
-                    reservas: reservas,
-                    mostrarData: false,
-                    onAbrir: (reserva) => context.push(
-                      AppRoutes.detalhesDoAgendamento(reserva.id),
-                      extra: reserva,
-                    ),
-                  ),
-                ],
-              );
+              return _resultado(context, snapshot.data ?? const []);
             },
           ),
         ],
@@ -133,40 +110,98 @@ class _AgendamentosPageState extends State<AgendamentosPage> {
     );
   }
 
-  Widget _filtroQuadra() {
-    return FutureBuilder<List<Quadra>>(
-      future: _quadras,
-      builder: (context, snapshot) {
-        final quadras = snapshot.data ?? const <Quadra>[];
-        return Column(
+  Widget _filtros() {
+    return KeyedSubtree(
+      key: ValueKey('filtros-$_limpezas'),
+      child: Wrap(
+        spacing: AppSpacing.md,
+        runSpacing: AppSpacing.md,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        children: [
+          SizedBox(
+            width: 280,
+            child: AppDateField(
+              key: const Key('filtro-data'),
+              value: _dataEscolhida,
+              firstDate: DateTime(_hoje.year - 1, _hoje.month, _hoje.day),
+              lastDate: DateTime(_hoje.year + 1, _hoje.month, _hoje.day),
+              onChanged: (data) => setState(() => _dataEscolhida = data),
+            ),
+          ),
+          SizedBox(
+            width: 360,
+            child: FiltroQuadra(
+              quadras: _quadras,
+              valor: _quadraEscolhida,
+              onChanged: (id) => setState(() => _quadraEscolhida = id),
+            ),
+          ),
+          FilledButton(
+            key: const Key('aplicar-filtros'),
+            style: estiloPrincipalCompacto,
+            onPressed: _aplicar,
+            child: const Text('Aplicar filtros'),
+          ),
+          TextButton(
+            key: const Key('limpar-filtros'),
+            onPressed: _limpar,
+            child: const Text('Limpar'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _resultado(BuildContext context, List<Reserva> reservas) {
+    final text = Theme.of(context).textTheme;
+
+    if (reservas.isEmpty) {
+      return CartaoContorno(
+        key: const Key('sem-reservas'),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Quadra',
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              'Nenhuma reserva encontrada',
+              style: text.headlineMedium?.copyWith(fontSize: 28),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            DropdownButtonFormField<String?>(
-              key: const Key('filtro-quadra'),
-              initialValue: _quadraId,
-              isExpanded: true,
-              items: [
-                const DropdownMenuItem(
-                  value: null,
-                  child: Text('Todas as quadras'),
-                ),
-                for (final quadra in quadras)
-                  DropdownMenuItem(value: quadra.id, child: Text(quadra.nome)),
-              ],
-              onChanged: (id) => setState(() {
-                _quadraId = id;
-                _carregar();
-              }),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Não há reservas para a data e a quadra selecionadas. Tente '
+              'outra data ou limpe os filtros.',
+              style: text.bodyLarge?.copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            OutlinedButton(
+              style: estiloContornoMedio,
+              onPressed: _limpar,
+              child: const Text('Limpar filtros'),
             ),
           ],
-        );
-      },
+        ),
+      );
+    }
+
+    final quantidade = reservas.length == 1
+        ? '1 reserva encontrada'
+        : '${reservas.length} reservas encontradas';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$quantidade · ${Datas.dataPorExtenso(_data)}',
+          key: const Key('contagem-reservas'),
+          style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TabelaReservas(
+          reservas: reservas,
+          onAbrir: (reserva) => context.push(
+            AppRoutes.detalhesDoAgendamento(reserva.id),
+            extra: reserva,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -47,7 +47,7 @@ void main() {
     await _abrirApp(tester);
     await _irPara(tester, '/proprietario/agendamentos');
 
-    expect(find.text('Área do proprietário'), findsWidgets);
+    expect(find.text('Entre para gerenciar suas quadras'), findsOneWidget);
     expect(find.text('Entrar'), findsOneWidget);
     expect(find.text('Agendamentos'), findsNothing);
   });
@@ -61,7 +61,12 @@ void main() {
     await _entrar(tester, senha: 'senha-de-teste');
 
     expect(find.text('Quadra 1'), findsOneWidget);
-    expect(find.byKey(const Key('sair')), findsOneWidget);
+    expect(find.byKey(const Key('avatar')), findsOneWidget);
+
+    // O menu do avatar mostra o e-mail da conta.
+    await tester.tap(find.byKey(const Key('avatar')));
+    await tester.pumpAndSettle();
+    expect(find.text('dona@batebola.test'), findsOneWidget);
   });
 
   testWidgets('T18: login recusado mostra a mensagem e continua na tela', (
@@ -72,6 +77,7 @@ void main() {
 
     await _entrar(tester, senha: '123');
 
+    expect(find.text('Não foi possível entrar'), findsOneWidget);
     expect(find.text('E-mail ou senha incorretos.'), findsOneWidget);
     expect(Autenticacao.atual.logado, isFalse);
   });
@@ -81,6 +87,8 @@ void main() {
     await _abrirApp(tester);
     await _irPara(tester, '/proprietario/quadras');
 
+    await tester.tap(find.byKey(const Key('avatar')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sair')));
     await tester.pumpAndSettle();
 

@@ -17,6 +17,14 @@ class AppRoutes {
   static const proprietarioQuadraNova = '/proprietario/quadras/nova';
   static const proprietarioQuadraEditar =
       '/proprietario/quadras/:quadraId/editar';
+  static const proprietarioAnunciar = '/proprietario/anunciar';
+  static const proprietarioQuadraHorarios =
+      '/proprietario/quadras/:quadraId/horarios';
+
+  /// Resultado de uma ação na quadra (Figma: "Quadra publicada", "Alterações
+  /// salvas", "Quadra desativada"); ver [ResultadoQuadra].
+  static const proprietarioQuadraResultado =
+      '/proprietario/quadras/:quadraId/:resultado';
   static const proprietarioVisaoGeral = '/proprietario/visao-geral';
   static const proprietarioAgendamentos = '/proprietario/agendamentos';
   static const proprietarioAgendamento =
@@ -84,4 +92,12 @@ class AppRoutes {
   /// Endereço para editar uma quadra (preenche o :quadraId).
   static String editarQuadra(String quadraId) =>
       '/proprietario/quadras/$quadraId/editar';
+
+  /// Endereço para mudar os horários de uma quadra (preenche o :quadraId).
+  static String horariosDaQuadraProprietario(String quadraId) =>
+      '/proprietario/quadras/$quadraId/horarios';
+
+  /// Endereço da tela de resultado de uma ação na quadra.
+  static String resultadoDaQuadra(String quadraId, String resultado) =>
+      '/proprietario/quadras/$quadraId/$resultado';
 }

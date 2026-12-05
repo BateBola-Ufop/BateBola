@@ -38,7 +38,8 @@ class ResponsiveScaffold extends StatelessWidget {
   final String homePath;
   final Widget child;
 
-  /// Quando informado, mostra o botão "Sair" (área do proprietário).
+  /// Quando informado, mostra "Sair" na gaveta do celular e, se não houver
+  /// [acoes], também no topo do desktop (área do proprietário).
   final VoidCallback? onSair;
 
   /// Quando informado, mostra o campo de busca no centro do topo (desktop);
@@ -117,7 +118,7 @@ class ResponsiveScaffold extends StatelessWidget {
                           selected: _isSelected(item),
                           onPressed: () => context.go(item.path),
                         ),
-                    if (onSair != null)
+                    if (onSair != null && acoes == null)
                       TextButton.icon(
                         key: const Key('sair'),
                         onPressed: onSair,
