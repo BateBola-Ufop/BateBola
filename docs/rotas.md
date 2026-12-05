@@ -16,7 +16,8 @@ Ao criar uma tela nova: registre a rota nos dois arquivos, troque o
 | `/quadras/:quadraId/horarios` | Painel da quadra ao lado da lista (Figma): faixa de dias e horários livres. Aceita `?data=aaaa-mm-dd` e `&hora=9` | T62, T26 | Simulada |
 | `/reserva` | Painel "Adicionar responsável" (nome e telefone) e "Resumo da reserva" (Figma) | T62, T28 | Simulada |
 | `/confirmacao` | Painel "Reserva confirmada!" (Figma): Google Agenda e convite para os jogadores | T62, T30 | Simulada |
-| `/minhas-reservas` | Minhas reservas: as reservas feitas neste aparelho e a busca pelo telefone (reservas de hoje em diante), sem login | T72 | Pronta |
+| `/minhas-reservas` | Minhas reservas: as reservas feitas neste aparelho e a busca pelo telefone (reservas de hoje em diante), com quem confirmou pelo convite, sem login | T72 | Pronta |
+| `/convite/:codigo` | Convite da reserva: quadra, horário e confirmados; o amigo confirma presença com nome e telefone | #73 | Pronta |
 | `/proprietario/entrar` | Login do proprietário | T18 | Pronta |
 | `/proprietario/cadastro` | Cadastro do proprietário (nome do espaço, e-mail e senha) | T67 | Pronta |
 

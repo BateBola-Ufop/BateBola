@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/data_hora.dart';
 import '../../quadras/domain/quadra.dart';
 import '../domain/agendamento_erro.dart';
+import '../domain/convite.dart';
 import '../domain/reserva.dart';
 import 'agendamento_repositorio.dart';
 
@@ -124,6 +125,73 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
         reservaDaConsulta(item as Map<String, dynamic>, telefone),
     ];
   }
+
+  @override
+  Future<Convite?> verConvite(String codigo) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'ver_convite',
+      params: {'p_codigo': normalizarCodigoReserva(codigo)},
+    );
+    if (linhas.isEmpty) return null;
+    return conviteDaLinha(linhas.first as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> entrarNoConvite({
+    required String codigo,
+    required String nome,
+    required String telefone,
+  }) async {
+    try {
+      await _db.rpc<void>(
+        'entrar_no_convite',
+        params: {
+          'p_codigo': normalizarCodigoReserva(codigo),
+          'p_nome': nome.trim(),
+          'p_telefone': somenteDigitos(telefone),
+        },
+      );
+    } on PostgrestException catch (erro) {
+      throw erroDoBanco(erro);
+    }
+  }
+
+  @override
+  Future<Map<String, List<String>>> convidadosDoTelefone(
+    String telefone,
+  ) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'convidados_do_telefone',
+      params: {'p_telefone': somenteDigitos(telefone)},
+    );
+    final porReserva = <String, List<String>>{};
+    for (final item in linhas) {
+      final linha = item as Map<String, dynamic>;
+      porReserva
+          .putIfAbsent(linha['agendamento_id'] as String, () => [])
+          .add(linha['nome'] as String);
+    }
+    return porReserva;
+  }
+}
+
+/// Converte uma linha de `ver_convite`.
+Convite conviteDaLinha(Map<String, dynamic> linha) {
+  final data = DateTime.parse(linha['data'] as String);
+  return Convite(
+    codigo: linha['codigo'] as String,
+    quadraNome: linha['quadra_nome'] as String,
+    nomeEspaco: ((linha['nome_espaco'] as String?) ?? '').trim(),
+    data: DateTime(data.year, data.month, data.day),
+    hora: (linha['hora_inicio'] as num).toInt(),
+    responsavel: linha['responsavel'] as String,
+    convidados: [
+      for (final nome in (linha['convidados'] as List<dynamic>? ?? []))
+        nome as String,
+    ],
+    vagas: (linha['vagas'] as num).toInt(),
+    encerrado: linha['encerrado'] as bool,
+  );
 }
 
 /// Converte uma linha de `consultar_reservas` (Minhas reservas).
