@@ -40,9 +40,6 @@ class AgendamentoSimulado implements AgendamentoRepositorio {
       DadosSimulados.agendar(horario: horario, nome: nome, telefone: telefone);
 
   @override
-  Future<Reserva?> consultarReserva({
-    required String telefone,
-    required String codigo,
-  }) async =>
-      DadosSimulados.consultarReserva(telefone: telefone, codigo: codigo);
+  Future<List<Reserva>> consultarReservas({required String telefone}) async =>
+      DadosSimulados.consultarReservas(telefone: telefone);
 }

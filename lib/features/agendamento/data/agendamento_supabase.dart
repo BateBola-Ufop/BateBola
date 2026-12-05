@@ -114,37 +114,37 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
   }
 
   @override
-  Future<Reserva?> consultarReserva({
-    required String telefone,
-    required String codigo,
-  }) async {
+  Future<List<Reserva>> consultarReservas({required String telefone}) async {
     final linhas = await _db.rpc<List<dynamic>>(
-      'consultar_reserva',
-      params: {
-        'p_telefone': telefone,
-        'p_codigo': normalizarCodigoReserva(codigo),
-      },
+      'consultar_reservas',
+      params: {'p_telefone': somenteDigitos(telefone)},
     );
-    if (linhas.isEmpty) return null;
-    final linha = linhas.first as Map<String, dynamic>;
-    final data = DateTime.parse(linha['data'] as String);
-    return Reserva(
-      id: linha['agendamento_id'] as String,
-      codigo: linha['codigo'] as String,
-      horario: HorarioEscolhido(
-        quadra: Quadra(
-          id: linha['quadra_id'] as String,
-          nome: linha['quadra_nome'] as String,
-          descricao: '',
-          nomeEspaco: ((linha['nome_espaco'] as String?) ?? '').trim(),
-        ),
-        data: DateTime(data.year, data.month, data.day),
-        hora: (linha['hora_inicio'] as num).toInt(),
-      ),
-      nomeCliente: linha['nome_cliente'] as String,
-      telefone: linha['telefone'] as String,
-    );
+    return [
+      for (final item in linhas)
+        reservaDaConsulta(item as Map<String, dynamic>, telefone),
+    ];
   }
+}
+
+/// Converte uma linha de `consultar_reservas` (Minhas reservas).
+Reserva reservaDaConsulta(Map<String, dynamic> linha, String telefone) {
+  final data = DateTime.parse(linha['data'] as String);
+  return Reserva(
+    id: linha['agendamento_id'] as String,
+    codigo: (linha['codigo'] as String?) ?? '',
+    horario: HorarioEscolhido(
+      quadra: Quadra(
+        id: linha['quadra_id'] as String,
+        nome: linha['quadra_nome'] as String,
+        descricao: '',
+        nomeEspaco: ((linha['nome_espaco'] as String?) ?? '').trim(),
+      ),
+      data: DateTime(data.year, data.month, data.day),
+      hora: (linha['hora_inicio'] as num).toInt(),
+    ),
+    nomeCliente: linha['nome_cliente'] as String,
+    telefone: somenteDigitos(telefone),
+  );
 }
 
 /// Converte uma linha da tabela `quadras`. As janelas de funcionamento não vêm

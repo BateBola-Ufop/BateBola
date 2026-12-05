@@ -74,7 +74,7 @@ Exemplo: segunda a sexta, das 8h às 18h, são cinco linhas (`dia_semana` de 1 a
 | `hora_fim` | smallint | Gerada: `hora_inicio + 1` |
 | `nome_cliente` | text | 5 a 120 caracteres e ao menos um espaço (nome completo, RF03) |
 | `telefone_cliente` | text | Só dígitos, 10 ou 11 (DDD + número) |
-| `codigo` | text | Código da reserva, 6 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (sem 0/O e 1/I/L). Gerado pelo banco (`gerar_codigo_reserva()`); único por telefone (RF13, mudança #121) |
+| `codigo` | text | Código da reserva, 6 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (sem 0/O e 1/I/L). Gerado pelo banco (`gerar_codigo_reserva()`); único por telefone. Não é pedido na consulta das reservas (só o telefone); identifica o link de convite da reserva |
 | `created_at` | timestamptz | |
 
 A duração é fixa em 1 hora (P5, R6), por isso só existe `hora_inicio`.
@@ -120,11 +120,11 @@ Valida os dados, cria o agendamento e devolve a confirmação: `agendamento_id`,
 
 O telefone é normalizado antes de gravar: ficam só os dígitos e, se sobrarem 12 ou 13 dígitos começando por `55`, o código do país é removido. Assim `+55 31 99999-0000` e `(31) 99999-0000` viram a mesma chave, e o limite diário não pode ser burlado trocando a forma de digitar.
 
-### `consultar_reserva(p_telefone text, p_codigo text)` (RF13, CT11)
+### `consultar_reservas(p_telefone text)` (RF13, CT11)
 
-Minhas reservas (mudança #121): devolve a reserva daquele telefone com aquele código, ou nada. Normaliza o telefone como `agendar_horario` e o código para maiúsculas. Devolve `agendamento_id`, `codigo`, `quadra_id`, `quadra_nome`, `nome_espaco`, `data`, `hora_inicio`, `nome_cliente` e `telefone`.
+Minhas reservas (mudança #121): devolve as reservas do telefone **de hoje em diante** (data de Brasília), em ordem de data e hora. Normaliza o telefone como `agendar_horario`; telefone inválido não devolve nada. Devolve `agendamento_id`, `codigo`, `quadra_id`, `quadra_nome`, `nome_espaco`, `data`, `hora_inicio` e `nome_cliente`.
 
-Só o telefone não basta: quem soubesse o telefone de alguém veria onde e quando a pessoa vai jogar (R7, LGPD). Com 31 símbolos e 6 posições há cerca de 887 milhões de códigos por telefone. Na versão 2, o código pode chegar também por SMS.
+Risco aceito pela PM em 06/12 (R07, LGPD): quem souber o telefone de alguém vê onde e quando a pessoa vai jogar. Para reduzir, a consulta não traz reservas passadas. A primeira versão pedia telefone + código (`consultar_reserva`, migração `20261205220000_minhas_reservas.sql`); ela foi trocada por esta em `20261206010000_minhas_reservas_so_telefone.sql`.
 
 ### Funções auxiliares
 
@@ -155,7 +155,7 @@ O proprietário se cadastra pelo site (`/proprietario/cadastro`, P7 revisada). P
 
 1. Rodar a migração `supabase/migrations/20261205200000_proprietario_cadastro.sql` (SQL Editor ou `supabase db push`).
 2. Em **Authentication > Sign In / Providers**, deixar **Allow new users to sign up** ligado.
-3. Para Minhas reservas (mudança #121), rodar `supabase/migrations/20261205220000_minhas_reservas.sql` **antes** de publicar o app que a usa: o app passa a esperar o `codigo` no retorno de `agendar_horario`.
+3. Para Minhas reservas (mudança #121), rodar, nesta ordem, `supabase/migrations/20261205220000_minhas_reservas.sql` e `20261206010000_minhas_reservas_so_telefone.sql` **antes** de publicar o app que as usa: o app espera o `codigo` no retorno de `agendar_horario` e busca as reservas com `consultar_reservas`.
 4. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
 
 Uma conta criada à mão em **Authentication > Users** continua podendo virar proprietária:
@@ -208,4 +208,4 @@ order by a.data, a.hora_inicio, q.nome;
 | RF10 Consultar agendamentos | `agendamentos` (leitura pelo proprietário) e seus índices |
 | RF11 Relatório de locações | Consulta da seção 8 |
 | RF12 Cadastro do proprietário | Gatilho `proprietarios_criar_no_cadastro`, `quadras.proprietario_id` e policies por dono |
-| RF13 Minhas reservas | `agendamentos.codigo` e `consultar_reserva()` |
+| RF13 Minhas reservas | `consultar_reservas()` |

@@ -50,7 +50,7 @@ O enunciado permite que o grupo defina características do sistema, desde que re
 | P11 | Reservas com até 30 dias de antecedência |
 | P12 | O nome do cliente precisa ter nome e sobrenome |
 | P13 | Quadras removidas são apenas desativadas, para preservar o histórico dos relatórios |
-| P14 | O cliente consulta as próprias reservas sem login, pelo aparelho ou pelo telefone + código da reserva (mudança #121) |
+| P14 | O cliente consulta as próprias reservas sem login, pelo aparelho ou só pelo telefone (mudança #121) |
 
 | ID | Restrição |
 | --- | --- |
@@ -181,7 +181,7 @@ Toda funcionalidade nova passou por solicitação de mudança, com impacto em ho
 | Link de convite para informar os jogadores (#73) | 11–12 h; muda R7 e traz parte das HU23 e HU27 | Em análise |
 | Pagamento simulado | 10–11 h; muda P6 e traz a HU17 | Em análise |
 | Cadastro do proprietário pelo site, com cada proprietário vendo só as próprias quadras e reservas (#112) | Muda P3 e P7, cria o RF12, migração no banco com RLS por dono; R07 (privacidade) tratado no banco | Aprovada pela PM em 05/12 e implementada (T66 a T69) |
-| Minhas reservas: o cliente vê as próprias reservas sem login, pelo aparelho ou pelo telefone + código da reserva (#121) | Cria P14, RF13, HU43 e CT11; coluna `codigo` e função `consultar_reserva` no banco. Só telefone foi descartado por expor as reservas de outra pessoa (R07); SMS fica para a versão 2 | Aprovada pela PM em 05/12 e implementada (T71 a T73) |
+| Minhas reservas: o cliente vê as próprias reservas sem login, pelo aparelho ou só pelo telefone (#121) | Cria P14, RF13, HU43 e CT11; função `consultar_reservas` no banco. A primeira versão pedia também o código da reserva; em 06/12 a PM decidiu pela busca só com o telefone, aceitando o risco R07 (privacidade), reduzido ao mostrar só reservas de hoje em diante. O código passa a identificar o link de convite | Aprovada pela PM em 05/12, implementada (T71 a T73) e revisada em 06/12 |
 | Telas sociais do protótipo (perfil, seguidores, notificações) | Fora do escopo do enunciado | Adiadas para a versão 2 |
 
 ### 4.5 Comunicação e partes interessadas
@@ -203,7 +203,7 @@ Cada semana fechou com uma ata: entregas, decisões, riscos revisados e ações 
 
 ### 4.7 Situação do produto em 05/12
 
-A versão **1.11.0** está publicada e ligada ao Supabase: os dados simulados ficaram só para desenvolvimento e testes. Entre 04 e 05/12 entraram os PRs #93 a #119 e a mudança Minhas reservas, com o design do Figma aplicado às telas do cliente, o cadastro do proprietário, a foto da quadra e a consulta das reservas pelo cliente, e a `main` tem 147 testes automatizados passando.
+A versão **1.12.0** está publicada e ligada ao Supabase: os dados simulados ficaram só para desenvolvimento e testes. Entre 04 e 05/12 entraram os PRs #93 a #119 e a mudança Minhas reservas, com o design do Figma aplicado às telas do cliente, o cadastro do proprietário, a foto da quadra e a consulta das reservas pelo cliente, e a `main` tem 145 testes automatizados passando.
 
 | Parte | Situação |
 | --- | --- |
@@ -212,7 +212,7 @@ A versão **1.11.0** está publicada e ligada ao Supabase: os dados simulados fi
 | Cadastro do proprietário pelo site, com cada um vendo só as próprias quadras e reservas (RF12, mudança #112) | Pronto, no Supabase (#117) |
 | Telas do cliente com o design do Figma: home, painel de horários, reserva, confirmação e busca | Prontas (#105, #107 a #111) |
 | Foto da quadra no cadastro do proprietário e no cartão do cliente | Pronto, no Supabase (#119) |
-| Minhas reservas: código na confirmação, reservas do aparelho e busca por telefone + código (RF13, mudança #121) | Pronto; depende da migração `20261205220000_minhas_reservas.sql` no Supabase |
+| Minhas reservas: reservas do aparelho e busca pelo telefone (RF13, mudança #121) | Pronto; depende das migrações `20261205220000_minhas_reservas.sql` e `20261206010000_minhas_reservas_so_telefone.sql` no Supabase |
 | Cadastro, edição, desativação e horários de funcionamento das quadras (RF07–RF09) | Pronto, no Supabase (#102) |
 | Lista de agendamentos com filtros e relatório por período (RF10, RF11) | Pronto (#100) |
 | Exportar o relatório em CSV (T33, opcional) | Pronto (#103) |
@@ -232,7 +232,7 @@ A versão **1.11.0** está publicada e ligada ao Supabase: os dados simulados fi
 | Data do M2 | 17/11 (original) · 02/12 (replanejado) | 03/12 com dados simulados; integração com o Supabase em 04/12 |
 | Horas do backlog | 235 h |  |
 | Desvio médio das estimativas por épico | até 25% |  |
-| Cenários de teste aprovados | 8 de 8 (11 de 11 após as mudanças #112 e #121) | 147 testes automatizados passando; CT01–CT11: **a completar** (T36) |
+| Cenários de teste aprovados | 8 de 8 (11 de 11 após as mudanças #112 e #121) | 145 testes automatizados passando; CT01–CT11: **a completar** (T36) |
 | Defeitos encontrados / corrigidos | – |  |
 | CPI e SPI no M3 | pelo menos 0,9 |  |
 
