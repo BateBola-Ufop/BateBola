@@ -7,7 +7,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_date_field.dart';
 import '../../../../core/widgets/state_views.dart';
-import '../../data/dados_simulados.dart';
+import '../../../quadras/domain/quadra.dart';
+import '../../data/agendamento_repositorio.dart';
 import '../../domain/reserva.dart';
 
 /// Horários livres de uma quadra em uma data.
@@ -24,49 +25,84 @@ class HorariosPage extends StatefulWidget {
 }
 
 class _HorariosPageState extends State<HorariosPage> {
-  late DateTime _data;
+  AgendamentoRepositorio get _repositorio => AgendamentoRepositorio.atual;
+
+  /// Quadra e data inicial; resolvidos uma vez ao abrir a página.
+  late Future<(Quadra?, DateTime)> _abertura;
+  Quadra? _quadra;
+  DateTime? _data;
   Future<List<int>>? _horarios;
 
   @override
   void initState() {
     super.initState();
-    final quadra = DadosSimulados.quadraPorId(widget.quadraId);
-    final hoje = DadosSimulados.hoje();
-    _data =
+    _abertura = _abrir();
+  }
+
+  Future<(Quadra?, DateTime)> _abrir() async {
+    final hoje = _repositorio.hoje();
+    final quadra = await _repositorio.buscarQuadra(widget.quadraId);
+    final data =
         widget.dataInicial ??
         (quadra == null
             ? hoje
-            : DadosSimulados.primeiroDiaComHorarios(quadra, hoje));
-    _carregar();
+            : await _repositorio.primeiroDiaComHorarios(quadra, hoje));
+    _quadra = quadra;
+    _data = data;
+    _horarios = null;
+    return (quadra, data);
   }
 
   void _carregar() {
-    final quadra = DadosSimulados.quadraPorId(widget.quadraId);
-    if (quadra == null || !quadra.ativa) {
+    final quadra = _quadra;
+    final data = _data;
+    if (quadra == null || data == null) {
       _horarios = null;
       return;
     }
-    // TODO(back-end): trocar pela função horarios_disponiveis (T57).
-    _horarios = DadosSimulados.buscarHorariosLivres(quadra, _data);
+    _horarios = _repositorio.buscarHorariosLivres(quadra, data);
   }
 
   @override
   Widget build(BuildContext context) {
-    final quadra = DadosSimulados.quadraPorId(widget.quadraId);
+    return FutureBuilder<(Quadra?, DateTime)>(
+      future: _abertura,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const PageBody(
+            child: LoadingView(message: 'Carregando horários...'),
+          );
+        }
+        if (snapshot.hasError) {
+          return PageBody(
+            child: ErrorView(
+              message: 'Não foi possível carregar a quadra.',
+              onRetry: () => setState(() => _abertura = _abrir()),
+            ),
+          );
+        }
+        final quadra = _quadra;
+        if (quadra == null) {
+          return EmptyView(
+            message: 'Quadra não encontrada.',
+            icon: Icons.search_off,
+            action: AppSecondaryButton(
+              label: 'Ver quadras',
+              onPressed: () => context.go(AppRoutes.quadras),
+            ),
+          );
+        }
+        // A busca dos horários começa aqui, com o FutureBuilder já pronto para
+        // receber um possível erro.
+        if (_horarios == null) _carregar();
+        return _conteudo(context, quadra, _data!);
+      },
+    );
+  }
 
-    if (quadra == null || !quadra.ativa) {
-      return EmptyView(
-        message: 'Quadra não encontrada.',
-        icon: Icons.search_off,
-        action: AppSecondaryButton(
-          label: 'Ver quadras',
-          onPressed: () => context.go(AppRoutes.quadras),
-        ),
-      );
-    }
-
+  Widget _conteudo(BuildContext context, Quadra quadra, DateTime data) {
     final text = Theme.of(context).textTheme;
-    final hoje = DadosSimulados.hoje();
+    final hoje = _repositorio.hoje();
 
     return PageBody(
       child: Column(
@@ -88,14 +124,14 @@ class _HorariosPageState extends State<HorariosPage> {
           SizedBox(
             width: 320,
             child: AppDateField(
-              value: _data,
+              value: data,
               isRequired: false,
               firstDate: hoje,
               lastDate: hoje.add(
-                const Duration(days: DadosSimulados.horizonteDias),
+                const Duration(days: AgendamentoRepositorio.horizonteDias),
               ),
-              onChanged: (data) => setState(() {
-                _data = data;
+              onChanged: (novaData) => setState(() {
+                _data = novaData;
                 _carregar();
               }),
             ),
@@ -108,7 +144,7 @@ class _HorariosPageState extends State<HorariosPage> {
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Cada horário dura 1 hora. Dá para agendar até '
-            '${DadosSimulados.horizonteDias} dias à frente.',
+            '${AgendamentoRepositorio.horizonteDias} dias à frente.',
             style: text.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -144,7 +180,7 @@ class _HorariosPageState extends State<HorariosPage> {
                         AppRoutes.reserva,
                         extra: HorarioEscolhido(
                           quadra: quadra,
-                          data: _data,
+                          data: data,
                           hora: hora,
                         ),
                       ),

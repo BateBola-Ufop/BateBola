@@ -1,0 +1,133 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/utils/data_hora.dart';
+import '../../quadras/domain/quadra.dart';
+import '../domain/agendamento_erro.dart';
+import '../domain/reserva.dart';
+import 'agendamento_repositorio.dart';
+
+/// Repositório ligado ao Supabase (T58, T29).
+///
+/// O cliente não tem login: a leitura das quadras usa a policy pública (só
+/// ativas e não removidas) e os horários e a reserva usam as funções
+/// `horarios_disponiveis` e `agendar_horario`, que aplicam as regras no banco.
+class AgendamentoSupabase implements AgendamentoRepositorio {
+  AgendamentoSupabase([SupabaseClient? cliente]) : _cliente = cliente;
+
+  final SupabaseClient? _cliente;
+
+  SupabaseClient get _db => _cliente ?? Supabase.instance.client;
+
+  /// Quantos dias à frente procurar o primeiro dia com horário livre. Cada dia
+  /// é uma chamada ao banco, então a busca para antes do horizonte de 30 dias.
+  static const _diasParaProcurar = 7;
+
+  @override
+  DateTime hoje() => hojeEmBrasilia();
+
+  @override
+  Future<List<Quadra>> buscarQuadrasAtivas() async {
+    final linhas = await _db
+        .from('quadras')
+        .select('id, nome, descricao, ativa')
+        .order('nome');
+    return [for (final linha in linhas) quadraDaLinha(linha)];
+  }
+
+  @override
+  Future<Quadra?> buscarQuadra(String id) async {
+    final linha = await _db
+        .from('quadras')
+        .select('id, nome, descricao, ativa')
+        .eq('id', id)
+        .maybeSingle();
+    return linha == null ? null : quadraDaLinha(linha);
+  }
+
+  @override
+  Future<List<int>> buscarHorariosLivres(Quadra quadra, DateTime data) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'horarios_disponiveis',
+      params: {'p_quadra_id': quadra.id, 'p_data': dataDoBanco(data)},
+    );
+    return [
+      for (final linha in linhas)
+        ((linha as Map<String, dynamic>)['hora_inicio'] as num).toInt(),
+    ];
+  }
+
+  @override
+  Future<DateTime> primeiroDiaComHorarios(Quadra quadra, DateTime desde) async {
+    var dia = DateTime(desde.year, desde.month, desde.day);
+    for (var i = 0; i < _diasParaProcurar; i++) {
+      if ((await buscarHorariosLivres(quadra, dia)).isNotEmpty) return dia;
+      dia = DateTime(dia.year, dia.month, dia.day + 1);
+    }
+    return DateTime(desde.year, desde.month, desde.day);
+  }
+
+  @override
+  Future<Reserva> agendar({
+    required HorarioEscolhido horario,
+    required String nome,
+    required String telefone,
+  }) async {
+    final List<dynamic> linhas;
+    try {
+      linhas = await _db.rpc<List<dynamic>>(
+        'agendar_horario',
+        params: {
+          'p_quadra_id': horario.quadra.id,
+          'p_data': dataDoBanco(horario.data),
+          'p_hora_inicio': horario.hora,
+          'p_nome': nome.trim(),
+          'p_telefone': telefone,
+        },
+      );
+    } on PostgrestException catch (erro) {
+      throw erroDoBanco(erro);
+    }
+
+    final linha = linhas.single as Map<String, dynamic>;
+    return Reserva(
+      id: linha['agendamento_id'] as String,
+      horario: horario,
+      nomeCliente: nome.trim(),
+      telefone: somenteDigitos(telefone),
+    );
+  }
+}
+
+/// Converte uma linha da tabela `quadras`. As janelas de funcionamento não vêm
+/// junto: o público não lê `disponibilidades`, e os horários livres já saem
+/// prontos da função `horarios_disponiveis`.
+Quadra quadraDaLinha(Map<String, dynamic> linha) => Quadra(
+  id: linha['id'] as String,
+  nome: linha['nome'] as String,
+  descricao: (linha['descricao'] as String?) ?? '',
+  ativa: (linha['ativa'] as bool?) ?? true,
+);
+
+/// Data no formato do Postgres (`2026-12-05`).
+String dataDoBanco(DateTime data) =>
+    '${data.year.toString().padLeft(4, '0')}-'
+    '${data.month.toString().padLeft(2, '0')}-'
+    '${data.day.toString().padLeft(2, '0')}';
+
+/// Só os dígitos, sem o código do país, como o banco guarda o telefone.
+String somenteDigitos(String telefone) {
+  final digitos = telefone.replaceAll(RegExp(r'\D'), '');
+  if ((digitos.length == 12 || digitos.length == 13) &&
+      digitos.startsWith('55')) {
+    return digitos.substring(2);
+  }
+  return digitos;
+}
+
+/// Traduz o erro do banco para a regra violada. O código vem em `details`
+/// (docs/db/schema_bate_bola.md, seção 3).
+Exception erroDoBanco(PostgrestException erro) {
+  final codigo = CodigoErroAgendamento.doBanco(erro.details?.toString());
+  if (codigo == null) return erro;
+  return AgendamentoException(codigo, erro.message);
+}

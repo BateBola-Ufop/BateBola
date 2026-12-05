@@ -9,7 +9,10 @@ enum CodigoErroAgendamento {
   horarioPassado('HORARIO_PASSADO'),
   horizonteExcedido('HORIZONTE_EXCEDIDO'),
   limiteDiario('LIMITE_DIARIO'),
-  horarioOcupado('HORARIO_OCUPADO');
+  horarioOcupado('HORARIO_OCUPADO'),
+
+  /// Falha de rede ou erro inesperado: não vem do banco, é do aplicativo.
+  semConexao('SEM_CONEXAO');
 
   const CodigoErroAgendamento(this.codigoBanco);
 

@@ -29,7 +29,8 @@ class ErroReserva extends StatelessWidget {
       _ => 'Não foi possível reservar',
     };
     final precisaEscolherOutro =
-        codigo != CodigoErroAgendamento.dadosObrigatorios;
+        codigo != CodigoErroAgendamento.dadosObrigatorios &&
+        codigo != CodigoErroAgendamento.semConexao;
     final rotuloBotao = codigo == CodigoErroAgendamento.limiteDiario
         ? 'Escolher outra data'
         : 'Escolher outro horário';

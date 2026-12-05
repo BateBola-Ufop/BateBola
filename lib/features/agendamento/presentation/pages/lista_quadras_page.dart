@@ -6,7 +6,7 @@ import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../quadras/domain/quadra.dart';
-import '../../data/dados_simulados.dart';
+import '../../data/agendamento_repositorio.dart';
 import '../widgets/quadra_card.dart';
 
 /// Porta de entrada do cliente: lista as quadras ativas, com nome e descrição.
@@ -27,9 +27,7 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
   }
 
   void _carregar() {
-    // TODO(back-end): ler as quadras no Supabase. A policy pública já devolve só
-    // as ativas e não removidas (docs/db/schema_bate_bola.md, seção 5).
-    _quadras = DadosSimulados.buscarQuadrasAtivas();
+    _quadras = AgendamentoRepositorio.atual.buscarQuadrasAtivas();
   }
 
   @override
