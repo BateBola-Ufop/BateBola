@@ -85,7 +85,12 @@ void main() {
       });
 
       expect(resultado, 'ok');
-      expect(pedidas, [', foto_url, cidade, uf', ', foto_url', '']);
+      expect(pedidas, [
+        ', foto_url, rua, numero, complemento, bairro, cidade, uf, cep',
+        ', foto_url, cidade, uf',
+        ', foto_url',
+        '',
+      ]);
     },
   );
 

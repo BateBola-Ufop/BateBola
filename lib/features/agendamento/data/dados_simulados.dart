@@ -217,8 +217,13 @@ class DadosSimulados {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     String? fotoUrl,
+    String rua = '',
+    String numero = '',
+    String complemento = '',
+    String bairro = '',
     String cidade = '',
     String uf = '',
+    String cep = '',
   }) {
     final quadra = Quadra(
       id: '${++_contadorQuadras}',
@@ -226,8 +231,13 @@ class DadosSimulados {
       descricao: descricao,
       janelas: janelas,
       fotoUrl: fotoUrl,
+      rua: rua.trim(),
+      numero: numero.trim(),
+      complemento: complemento.trim(),
+      bairro: bairro.trim(),
       cidade: cidade,
       uf: uf,
+      cep: cep.replaceAll(RegExp(r'\D'), ''),
     );
     quadras.add(quadra);
     return quadra;
@@ -242,8 +252,13 @@ class DadosSimulados {
     required List<JanelaFuncionamento> janelas,
     String? fotoUrl,
     bool removerFoto = false,
+    String? rua,
+    String? numero,
+    String? complemento,
+    String? bairro,
     String? cidade,
     String? uf,
+    String? cep,
   }) {
     final indice = quadras.indexWhere((quadra) => quadra.id == id);
     final editada = quadras[indice].copiar(
@@ -252,8 +267,13 @@ class DadosSimulados {
       janelas: janelas,
       fotoUrl: fotoUrl,
       removerFoto: removerFoto,
+      rua: rua?.trim(),
+      numero: numero?.trim(),
+      complemento: complemento?.trim(),
+      bairro: bairro?.trim(),
       cidade: cidade,
       uf: uf,
+      cep: cep?.replaceAll(RegExp(r'\D'), ''),
     );
     quadras[indice] = editada;
     return editada;
