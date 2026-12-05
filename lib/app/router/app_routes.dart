@@ -22,10 +22,23 @@ class AppRoutes {
       '/proprietario/agendamentos/:reservaId';
   static const proprietarioRelatorios = '/proprietario/relatorios';
 
-  /// Endereço da lista de quadras já filtrada pelo texto da busca do topo.
-  static String quadrasComBusca(String busca) => busca.isEmpty
-      ? quadras
-      : Uri(path: quadras, queryParameters: {'busca': busca}).toString();
+  /// Endereço da lista de quadras já filtrada pela busca do topo: texto e,
+  /// se houver, a data (`?busca=...&data=aaaa-mm-dd`).
+  static String quadrasComBusca(String busca, {DateTime? data}) {
+    final query = {
+      if (busca.isNotEmpty) 'busca': busca,
+      if (data != null) 'data': _isoData(data),
+    };
+    return query.isEmpty
+        ? quadras
+        : Uri(path: quadras, queryParameters: query).toString();
+  }
+
+  static String _isoData(DateTime data) {
+    final mes = data.month.toString().padLeft(2, '0');
+    final dia = data.day.toString().padLeft(2, '0');
+    return '${data.year}-$mes-$dia';
+  }
 
   /// Endereço dos horários de uma quadra (preenche o :quadraId). Com [data],
   /// a tela abre nesse dia (`?data=aaaa-mm-dd`); com [hora], esse horário já
@@ -33,10 +46,8 @@ class AppRoutes {
   static String horariosDaQuadra(String quadraId, {DateTime? data, int? hora}) {
     final caminho = '/quadras/$quadraId/horarios';
     if (data == null) return caminho;
-    final mes = data.month.toString().padLeft(2, '0');
-    final dia = data.day.toString().padLeft(2, '0');
     final marcada = hora == null ? '' : '&hora=$hora';
-    return '$caminho?data=${data.year}-$mes-$dia$marcada';
+    return '$caminho?data=${_isoData(data)}$marcada';
   }
 
   /// Lê o `?hora=` da tela de horários; inválida vira `null`.

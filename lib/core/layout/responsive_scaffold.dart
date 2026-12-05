@@ -27,7 +27,7 @@ class ResponsiveScaffold extends StatelessWidget {
     required this.homePath,
     required this.child,
     this.onSair,
-    this.onBuscar,
+    this.onAbrirBusca,
     this.dicaBusca = 'Buscar quadras...',
     this.acoes,
     this.mostrarVersao = true,
@@ -41,8 +41,9 @@ class ResponsiveScaffold extends StatelessWidget {
   /// Quando informado, mostra o botão "Sair" (área do proprietário).
   final VoidCallback? onSair;
 
-  /// Quando informado, mostra o campo de busca no centro do topo (desktop).
-  final ValueChanged<String>? onBuscar;
+  /// Quando informado, mostra o campo de busca no centro do topo (desktop);
+  /// tocar nele abre a busca (Figma: "Modal de busca").
+  final VoidCallback? onAbrirBusca;
   final String dicaBusca;
 
   /// Botões do topo no desktop, no lugar dos links do menu (o menu continua
@@ -85,13 +86,16 @@ class ResponsiveScaffold extends StatelessWidget {
                   onTap: () => context.go(homePath),
                   child: const AppLogo(size: 40),
                 ),
-                if (isDesktop && onBuscar != null) ...[
+                if (isDesktop && onAbrirBusca != null) ...[
                   const SizedBox(width: AppSpacing.lg),
                   Expanded(
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 675),
-                        child: _BuscaTopo(dica: dicaBusca, onBuscar: onBuscar!),
+                        child: _BuscaTopo(
+                          dica: dicaBusca,
+                          onTap: onAbrirBusca!,
+                        ),
                       ),
                     ),
                   ),
@@ -163,42 +167,31 @@ class ResponsiveScaffold extends StatelessWidget {
   }
 }
 
-/// Campo de busca do topo (Figma: "Buscar por quadras ou pessoas...").
-class _BuscaTopo extends StatefulWidget {
-  const _BuscaTopo({required this.dica, required this.onBuscar});
+/// Campo de busca do topo (Figma: "Buscar por quadras ou pessoas..."). Tem
+/// cara de campo, mas é um botão: abre o modal de busca.
+class _BuscaTopo extends StatelessWidget {
+  const _BuscaTopo({required this.dica, required this.onTap});
 
   final String dica;
-  final ValueChanged<String> onBuscar;
-
-  @override
-  State<_BuscaTopo> createState() => _BuscaTopoState();
-}
-
-class _BuscaTopoState extends State<_BuscaTopo> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _enviar() => widget.onBuscar(_controller.text.trim());
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      key: const Key('busca-topo'),
-      controller: _controller,
-      textInputAction: TextInputAction.search,
-      onSubmitted: (_) => _enviar(),
-      style: AppTypography.textTheme.bodyLarge,
-      decoration: InputDecoration(
-        hintText: widget.dica,
-        suffixIcon: IconButton(
-          tooltip: 'Buscar',
-          icon: const Icon(Icons.search, size: 20),
-          onPressed: _enviar,
+    return Semantics(
+      button: true,
+      label: dica,
+      excludeSemantics: true,
+      child: InkWell(
+        key: const Key('busca-topo'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        child: InputDecorator(
+          isEmpty: true,
+          decoration: InputDecoration(
+            hintText: dica,
+            suffixIcon: const Icon(Icons.search, size: 20),
+          ),
+          child: const SizedBox.shrink(),
         ),
       ),
     );
