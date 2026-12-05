@@ -3,14 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/page_body.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/painel_widgets.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../data/quadras_repositorio.dart';
 import '../../domain/quadra.dart';
-import '../widgets/quadra_painel_item.dart';
+import '../widgets/cartao_minha_quadra.dart';
 
-/// Painel do proprietário: lista todas as quadras, ativas ou não (T20).
+/// "Minhas quadras" (T20, T22; Figma P09 e P22): as quadras do proprietário
+/// em cartões, publicadas ou desativadas, com editar, horários e
+/// desativar/ativar.
 class PainelQuadrasPage extends StatefulWidget {
   const PainelQuadrasPage({super.key});
 
@@ -31,86 +34,249 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
     _quadras = QuadrasRepositorio.atual.todas();
   }
 
-  Future<void> _alterarSituacao(String quadraId, bool ativa) async {
+  Future<void> _desativar(Quadra quadra) async {
+    final confirmou = await confirmarDesativacao(context, quadra.nome);
+    if (!confirmou || !mounted) return;
+    if (await _alterarSituacao(quadra, ativa: false) && mounted) {
+      context.go(AppRoutes.resultadoDaQuadra(quadra.id, 'desativada'));
+    }
+  }
+
+  Future<void> _ativar(Quadra quadra) async {
+    if (!await _alterarSituacao(quadra, ativa: true) || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${quadra.nome} voltou a aparecer para os jogadores.'),
+      ),
+    );
+    setState(_carregar);
+  }
+
+  Future<bool> _alterarSituacao(Quadra quadra, {required bool ativa}) async {
     try {
       await QuadrasRepositorio.atual.alterarSituacao(
-        id: quadraId,
+        id: quadra.id,
         ativa: ativa,
       );
+      return true;
     } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível alterar a quadra. Tente de novo.'),
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Não foi possível alterar a quadra. Tente de novo.'),
+          ),
+        );
+        setState(_carregar);
+      }
+      return false;
     }
-    if (!mounted) return;
-    setState(_carregar);
   }
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
     return PageBody(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Quadras',
-                style: text.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(
-                width: 180,
-                child: AppPrimaryButton(
-                  key: const ValueKey('nova-quadra'),
-                  label: 'Nova quadra',
-                  onPressed: () => context.go(AppRoutes.proprietarioQuadraNova),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          FutureBuilder<List<Quadra>>(
-            future: _quadras,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const LoadingView(message: 'Carregando quadras...');
-              }
-              if (snapshot.hasError) {
-                return ErrorView(
-                  message: 'Não foi possível carregar as quadras.',
-                  onRetry: () => setState(_carregar),
-                );
-              }
-              final quadras = snapshot.data ?? const <Quadra>[];
-              if (quadras.isEmpty) {
-                return const EmptyView(
-                  message: 'Nenhuma quadra cadastrada ainda.',
-                );
-              }
-              return Column(
-                children: [
-                  for (final quadra in quadras)
-                    QuadraPainelItem(
-                      quadra: quadra,
-                      onEditar: () =>
-                          context.go(AppRoutes.editarQuadra(quadra.id)),
-                      onAlterarSituacao: () =>
-                          _alterarSituacao(quadra.id, !quadra.ativa),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
+      child: FutureBuilder<List<Quadra>>(
+        future: _quadras,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const LoadingView(message: 'Carregando quadras...');
+          }
+          if (snapshot.hasError) {
+            return ErrorView(
+              message: 'Não foi possível carregar as quadras.',
+              onRetry: () => setState(_carregar),
+            );
+          }
+          final quadras = snapshot.data ?? const <Quadra>[];
+          if (quadras.isEmpty) return const _PrimeiroAnuncio();
+          return _lista(context, quadras);
+        },
       ),
     );
   }
+
+  Widget _lista(BuildContext context, List<Quadra> quadras) {
+    final text = Theme.of(context).textTheme;
+    final publicadas = quadras.where((q) => q.ativa).length;
+    final desativadas = quadras.length - publicadas;
+    final contagem = [
+      publicadas == 1 ? '1 quadra publicada' : '$publicadas quadras publicadas',
+      if (desativadas > 0)
+        desativadas == 1 ? '1 desativada' : '$desativadas desativadas',
+    ].join(' · ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const TituloPagina(
+          titulo: 'Minhas quadras',
+          subtitulo:
+              'Gerencie os anúncios e os horários disponíveis para os '
+              'jogadores.',
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            children: [
+              Text(
+                contagem,
+                key: const Key('contagem-quadras'),
+                style: text.bodyLarge?.copyWith(color: AppColors.textSecondary),
+              ),
+              FilledButton(
+                key: const ValueKey('nova-quadra'),
+                style: estiloPrincipalCompacto,
+                onPressed: () => context.go(AppRoutes.proprietarioAnunciar),
+                child: const Text('Anunciar minha quadra'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final colunas = constraints.maxWidth >= 760 ? 2 : 1;
+            final largura =
+                (constraints.maxWidth - AppSpacing.lg * (colunas - 1)) /
+                colunas;
+            return Wrap(
+              spacing: AppSpacing.lg,
+              runSpacing: AppSpacing.lg,
+              children: [
+                for (final quadra in quadras)
+                  SizedBox(
+                    width: largura,
+                    child: CartaoMinhaQuadra(
+                      quadra: quadra,
+                      onEditar: () =>
+                          context.go(AppRoutes.editarQuadra(quadra.id)),
+                      onHorarios: () => context.go(
+                        AppRoutes.horariosDaQuadraProprietario(quadra.id),
+                      ),
+                      onAlterarSituacao: () =>
+                          quadra.ativa ? _desativar(quadra) : _ativar(quadra),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Estado vazio: o proprietário ainda não anunciou nenhuma quadra (P22).
+class _PrimeiroAnuncio extends StatelessWidget {
+  const _PrimeiroAnuncio();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const TituloPagina(
+          titulo: 'Vamos colocar sua quadra em jogo?',
+          subtitulo:
+              'Anuncie seu espaço e acompanhe as reservas pelo seu '
+              'perfil.',
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        CartaoContorno(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.sports_tennis,
+                size: 32,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Você ainda não anunciou uma quadra',
+                style: text.headlineMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Crie seu primeiro anúncio para disponibilizar horários aos '
+                'jogadores.',
+                style: text.bodyLarge?.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton(
+                key: const ValueKey('nova-quadra'),
+                style: estiloPrincipalCompacto,
+                onPressed: () => context.go(AppRoutes.proprietarioAnunciar),
+                child: const Text('Anunciar minha quadra'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Desativar esta quadra?" (Figma P16). Devolve `true` se a pessoa
+/// confirmar.
+Future<bool> confirmarDesativacao(BuildContext context, String nome) async {
+  final confirmou = await showDialog<bool>(
+    context: context,
+    builder: (context) {
+      final text = Theme.of(context).textTheme;
+      return Dialog(
+        key: const Key('confirmar-desativacao'),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Desativar esta quadra?',
+                  style: text.headlineMedium?.copyWith(fontSize: 28),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  '$nome deixará de aparecer para novas reservas. O histórico '
+                  'das locações continuará disponível nos relatórios.',
+                  style: text.bodyLarge?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Wrap(
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    OutlinedButton(
+                      key: const Key('manter-publicada'),
+                      style: estiloContornoMedio,
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text('Manter publicada'),
+                    ),
+                    FilledButton(
+                      key: const Key('confirmar-desativar'),
+                      style: estiloPrincipalCompacto,
+                      onPressed: () => Navigator.of(context).pop(true),
+                      child: const Text('Desativar quadra'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+  return confirmou ?? false;
 }

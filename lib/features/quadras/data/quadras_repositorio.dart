@@ -26,9 +26,9 @@ abstract class QuadrasRepositorio {
   /// A quadra com as janelas, ou `null` se não existir.
   Future<Quadra?> buscar(String id);
 
-  /// Cadastra uma quadra ativa, com a [foto] se houver. Lança
-  /// [NomeQuadraEmUsoException].
-  Future<void> cadastrar({
+  /// Cadastra uma quadra ativa, com a [foto] se houver, e devolve o id dela.
+  /// Lança [NomeQuadraEmUsoException].
+  Future<String> cadastrar({
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
@@ -61,7 +61,7 @@ class QuadrasSimuladas implements QuadrasRepositorio {
   Future<Quadra?> buscar(String id) async => DadosSimulados.quadraPorId(id);
 
   @override
-  Future<void> cadastrar({
+  Future<String> cadastrar({
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
@@ -69,12 +69,13 @@ class QuadrasSimuladas implements QuadrasRepositorio {
   }) async {
     if (DadosSimulados.nomeEmUso(nome)) throw const NomeQuadraEmUsoException();
     // Sem Storage, a foto fica na memória como `data:` URL.
-    DadosSimulados.cadastrarQuadra(
+    final quadra = DadosSimulados.cadastrarQuadra(
       nome: nome,
       descricao: descricao,
       janelas: janelas,
       fotoUrl: foto?.dataUrl,
     );
+    return quadra.id;
   }
 
   @override
@@ -158,7 +159,7 @@ class QuadrasSupabase implements QuadrasRepositorio {
   }
 
   @override
-  Future<void> cadastrar({
+  Future<String> cadastrar({
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
@@ -177,6 +178,7 @@ class QuadrasSupabase implements QuadrasRepositorio {
     final id = linha['id'] as String;
     await _gravarJanelas(id, janelas);
     if (foto != null) await _gravarFoto(id, foto);
+    return id;
   }
 
   @override

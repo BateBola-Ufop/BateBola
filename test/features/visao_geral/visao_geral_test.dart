@@ -82,59 +82,75 @@ void main() {
     });
   });
 
-  testWidgets('visão geral mostra os números e o gráfico do período', (
-    tester,
-  ) async {
+  test('horas disponíveis no ano somam as janelas das quadras ativas', () {
+    const quadras = [
+      Quadra(
+        id: 'a',
+        nome: 'A',
+        descricao: '',
+        janelas: [
+          JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 10),
+        ],
+      ),
+      Quadra(
+        id: 'b',
+        nome: 'B',
+        descricao: '',
+        ativa: false,
+        janelas: [
+          JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
+        ],
+      ),
+    ];
+    // 2027 tem 52 segundas-feiras; só a quadra ativa conta (2 h cada).
+    expect(horasDisponiveisNoAno(quadras, 2027), 104);
+  });
+
+  Future<void> abrir(WidgetTester tester, int ano) async {
     tester.view.physicalSize = const Size(1440, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      _app(
-        VisaoGeralPage(
-          deInicial: DateTime(2026, 12, 1),
-          ateInicial: DateTime(2026, 12, 31),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_app(VisaoGeralPage(anoInicial: ano)));
     await tester.pumpAndSettle();
+  }
 
-    String valor(String chave) => tester
-        .widgetList<Text>(
-          find.descendant(
-            of: find.byKey(Key(chave)),
-            matching: find.byType(Text),
-          ),
-        )
-        .last
-        .data!;
+  String valor(WidgetTester tester, String chave) => tester
+      .widgetList<Text>(
+        find.descendant(
+          of: find.byKey(Key(chave)),
+          matching: find.byType(Text),
+        ),
+      )
+      .elementAt(1)
+      .data!;
 
-    expect(valor('numero-locacoes'), '7');
-    expect(valor('numero-quadra'), 'Quadra 1');
-    expect(find.text('Locações por dia da semana'), findsOneWidget);
-    // Segunda-feira: 07/12 (2) e 21/12 (1).
+  testWidgets('visão geral mostra os números e as reservas por mês do ano', (
+    tester,
+  ) async {
+    await abrir(tester, 2026);
+
+    expect(valor(tester, 'numero-reservas'), '7');
+    expect(valor(tester, 'numero-horas'), '7 h');
+    expect(valor(tester, 'numero-quadras'), '2');
+    expect(find.text('Reservas por mês'), findsOneWidget);
+    // Todas as reservas do seed são de dezembro.
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('barra-1'))).data,
-      '3',
+      tester.getSize(find.byKey(const ValueKey('barra-mes-12'))).height,
+      greaterThan(0),
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('barra-mes-11'))).height,
+      0,
     );
   });
 
-  testWidgets('período sem locações avisa em vez do gráfico', (tester) async {
-    tester.view.physicalSize = const Size(1440, 1400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+  testWidgets('ano sem reservas mostra zero', (tester) async {
+    await abrir(tester, 2025);
 
-    await tester.pumpWidget(
-      _app(
-        VisaoGeralPage(
-          deInicial: DateTime(2026, 11, 1),
-          ateInicial: DateTime(2026, 11, 30),
-        ),
-      ),
+    expect(valor(tester, 'numero-reservas'), '0');
+    expect(
+      tester.getSize(find.byKey(const ValueKey('barra-mes-12'))).height,
+      0,
     );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Nenhuma locação neste período.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('barra-1')), findsNothing);
   });
 }

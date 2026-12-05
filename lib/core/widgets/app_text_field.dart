@@ -20,6 +20,10 @@ class AppTextField extends StatelessWidget {
     this.isRequired = true,
     this.obscureText = false,
     this.textInputAction = TextInputAction.next,
+    this.maxLines = 1,
+    this.minLines,
+    this.maxLength,
+    this.helper,
   });
 
   final String label;
@@ -36,6 +40,14 @@ class AppTextField extends StatelessWidget {
   /// Esconde o texto digitado (senha).
   final bool obscureText;
   final TextInputAction textInputAction;
+
+  /// Mais de uma linha para textos longos (ex.: descrição).
+  final int? maxLines;
+  final int? minLines;
+  final int? maxLength;
+
+  /// Texto de ajuda embaixo do campo.
+  final String? helper;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +80,15 @@ class AppTextField extends StatelessWidget {
           obscureText: obscureText,
           onTap: onTap,
           textInputAction: textInputAction,
-          decoration: InputDecoration(hintText: hint, suffixIcon: suffixIcon),
+          maxLines: maxLines,
+          minLines: minLines,
+          maxLength: maxLength,
+          decoration: InputDecoration(
+            hintText: hint,
+            suffixIcon: suffixIcon,
+            helperText: helper,
+            helperMaxLines: 2,
+          ),
         ),
       ],
     );
