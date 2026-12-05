@@ -79,7 +79,13 @@ Future<void> _abrirBusca(BuildContext context) async {
     hoje: AgendamentoRepositorio.atual.hoje(),
   );
   if (busca == null || !context.mounted) return;
-  context.go(AppRoutes.quadrasComBusca(busca.texto, data: busca.data));
+  context.go(
+    AppRoutes.quadrasComBusca(
+      busca.texto,
+      local: busca.local,
+      data: busca.data,
+    ),
+  );
 }
 
 ButtonStyle _estiloBotaoTopo(BuildContext context) => FilledButton.styleFrom(
@@ -181,6 +187,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
             pageBuilder: (context, state) => NoTransitionPage(
               child: ListaQuadrasPage(
                 buscaInicial: state.uri.queryParameters['busca'] ?? '',
+                localInicial: state.uri.queryParameters['local'] ?? '',
                 dataInicial: AppRoutes.lerData(
                   state.uri.queryParameters['data'],
                 ),

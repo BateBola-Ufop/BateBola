@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/calendario_suspenso.dart';
 import '../../data/agendamento_repositorio.dart';
 
-/// Campo de data com calendário (dentro do período de agendamento).
+/// Campo de data com o calendário do Figma, aberto logo abaixo do campo
+/// (dentro do período de agendamento).
 class CampoData extends StatelessWidget {
   const CampoData({
     super.key,
@@ -28,14 +30,11 @@ class CampoData extends StatelessWidget {
     final ultimo = hoje.add(
       const Duration(days: AgendamentoRepositorio.horizonteDias),
     );
-    var inicial = data ?? hoje;
-    if (inicial.isBefore(hoje)) inicial = hoje;
-    if (inicial.isAfter(ultimo)) inicial = ultimo;
-    final escolhida = await showDatePicker(
-      context: context,
-      initialDate: inicial,
-      firstDate: hoje,
-      lastDate: ultimo,
+    final escolhida = await mostrarCalendario(
+      context,
+      selecionada: data,
+      primeiro: hoje,
+      ultimo: ultimo,
     );
     if (escolhida != null) onData(escolhida);
   }

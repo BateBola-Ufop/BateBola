@@ -42,8 +42,7 @@ A linha é criada pelo gatilho `proprietarios_criar_no_cadastro` quando a conta 
 | `proprietario_id` | uuid | Dono da quadra, FK para `proprietarios`; padrão `auth.uid()` (RF12) |
 | `excluida_em` | timestamptz | Remoção lógica (RF08): preserva o histórico dos relatórios |
 | `foto_url` | text | Endereço público da foto no Storage; `null` usa a foto padrão do app |
-| `logradouro` | text | Campo preexistente; a migration `20261205220939_enderecos_quadras.sql` adiciona uma validação de 1 a 120 caracteres |
-| `rua` | text | Opcional; a migration cria a coluna, mas não adiciona constraint para ela |
+| `rua` | text | Opcional; de 1 a 120 caracteres quando preenchida |
 | `numero` | text | Opcional; de 1 a 20 caracteres quando preenchido |
 | `complemento` | text | Opcional; de 1 a 60 caracteres quando preenchido |
 | `bairro` | text | Opcional; de 1 a 80 caracteres quando preenchido |
@@ -56,7 +55,7 @@ O nome da quadra é único entre as quadras não removidas **do mesmo proprietá
 
 **Foto da quadra** (migration `20261205210000_quadras_foto.sql`): o arquivo vai para o bucket público `quadras` do Storage, em `<id da quadra>/<data>.<jpg|png|webp>`, com até 5 MB. Qualquer pessoa vê a foto pelo link; só o dono da quadra envia, troca ou apaga (`e_dono_da_foto()`, que usa `e_dono_da_quadra()`). Ao remover a foto no app, `foto_url` volta a `null` (o arquivo antigo continua no bucket).
 
-**Endereço da quadra** (migration `20261205220939_enderecos_quadras.sql`): adiciona as colunas opcionais `rua`, `numero`, `complemento`, `bairro`, `cidade`, `uf` e `cep`; elas aceitam `NULL` e não alteram as linhas existentes. `numero`, `complemento`, `bairro` e `cidade` recusam texto vazio e têm limites de comprimento; `uf` deve conter duas letras maiúsculas e `cep`, oito dígitos sem pontuação. A migration também valida `logradouro` entre 1 e 120 caracteres, mas não cria essa coluna: ela deve existir previamente. Atenção à diferença entre `logradouro` e `rua`; o constraint do SQL não valida `rua`. Os valores de teste devem ser adicionados ao seed, não à migration.
+**Endereço da quadra** (migration `20261206050000_enderecos_quadras.sql`): adiciona as colunas opcionais `rua`, `numero`, `complemento`, `bairro`, `cidade`, `uf` e `cep`; elas aceitam `NULL` e não alteram as linhas existentes. `rua`, `numero`, `complemento`, `bairro` e `cidade` recusam texto vazio e têm limites de comprimento; `uf` deve conter duas letras maiúsculas e `cep`, oito dígitos sem pontuação. Os valores de teste devem ser adicionados ao seed, não à migration.
 
 ### 2.3 `disponibilidades` (RF09, CT07)
 
@@ -220,11 +219,11 @@ O proprietário se cadastra pelo site (`/proprietario/cadastro`, P7 revisada). P
 2. Em **Authentication > Sign In / Providers**, deixar **Allow new users to sign up** ligado.
 3. Para as fotos, rodar `supabase/migrations/20261205210000_quadras_foto.sql`.
 4. Para Minhas reservas (mudança #121), rodar `supabase/migrations/20261205220000_minhas_reservas.sql`, que acrescenta o código da reserva.
-5. Para adicionar endereço às quadras, rodar `supabase/migrations/20261205220939_enderecos_quadras.sql`. As colunas são opcionais e preservam os registros existentes.
+5. Para adicionar endereço às quadras, rodar `supabase/migrations/20261206050000_enderecos_quadras.sql`. As colunas são opcionais e preservam os registros existentes.
 6. Para Minhas reservas, rodar `supabase/migrations/20261206010000_minhas_reservas_so_telefone.sql` antes de publicar a versão do app que consulta reservas pelo telefone.
 7. Para o convite (mudança #73), rodar `supabase/migrations/20261206020000_convite_reserva.sql`.
 8. A migration `20261206030000_convidado_ve_reservas.sql` cria `reservas_como_convidado(p_telefone)`, para o convidado encontrar em Minhas reservas os jogos em que confirmou presença. Ela depende da migration do convite.
-9. A migration `20261206030000_bloqueios_data.sql` cria os bloqueios por data e atualiza a consulta e a validação de horários. **Ela compartilha a versão `20261206030000` com `convidado_ve_reservas`; o Supabase exige versões únicas. Antes de aplicar migrations pendentes, confira o histórico remoto e atribua uma nova versão à migration ainda não aplicada. Não renomeie uma migration já aplicada.**
+9. A migration `20261206040000_bloqueios_data.sql` cria os bloqueios por data e atualiza a consulta e a validação de horários. (Ela tinha a versão `20261206030000`, repetida com `convidado_ve_reservas`; ganhou uma versão própria porque o Supabase exige versões únicas.)
 10. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
 
 Uma conta criada à mão em **Authentication > Users** continua podendo virar proprietária:

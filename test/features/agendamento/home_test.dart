@@ -168,6 +168,128 @@ void main() {
     expect(_endereco(tester), '/quadras/1/horarios?data=2026-12-02');
   });
 
+  testWidgets('a busca por cidade ou estado filtra as quadras', (tester) async {
+    // Seed: Quadra 1 em Ouro Preto - MG, Quadra 3 em João Monlevade - MG.
+    await _abrirApp(tester);
+    expect(find.text('Ouro Preto - MG'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('busca-local')),
+      'joao monlevade',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ver-horarios-3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ver-horarios-1')), findsNothing);
+
+    // A UF sozinha traz as duas; outra cidade não traz nenhuma.
+    await tester.enterText(find.byKey(const Key('busca-local')), 'MG');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ver-horarios-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ver-horarios-3')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('busca-local')), 'Mariana');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ver-horarios-1')), findsNothing);
+    expect(find.byKey(const ValueKey('ver-horarios-3')), findsNothing);
+  });
+
+  testWidgets('a cidade escolhida no modal chega à lista', (tester) async {
+    await _abrirApp(tester);
+
+    await tester.tap(find.byKey(const Key('busca-topo')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('local-modal')), 'Ouro Preto');
+    await tester.tap(find.byKey(const Key('buscar-modal')));
+    await tester.pumpAndSettle();
+
+    expect(_endereco(tester), '/quadras?local=Ouro+Preto');
+    expect(find.byKey(const ValueKey('ver-horarios-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ver-horarios-3')), findsNothing);
+  });
+
+  testWidgets('"Usar minha localização" pergunta antes e leva ao campo de '
+      'cidade', (tester) async {
+    await _abrirApp(tester);
+
+    await tester.tap(find.byKey(const Key('usar-localizacao')));
+    await tester.pumpAndSettle();
+    expect(find.text('Podemos usar sua localização?'), findsOneWidget);
+
+    // "Agora não" só fecha.
+    await tester.tap(find.text('Agora não'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('aviso-localizacao')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('usar-localizacao')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Usar minha localização'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('aviso-localizacao')), findsOneWidget);
+    final campo = tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(const Key('busca-local')),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(campo.focusNode?.hasFocus, isTrue);
+  });
+
+  testWidgets('o calendário abre embaixo do campo de data, sem escurecer a '
+      'tela', (tester) async {
+    await _abrirApp(tester);
+
+    final campo = find.byKey(const Key('data-quadras'));
+    await tester.tap(campo);
+    await tester.pumpAndSettle();
+
+    final calendario = find.byKey(const Key('calendario'));
+    expect(calendario, findsOneWidget);
+    // Logo abaixo do campo, alinhado à esquerda dele.
+    expect(
+      tester.getTopLeft(calendario).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(campo).dy),
+    );
+    expect(
+      tester.getTopLeft(calendario).dy - tester.getBottomLeft(campo).dy,
+      lessThan(16),
+    );
+    expect(tester.getTopLeft(calendario).dx, tester.getTopLeft(campo).dx);
+    // Sem fundo escuro.
+    final barreiras = tester.widgetList<ModalBarrier>(
+      find.byType(ModalBarrier),
+    );
+    final cor = barreiras.last.color;
+    expect(cor == null || cor.a == 0, isTrue);
+
+    // Hoje é 1/12/2026: dias anteriores não podem ser escolhidos e o mês
+    // anterior está desligado.
+    expect(find.text('Dezembro de 2026'), findsWidgets);
+    expect(
+      tester
+          .widget<InkWell>(
+            find.byKey(const ValueKey('calendario-dia:2026-11-30')),
+          )
+          .onTap,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const Key('calendario-anterior')))
+          .onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('calendario-dia:2026-12-10')));
+    await tester.pumpAndSettle();
+    expect(calendario, findsNothing);
+    expect(find.text('10/12/2026'), findsOneWidget);
+  });
+
   testWidgets('fechar o modal sem buscar não muda a página', (tester) async {
     await _abrirApp(tester);
 

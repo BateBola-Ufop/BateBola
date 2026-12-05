@@ -10,7 +10,9 @@ import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../data/quadras_repositorio.dart';
+import '../../domain/quadra.dart';
 import '../widgets/campo_foto.dart';
+import '../widgets/campos_localizacao.dart';
 import '../widgets/editor_janelas.dart';
 
 /// Etapas do anúncio. O Figma tem também "Localização", mas o app não guarda
@@ -43,6 +45,8 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
   final _formKey = GlobalKey<FormState>();
   final _nome = TextEditingController();
   final _descricao = TextEditingController();
+  final _cidade = TextEditingController();
+  final _uf = TextEditingController();
   final _foto = EstadoFoto();
   final List<(int, int)?> _janelas = List<(int, int)?>.filled(7, null);
 
@@ -61,6 +65,8 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
   void dispose() {
     _nome.dispose();
     _descricao.dispose();
+    _cidade.dispose();
+    _uf.dispose();
     super.dispose();
   }
 
@@ -118,6 +124,8 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
         descricao: _descricao.text.trim(),
         janelas: janelasDoEditor(_janelas),
         foto: _foto.nova,
+        cidade: _cidade.text,
+        uf: _uf.text,
       );
       if (!mounted) return;
       context.go(AppRoutes.resultadoDaQuadra(id, 'publicada'));
@@ -308,6 +316,8 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
             maxLength: 500,
             textInputAction: TextInputAction.newline,
           ),
+          const SizedBox(height: AppSpacing.md),
+          CamposLocalizacao(cidade: _cidade, uf: _uf),
           if (_faltaNome) ...[
             const SizedBox(height: AppSpacing.md),
             const CaixaInfo(
@@ -403,6 +413,13 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
   Widget _etapaRevisao(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final descricao = _descricao.text.trim();
+    final local = Quadra(
+      id: '',
+      nome: '',
+      descricao: '',
+      cidade: _cidade.text,
+      uf: _uf.text.toUpperCase(),
+    ).localidade;
 
     final foto = ClipRRect(
       borderRadius: BorderRadius.circular(AppSpacing.radius),
@@ -414,6 +431,14 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
         const EtiquetaSituacao(texto: 'Pronta para publicar'),
         const SizedBox(height: AppSpacing.smd),
         Text(_nome.text.trim(), style: text.headlineMedium),
+        if (local.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            local,
+            key: const Key('local-revisao'),
+            style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
         if (descricao.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(

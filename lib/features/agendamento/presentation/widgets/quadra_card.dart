@@ -85,6 +85,12 @@ class QuadraCard extends StatelessWidget {
                               key: ValueKey('espaco-${quadra.id}'),
                               style: text.bodySmall,
                             ),
+                          if (quadra.localidade.isNotEmpty)
+                            Text(
+                              quadra.localidade,
+                              key: ValueKey('local-${quadra.id}'),
+                              style: text.bodySmall,
+                            ),
                           if (quadra.descricao.isNotEmpty)
                             Text(quadra.descricao, style: text.bodyLarge),
                         ],

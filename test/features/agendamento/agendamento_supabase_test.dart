@@ -69,26 +69,29 @@ void main() {
     expect(quadra.fotoUrl, 'https://exemplo.test/quadras/a1/1.jpg');
   });
 
-  test('sem a coluna foto_url no banco, repete a consulta sem ela', () async {
-    final pedidas = <String>[];
-    final resultado = await comFotoSeExistir((foto) async {
-      pedidas.add(foto);
-      if (foto.isNotEmpty) {
-        throw const PostgrestException(
-          message: 'column quadras.foto_url does not exist',
-          code: '42703',
-        );
-      }
-      return 'ok';
-    });
+  test(
+    'sem as colunas opcionais no banco, repete a consulta sem elas',
+    () async {
+      final pedidas = <String>[];
+      final resultado = await comColunasOpcionais((foto) async {
+        pedidas.add(foto);
+        if (foto.isNotEmpty) {
+          throw const PostgrestException(
+            message: 'column quadras.foto_url does not exist',
+            code: '42703',
+          );
+        }
+        return 'ok';
+      });
 
-    expect(resultado, 'ok');
-    expect(pedidas, [', foto_url', '']);
-  });
+      expect(resultado, 'ok');
+      expect(pedidas, [', foto_url, cidade, uf', ', foto_url', '']);
+    },
+  );
 
   test('outros erros do banco não são escondidos', () {
     expect(
-      comFotoSeExistir<String>(
+      comColunasOpcionais<String>(
         (_) async =>
             throw const PostgrestException(message: 'falha', code: '500'),
       ),

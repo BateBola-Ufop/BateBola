@@ -31,11 +31,17 @@ class AppRoutes {
       '/proprietario/agendamentos/:reservaId';
   static const proprietarioRelatorios = '/proprietario/relatorios';
 
-  /// Endereço da lista de quadras já filtrada pela busca do topo: texto e,
-  /// se houver, a data (`?busca=...&data=aaaa-mm-dd`).
-  static String quadrasComBusca(String busca, {DateTime? data}) {
+  /// Endereço da lista de quadras já filtrada pela busca do topo: texto,
+  /// cidade ou estado e, se houver, a data
+  /// (`?busca=...&local=...&data=aaaa-mm-dd`).
+  static String quadrasComBusca(
+    String busca, {
+    String local = '',
+    DateTime? data,
+  }) {
     final query = {
       if (busca.isNotEmpty) 'busca': busca,
+      if (local.isNotEmpty) 'local': local,
       if (data != null) 'data': _isoData(data),
     };
     return query.isEmpty

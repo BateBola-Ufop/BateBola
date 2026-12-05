@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/datas.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/calendario_suspenso.dart';
 import '../../../../core/widgets/foto_quadra.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../quadras/domain/quadra.dart';
@@ -314,12 +315,13 @@ class _FaixaDiasState extends State<_FaixaDias> {
     if (data.isBefore(_inicio) || data.isAfter(fim)) _inicio = _limitar(data);
   }
 
-  Future<void> _abrirCalendario() async {
-    final escolhida = await showDatePicker(
-      context: context,
-      initialDate: widget.data,
-      firstDate: widget.primeiro,
-      lastDate: widget.ultimo,
+  /// Calendário do Figma, aberto logo abaixo do botão do mês ([ancora]).
+  Future<void> _abrirCalendario(BuildContext ancora) async {
+    final escolhida = await mostrarCalendario(
+      ancora,
+      selecionada: widget.data,
+      primeiro: widget.primeiro,
+      ultimo: widget.ultimo,
     );
     if (escolhida != null) widget.onData(escolhida);
   }
@@ -363,15 +365,17 @@ class _FaixaDiasState extends State<_FaixaDias> {
                 ),
                 Expanded(
                   child: Center(
-                    child: TextButton.icon(
-                      key: const Key('mes-calendario'),
-                      onPressed: _abrirCalendario,
-                      iconAlignment: IconAlignment.end,
-                      icon: const Icon(Icons.keyboard_arrow_down, size: 20),
-                      label: Text(Datas.mesAno(widget.data)),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.primaryDark,
-                        textStyle: text.titleMedium,
+                    child: Builder(
+                      builder: (ancora) => TextButton.icon(
+                        key: const Key('mes-calendario'),
+                        onPressed: () => _abrirCalendario(ancora),
+                        iconAlignment: IconAlignment.end,
+                        icon: const Icon(Icons.keyboard_arrow_down, size: 20),
+                        label: Text(Datas.mesAno(widget.data)),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.primaryDark,
+                          textStyle: text.titleMedium,
+                        ),
                       ),
                     ),
                   ),

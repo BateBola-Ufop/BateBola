@@ -34,6 +34,8 @@ abstract class QuadrasRepositorio {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
+    String cidade = '',
+    String uf = '',
   });
 
   /// Troca nome, descrição e janelas. Com [foto], troca a foto; com
@@ -46,6 +48,8 @@ abstract class QuadrasRepositorio {
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
     bool removerFoto = false,
+    String? cidade,
+    String? uf,
   });
 
   /// Remove a quadra (exclusão lógica): ela some da lista do cliente e do
@@ -86,6 +90,8 @@ class QuadrasSimuladas implements QuadrasRepositorio {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
+    String cidade = '',
+    String uf = '',
   }) async {
     if (DadosSimulados.nomeEmUso(nome)) throw const NomeQuadraEmUsoException();
     // Sem Storage, a foto fica na memória como `data:` URL.
@@ -94,6 +100,8 @@ class QuadrasSimuladas implements QuadrasRepositorio {
       descricao: descricao,
       janelas: janelas,
       fotoUrl: foto?.dataUrl,
+      cidade: cidade.trim(),
+      uf: uf.trim().toUpperCase(),
     );
     return quadra.id;
   }
@@ -106,6 +114,8 @@ class QuadrasSimuladas implements QuadrasRepositorio {
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
     bool removerFoto = false,
+    String? cidade,
+    String? uf,
   }) async {
     if (DadosSimulados.nomeEmUso(nome, ignorarId: id)) {
       throw const NomeQuadraEmUsoException();
@@ -117,6 +127,8 @@ class QuadrasSimuladas implements QuadrasRepositorio {
       janelas: janelas,
       fotoUrl: foto?.dataUrl,
       removerFoto: removerFoto,
+      cidade: cidade?.trim(),
+      uf: uf?.trim().toUpperCase(),
     );
   }
 
@@ -182,7 +194,7 @@ class QuadrasSupabase implements QuadrasRepositorio {
 
   @override
   Future<List<Quadra>> todas() async {
-    final linhas = await comFotoSeExistir(
+    final linhas = await comColunasOpcionais(
       (foto) => _db
           .from('quadras')
           .select(_colunas(foto))
@@ -195,7 +207,7 @@ class QuadrasSupabase implements QuadrasRepositorio {
 
   @override
   Future<Quadra?> buscar(String id) async {
-    final linha = await comFotoSeExistir(
+    final linha = await comColunasOpcionais(
       (foto) => _db
           .from('quadras')
           .select(_colunas(foto))
@@ -213,14 +225,16 @@ class QuadrasSupabase implements QuadrasRepositorio {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
+    String cidade = '',
+    String uf = '',
   }) async {
     final Map<String, dynamic> linha;
     try {
-      linha = await _db
-          .from('quadras')
-          .insert({'nome': nome, 'descricao': descricao})
-          .select('id')
-          .single();
+      linha = await _semLocalSeFaltar({
+        'nome': nome,
+        'descricao': descricao,
+        ..._local(cidade, uf),
+      }, (dados) => _db.from('quadras').insert(dados).select('id').single());
     } on PostgrestException catch (erro) {
       throw _traduzir(erro);
     }
@@ -238,16 +252,16 @@ class QuadrasSupabase implements QuadrasRepositorio {
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
     bool removerFoto = false,
+    String? cidade,
+    String? uf,
   }) async {
     try {
-      await _db
-          .from('quadras')
-          .update({
-            'nome': nome,
-            'descricao': descricao,
-            if (removerFoto && foto == null) 'foto_url': null,
-          })
-          .eq('id', id);
+      await _semLocalSeFaltar({
+        'nome': nome,
+        'descricao': descricao,
+        if (removerFoto && foto == null) 'foto_url': null,
+        if (cidade != null && uf != null) ..._local(cidade, uf),
+      }, (dados) => _db.from('quadras').update(dados).eq('id', id));
     } on PostgrestException catch (erro) {
       throw _traduzir(erro);
     }
@@ -255,6 +269,34 @@ class QuadrasSupabase implements QuadrasRepositorio {
     await _db.from('disponibilidades').delete().eq('quadra_id', id);
     await _gravarJanelas(id, janelas);
     if (foto != null) await _gravarFoto(id, foto);
+  }
+
+  /// Cidade e UF como o banco guarda: vazio vira `null` (as verificações do
+  /// banco recusam texto vazio) e a UF fica em maiúsculas.
+  static Map<String, dynamic> _local(String cidade, String uf) {
+    final c = cidade.trim();
+    final u = uf.trim().toUpperCase();
+    return {'cidade': c.isEmpty ? null : c, 'uf': u.isEmpty ? null : u};
+  }
+
+  /// Grava [dados]; se o banco ainda não tiver as colunas de cidade e UF
+  /// (migration `20261206050000_enderecos_quadras.sql` não aplicada), grava
+  /// de novo sem elas.
+  static Future<T> _semLocalSeFaltar<T>(
+    Map<String, dynamic> dados,
+    Future<T> Function(Map<String, dynamic> dados) gravar,
+  ) async {
+    try {
+      return await gravar(dados);
+    } on PostgrestException catch (erro) {
+      final temLocal = dados.containsKey('cidade') || dados.containsKey('uf');
+      if (erro.code != '42703' || !temLocal) rethrow;
+      return gravar(
+        {...dados}
+          ..remove('cidade')
+          ..remove('uf'),
+      );
+    }
   }
 
   /// Envia a foto para o Storage e grava o endereço público na quadra. O
@@ -369,6 +411,8 @@ Quadra quadraComJanelas(Map<String, dynamic> linha) {
     descricao: base.descricao,
     ativa: base.ativa,
     fotoUrl: base.fotoUrl,
+    cidade: base.cidade,
+    uf: base.uf,
     janelas: [
       for (final item in disponibilidades.cast<Map<String, dynamic>>())
         JanelaFuncionamento(

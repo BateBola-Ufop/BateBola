@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../utils/data_hora.dart';
 import '../utils/formatters.dart';
 import 'app_text_field.dart';
+import 'calendario_suspenso.dart';
 
 /// Campo de data: ao tocar, abre o seletor de data. Exibe dd/MM/aaaa.
 ///
@@ -60,16 +61,12 @@ class _AppDateFieldState extends State<AppDateField> {
     final first = widget.firstDate ?? today;
     final last = widget.lastDate ?? today.add(const Duration(days: 365));
 
-    // O seletor exige que a data inicial esteja dentro do intervalo.
-    var initial = widget.value ?? today;
-    if (initial.isBefore(first)) initial = first;
-    if (initial.isAfter(last)) initial = last;
-
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: first,
-      lastDate: last,
+    // Calendário do Figma, aberto logo abaixo do campo.
+    final picked = await mostrarCalendario(
+      context,
+      selecionada: widget.value,
+      primeiro: first,
+      ultimo: last,
     );
     if (picked != null) widget.onChanged(picked);
   }

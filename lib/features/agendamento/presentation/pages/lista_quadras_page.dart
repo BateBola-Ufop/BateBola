@@ -14,6 +14,7 @@ import '../../../../core/widgets/paginacao.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../quadras/domain/quadra.dart';
 import '../../data/agendamento_repositorio.dart';
+import '../widgets/busca_local.dart';
 import '../widgets/filtros_data.dart';
 import '../widgets/quadra_animada_home.dart';
 import '../widgets/quadra_card.dart';
@@ -24,6 +25,7 @@ class ListaQuadrasPage extends StatefulWidget {
   const ListaQuadrasPage({
     super.key,
     this.buscaInicial = '',
+    this.localInicial = '',
     this.dataInicial,
     this.painel,
     this.quadraSelecionada,
@@ -31,6 +33,9 @@ class ListaQuadrasPage extends StatefulWidget {
 
   /// Texto vindo da busca do topo (`/quadras?busca=...`).
   final String buscaInicial;
+
+  /// Cidade ou estado vindo da busca do topo (`/quadras?local=...`).
+  final String localInicial;
 
   /// Data vinda da busca do topo (`/quadras?data=aaaa-mm-dd`); fora do
   /// período de agendamento, é ignorada.
@@ -66,6 +71,11 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     text: widget.buscaInicial,
   );
   late String _filtro = widget.buscaInicial;
+  late final TextEditingController _local = TextEditingController(
+    text: widget.localInicial,
+  );
+  late String _filtroLocal = widget.localInicial;
+  final _focoLocal = FocusNode();
 
   /// Data escolhida; `null` deixa a tela de horários abrir no primeiro dia
   /// com horário livre.
@@ -81,6 +91,8 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
   @override
   void dispose() {
     _busca.dispose();
+    _local.dispose();
+    _focoLocal.dispose();
     super.dispose();
   }
 
@@ -115,6 +127,11 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
       _filtro = widget.buscaInicial;
       _pagina = 0;
     }
+    if (antiga.localInicial != widget.localInicial) {
+      _local.text = widget.localInicial;
+      _filtroLocal = widget.localInicial;
+      _pagina = 0;
+    }
   }
 
   DateTime? _dataValida(DateTime? data) {
@@ -136,6 +153,7 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
 
   void _buscar() => setState(() {
     _filtro = _busca.text.trim();
+    _filtroLocal = _local.text.trim();
     _pagina = 0;
   });
 
@@ -150,13 +168,14 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     });
   }
 
+  /// Nome (da quadra ou do espaço, ou a descrição) e cidade/estado.
   List<Quadra> _filtrar(List<Quadra> quadras) {
-    final termo = _semAcento(_filtro.toLowerCase());
-    if (termo.isEmpty) return quadras;
+    final termo = semAcentos(_filtro.trim());
     return [
       for (final q in quadras)
-        if (_semAcento('${q.nome} ${q.descricao}'.toLowerCase())
-            .contains(termo))
+        if (semAcentos('${q.nome} ${q.nomeEspaco} ${q.descricao}')
+                .contains(termo) &&
+            q.ficaEm(_filtroLocal))
           q,
     ];
   }
@@ -245,6 +264,8 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
       const SizedBox(height: AppSpacing.lg),
       _BarraFiltros(
         busca: _busca,
+        local: _local,
+        focoLocal: _focoLocal,
         data: _data,
         hoje: _repositorio.hoje(),
         desktop: desktop,
@@ -358,21 +379,13 @@ String _rotuloResultados(int mostrando, int total) => total == 1
     ? '$total resultados'
     : '$mostrando de $total resultados';
 
-String _semAcento(String s) {
-  const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
-  const para = 'aaaaaeeeeiiiiooooouuuuc';
-  final buffer = StringBuffer();
-  for (final c in s.split('')) {
-    final i = de.indexOf(c);
-    buffer.write(i < 0 ? c : para[i]);
-  }
-  return buffer.toString();
-}
-
-/// Busca por nome, data, atalhos Hoje/Amanhã/depois e o botão Buscar.
+/// Busca do Figma ("Frame 8"): cidade ou estado, nome, data, atalhos
+/// Hoje/Amanhã/depois, o botão Buscar e "Usar minha localização".
 class _BarraFiltros extends StatelessWidget {
   const _BarraFiltros({
     required this.busca,
+    required this.local,
+    required this.focoLocal,
     required this.data,
     required this.hoje,
     required this.desktop,
@@ -381,6 +394,8 @@ class _BarraFiltros extends StatelessWidget {
   });
 
   final TextEditingController busca;
+  final TextEditingController local;
+  final FocusNode focoLocal;
   final DateTime? data;
   final DateTime hoje;
   final bool desktop;
@@ -396,10 +411,19 @@ class _BarraFiltros extends StatelessWidget {
       onChanged: (_) => onBuscar(),
       onSubmitted: (_) => onBuscar(),
       decoration: const InputDecoration(
-        hintText: 'Buscar quadra por nome...',
+        hintText: 'Buscar estabelecimento por nome...',
         suffixIcon: Icon(Icons.search, size: 20),
       ),
     );
+
+    final campoLocal = CampoLocal(
+      key: const Key('busca-local'),
+      controller: local,
+      focusNode: focoLocal,
+      onChanged: (_) => onBuscar(),
+      onSubmitted: (_) => onBuscar(),
+    );
+    final usarLocalizacao = LinkUsarLocalizacao(campoLocal: focoLocal);
 
     final campoData = CampoData(
       data: data,
@@ -431,15 +455,24 @@ class _BarraFiltros extends StatelessWidget {
     );
 
     if (desktop) {
-      return Row(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: campoBusca),
-          const SizedBox(width: AppSpacing.sm),
-          campoData,
-          const SizedBox(width: AppSpacing.sm),
-          atalhos,
-          const SizedBox(width: AppSpacing.sm),
-          botao,
+          Row(
+            children: [
+              Expanded(child: campoLocal),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: campoBusca),
+              const SizedBox(width: AppSpacing.sm),
+              campoData,
+              const SizedBox(width: AppSpacing.sm),
+              atalhos,
+              const SizedBox(width: AppSpacing.sm),
+              botao,
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          usarLocalizacao,
         ],
       );
     }
@@ -447,6 +480,10 @@ class _BarraFiltros extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        campoLocal,
+        const SizedBox(height: AppSpacing.xs),
+        usarLocalizacao,
+        const SizedBox(height: AppSpacing.sm),
         campoBusca,
         const SizedBox(height: AppSpacing.sm),
         atalhos,

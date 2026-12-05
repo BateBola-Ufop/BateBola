@@ -52,6 +52,8 @@ class CartaoMinhaQuadra extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.smd),
           Text(quadra.nome, style: text.headlineMedium),
+          if (quadra.localidade.isNotEmpty)
+            Text(quadra.localidade, style: apoio),
           if (quadra.descricao.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(

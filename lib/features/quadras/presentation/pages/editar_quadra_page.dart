@@ -9,10 +9,12 @@ import '../../../../core/utils/data_hora.dart';
 import '../../../../core/utils/datas.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/calendario_suspenso.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../data/quadras_repositorio.dart';
 import '../../domain/quadra.dart';
 import '../widgets/campo_foto.dart';
+import '../widgets/campos_localizacao.dart';
 import '../widgets/editor_janelas.dart';
 import '../widgets/quadra_carregada.dart';
 
@@ -44,6 +46,8 @@ class _FormularioState extends State<_Formulario> {
   final _formKey = GlobalKey<FormState>();
   late final _nome = TextEditingController(text: widget.quadra.nome);
   late final _descricao = TextEditingController(text: widget.quadra.descricao);
+  late final _cidade = TextEditingController(text: widget.quadra.cidade);
+  late final _uf = TextEditingController(text: widget.quadra.uf);
   late final _foto = EstadoFoto(atual: widget.quadra.fotoUrl);
   late final List<(int, int)?> _janelas = janelasDaQuadra(widget.quadra);
 
@@ -56,6 +60,8 @@ class _FormularioState extends State<_Formulario> {
   void dispose() {
     _nome.dispose();
     _descricao.dispose();
+    _cidade.dispose();
+    _uf.dispose();
     super.dispose();
   }
 
@@ -75,6 +81,8 @@ class _FormularioState extends State<_Formulario> {
         janelas: janelasDoEditor(_janelas),
         foto: _foto.nova,
         removerFoto: _foto.remover,
+        cidade: _cidade.text,
+        uf: _uf.text,
       );
     } on NomeQuadraEmUsoException catch (erro) {
       if (!mounted) return;
@@ -132,6 +140,8 @@ class _FormularioState extends State<_Formulario> {
             maxLength: 500,
             textInputAction: TextInputAction.newline,
           ),
+          const SizedBox(height: AppSpacing.md),
+          CamposLocalizacao(cidade: _cidade, uf: _uf),
         ],
       ),
     );
@@ -240,16 +250,15 @@ class _GerenciadorDatasBloqueadasState
     );
   }
 
-  Future<void> _bloquearData() async {
+  /// Escolhe a data no calendário do Figma, aberto logo abaixo do botão
+  /// "Bloquear uma data" ([ancora]); a confirmação vem em seguida.
+  Future<void> _bloquearData(BuildContext ancora) async {
     final hoje = hojeEmBrasilia();
-    final data = await showDatePicker(
-      context: context,
-      initialDate: hoje,
-      firstDate: hoje,
-      lastDate: DateTime(2100),
-      helpText: 'Selecione a data para bloquear',
-      cancelText: 'Cancelar',
-      confirmText: 'Continuar',
+    final data = await mostrarCalendario(
+      ancora,
+      selecionada: null,
+      primeiro: hoje,
+      ultimo: DateTime(hoje.year + 2, hoje.month, hoje.day),
     );
     if (data == null || !mounted) return;
 
@@ -375,11 +384,13 @@ class _GerenciadorDatasBloqueadasState
           runSpacing: AppSpacing.sm,
           children: [
             Text('Datas bloqueadas', style: text.titleLarge),
-            OutlinedButton.icon(
-              key: const Key('bloquear-data'),
-              onPressed: _alterando ? null : _bloquearData,
-              icon: const Icon(Icons.event_busy),
-              label: const Text('Bloquear uma data'),
+            Builder(
+              builder: (ancora) => OutlinedButton.icon(
+                key: const Key('bloquear-data'),
+                onPressed: _alterando ? null : () => _bloquearData(ancora),
+                icon: const Icon(Icons.event_busy),
+                label: const Text('Bloquear uma data'),
+              ),
             ),
           ],
         ),
