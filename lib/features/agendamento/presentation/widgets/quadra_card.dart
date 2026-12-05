@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/quadra_ilustracao.dart';
@@ -10,6 +11,18 @@ import '../../../quadras/domain/quadra.dart';
 /// quadra ainda não tem foto própria no banco).
 const capaQuadra = 'assets/images/capa-quadra.jpg';
 
+/// Copia o link da quadra e avisa com um snackbar (botão de compartilhar).
+Future<void> copiarLinkQuadra(BuildContext context, String link) async {
+  await Clipboard.setData(ClipboardData(text: link));
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+      .showSnackBar(const SnackBar(content: Text('Link da quadra copiado')));
+}
+
+/// Link público dos horários da quadra, para compartilhar.
+String linkDaQuadra(String quadraId) =>
+    AppRoutes.linkPublico(AppRoutes.horariosDaQuadra(quadraId));
+
 /// Cartão de uma quadra na lista do cliente (Figma: capa, nome, descrição,
 /// compartilhar e rodapé com informação da reserva). Tocar abre os horários.
 class QuadraCard extends StatelessWidget {
@@ -18,6 +31,7 @@ class QuadraCard extends StatelessWidget {
     required this.quadra,
     required this.onVerHorarios,
     this.linkCompartilhar,
+    this.selecionada = false,
   });
 
   final Quadra quadra;
@@ -26,14 +40,8 @@ class QuadraCard extends StatelessWidget {
   /// Link copiado pelo botão de compartilhar; sem link, o botão não aparece.
   final String? linkCompartilhar;
 
-  Future<void> _compartilhar(BuildContext context) async {
-    final link = linkCompartilhar;
-    if (link == null) return;
-    await Clipboard.setData(ClipboardData(text: link));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Link da quadra copiado')));
-  }
+  /// Marca o cartão da quadra aberta no painel ao lado.
+  final bool selecionada;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +51,9 @@ class QuadraCard extends StatelessWidget {
       color: AppColors.background.withValues(alpha: 0.9),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        side: const BorderSide(color: AppColors.border),
+        side: selecionada
+            ? const BorderSide(color: AppColors.primary, width: 1.5)
+            : const BorderSide(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -93,7 +103,8 @@ class QuadraCard extends StatelessWidget {
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.share_outlined, size: 20),
                         color: AppColors.textSecondary,
-                        onPressed: () => _compartilhar(context),
+                        onPressed: () =>
+                            copiarLinkQuadra(context, linkCompartilhar!),
                       ),
                   ],
                 ),

@@ -22,19 +22,38 @@ class AppRoutes {
       '/proprietario/agendamentos/:reservaId';
   static const proprietarioRelatorios = '/proprietario/relatorios';
 
-  /// Endereço da lista de quadras já filtrada pelo texto da busca do topo.
-  static String quadrasComBusca(String busca) => busca.isEmpty
-      ? quadras
-      : Uri(path: quadras, queryParameters: {'busca': busca}).toString();
+  /// Endereço da lista de quadras já filtrada pela busca do topo: texto e,
+  /// se houver, a data (`?busca=...&data=aaaa-mm-dd`).
+  static String quadrasComBusca(String busca, {DateTime? data}) {
+    final query = {
+      if (busca.isNotEmpty) 'busca': busca,
+      if (data != null) 'data': _isoData(data),
+    };
+    return query.isEmpty
+        ? quadras
+        : Uri(path: quadras, queryParameters: query).toString();
+  }
 
-  /// Endereço dos horários de uma quadra (preenche o :quadraId). Com [data],
-  /// a tela abre nesse dia (`?data=aaaa-mm-dd`).
-  static String horariosDaQuadra(String quadraId, {DateTime? data}) {
-    final caminho = '/quadras/$quadraId/horarios';
-    if (data == null) return caminho;
+  static String _isoData(DateTime data) {
     final mes = data.month.toString().padLeft(2, '0');
     final dia = data.day.toString().padLeft(2, '0');
-    return '$caminho?data=${data.year}-$mes-$dia';
+    return '${data.year}-$mes-$dia';
+  }
+
+  /// Endereço dos horários de uma quadra (preenche o :quadraId). Com [data],
+  /// a tela abre nesse dia (`?data=aaaa-mm-dd`); com [hora], esse horário já
+  /// vem marcado (`&hora=9`).
+  static String horariosDaQuadra(String quadraId, {DateTime? data, int? hora}) {
+    final caminho = '/quadras/$quadraId/horarios';
+    if (data == null) return caminho;
+    final marcada = hora == null ? '' : '&hora=$hora';
+    return '$caminho?data=${_isoData(data)}$marcada';
+  }
+
+  /// Lê o `?hora=` da tela de horários; inválida vira `null`.
+  static int? lerHora(String? valor) {
+    final hora = int.tryParse(valor ?? '');
+    return hora != null && hora >= 0 && hora < 24 ? hora : null;
   }
 
   /// Lê o `?data=aaaa-mm-dd` da tela de horários; inválida vira `null`.
@@ -42,6 +61,19 @@ class AppRoutes {
     if (valor == null) return null;
     final data = DateTime.tryParse(valor);
     return data == null ? null : DateTime(data.year, data.month, data.day);
+  }
+
+  /// Link completo de uma rota do app, para compartilhar (sem a query da
+  /// página atual).
+  static String linkPublico(String rota) {
+    final base = Uri.base;
+    return Uri(
+      scheme: base.scheme,
+      host: base.host,
+      port: base.hasPort ? base.port : null,
+      path: base.path,
+      fragment: rota,
+    ).toString();
   }
 
   /// Endereço dos detalhes de um agendamento (preenche o :reservaId).
