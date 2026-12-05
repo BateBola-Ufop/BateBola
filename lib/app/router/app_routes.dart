@@ -52,6 +52,19 @@ class AppRoutes {
     return data == null ? null : DateTime(data.year, data.month, data.day);
   }
 
+  /// Link completo de uma rota do app, para compartilhar (sem a query da
+  /// página atual).
+  static String linkPublico(String rota) {
+    final base = Uri.base;
+    return Uri(
+      scheme: base.scheme,
+      host: base.host,
+      port: base.hasPort ? base.port : null,
+      path: base.path,
+      fragment: rota,
+    ).toString();
+  }
+
   /// Endereço dos detalhes de um agendamento (preenche o :reservaId).
   static String detalhesDoAgendamento(String reservaId) =>
       '/proprietario/agendamentos/$reservaId';

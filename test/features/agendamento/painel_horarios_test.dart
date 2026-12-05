@@ -102,4 +102,27 @@ void main() {
     expect(find.byKey(const Key('painel')), findsNothing);
     expect(find.text('Reserve uma quadra'), findsOneWidget);
   });
+
+  testWidgets('ao avançar de etapa, a página mostra o topo do painel', (
+    tester,
+  ) async {
+    // Janela baixa: é preciso rolar até "Reservar quadra".
+    tester.view.physicalSize = const Size(1440, 734);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const BateBolaApp());
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byKey(const Key('logo'))))
+        .go('/quadras/1/horarios?data=2026-12-02&hora=10');
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('reservar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('reservar')));
+    await tester.pumpAndSettle();
+
+    final topoDoPainel = tester.getTopLeft(find.byKey(const Key('painel'))).dy;
+    expect(topoDoPainel, inInclusiveRange(0, 200));
+    expect(find.text('Seu horário'), findsOneWidget);
+  });
 }

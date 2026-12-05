@@ -76,9 +76,26 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     super.dispose();
   }
 
+  /// Topo do painel, para rolar até ele quando a etapa muda.
+  final _chavePainel = GlobalKey();
+
   @override
   void didUpdateWidget(ListaQuadrasPage antiga) {
     super.didUpdateWidget(antiga);
+    // O roteador reaproveita esta página entre as etapas (a lista e os filtros
+    // continuam); só a etapa do painel muda. Mostra o topo da nova etapa.
+    final painel = widget.painel;
+    if (painel != null &&
+        !Widget.canUpdate(antiga.painel ?? const SizedBox(), painel)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final contexto = _chavePainel.currentContext;
+        if (contexto == null) return;
+        Scrollable.ensureVisible(
+          contexto,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        );
+      });
+    }
     if (antiga.buscaInicial != widget.buscaInicial) {
       _busca.text = widget.buscaInicial;
       _filtro = widget.buscaInicial;
@@ -127,7 +144,9 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
         builder: (context, constraints) {
           final ladoALado =
               constraints.maxWidth >= ListaQuadrasPage.larguraLadoALado;
-          if (painel != null && !ladoALado) return _CartaoPainel(painel);
+          if (painel != null && !ladoALado) {
+            return _CartaoPainel(painel, key: _chavePainel);
+          }
 
           final lista = _lista(context);
           return Column(
@@ -143,7 +162,10 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
                   children: [
                     Expanded(flex: 647, child: lista),
                     const SizedBox(width: AppSpacing.lg),
-                    Expanded(flex: 693, child: _CartaoPainel(painel)),
+                    Expanded(
+                      flex: 693,
+                      child: _CartaoPainel(painel, key: _chavePainel),
+                    ),
                   ],
                 ),
             ],
@@ -255,34 +277,13 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
 }
 
 /// Moldura do painel da reserva (Figma: cartão branco de borda clara).
-///
-/// Ao abrir uma etapa, rola a página até o topo do painel, se ele tiver
-/// ficado acima da área visível.
-class _CartaoPainel extends StatefulWidget {
-  const _CartaoPainel(this.painel);
+class _CartaoPainel extends StatelessWidget {
+  const _CartaoPainel(this.painel, {super.key});
 
   final Widget painel;
 
   @override
-  State<_CartaoPainel> createState() => _CartaoPainelState();
-}
-
-class _CartaoPainelState extends State<_CartaoPainel> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Scrollable.ensureVisible(
-        context,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      );
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final painel = widget.painel;
     return Container(
       key: const Key('painel'),
       width: double.infinity,

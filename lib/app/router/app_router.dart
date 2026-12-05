@@ -54,7 +54,8 @@ const _menuProprietario = [
 bool _temRodapeFigma(String caminho) =>
     caminho == AppRoutes.quadras ||
     caminho.startsWith('${AppRoutes.quadras}/') ||
-    caminho == AppRoutes.reserva;
+    caminho == AppRoutes.reserva ||
+    caminho == AppRoutes.confirmacao;
 
 /// Cria o roteador do app. A área do proprietário só abre com login (T19):
 /// sem login, qualquer rota de `/proprietario/` leva à tela de entrar e, depois
@@ -160,9 +161,15 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
           ),
           GoRoute(
             path: AppRoutes.confirmacao,
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final extra = state.extra;
-              return ConfirmacaoPage(reserva: extra is Reserva ? extra : null);
+              final reserva = extra is Reserva ? extra : null;
+              return NoTransitionPage(
+                child: ListaQuadrasPage(
+                  quadraSelecionada: reserva?.horario.quadra.id,
+                  painel: ConfirmacaoPage(reserva: reserva),
+                ),
+              );
             },
           ),
           GoRoute(

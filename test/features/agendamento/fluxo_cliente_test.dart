@@ -82,7 +82,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), '31999998888');
     await _revisarEConcluir(tester);
 
-    expect(find.text('Reserva confirmada'), findsOneWidget);
+    expect(find.text('Reserva confirmada!'), findsOneWidget);
     expect(find.textContaining('Maria da Silva'), findsOneWidget);
     expect(find.byKey(const Key('google-agenda')), findsOneWidget);
   });
@@ -110,13 +110,20 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(1), '31999998888');
       await _revisarEConcluir(tester);
 
-      expect(find.text('Reserva confirmada'), findsOneWidget);
-      expect(find.text('Quadra 1'), findsOneWidget);
-      expect(find.text('Data: 20/11/2026'), findsOneWidget);
-      expect(find.text('Horário: 10:00 às 11:00'), findsOneWidget);
+      expect(find.text('Reserva confirmada!'), findsOneWidget);
+      final painel = find.byKey(const Key('painel'));
+      expect(
+        find.descendant(of: painel, matching: find.text('Quadra 1')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Sexta-feira, 20 de novembro · 10h–11h'),
+        findsOneWidget,
+      );
 
       // O horário ocupado some da lista para outro cliente.
-      await tester.tap(find.text('Voltar às quadras'));
+      await tester.ensureVisible(find.byKey(const Key('voltar-quadras')));
+      await tester.tap(find.byKey(const Key('voltar-quadras')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('ver-horarios-1')));
       await tester.pumpAndSettle();
@@ -133,7 +140,7 @@ void main() {
 
     expect(find.text('Informe seu nome completo'), findsOneWidget);
     expect(find.text('Informe o telefone'), findsOneWidget);
-    expect(find.text('Reserva confirmada'), findsNothing);
+    expect(find.text('Reserva confirmada!'), findsNothing);
   });
 
   testWidgets('mostra "Limite diário atingido" no terceiro horário do dia', (
@@ -166,6 +173,6 @@ void main() {
 
     expect(find.text('Limite diário atingido'), findsOneWidget);
     expect(find.text('Escolher outra data'), findsOneWidget);
-    expect(find.text('Reserva confirmada'), findsNothing);
+    expect(find.text('Reserva confirmada!'), findsNothing);
   });
 }

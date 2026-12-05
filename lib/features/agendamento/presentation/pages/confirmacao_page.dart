@@ -1,24 +1,62 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router/app_routes.dart';
-import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_modal_sheet.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../domain/google_agenda.dart';
 import '../../domain/reserva.dart';
-import '../widgets/resumo_horario.dart';
+import '../widgets/caixa_destaque.dart';
+import '../widgets/etapas_reserva.dart';
 
-/// Tela final: mostra os dados da reserva confirmada.
+/// Texto do convite para quem vai jogar junto.
+String textoConvite(Reserva reserva) {
+  final horario = reserva.horario;
+  final link = AppRoutes.linkPublico(AppRoutes.quadras);
+  return 'Bora jogar tênis? Reservei a ${horario.quadra.nome} no BateBola: '
+      '${textoHorario(horario)}. $link';
+}
+
+/// Etapa final do Figma ("10 · Reserva confirmada"), no painel ao lado da
+/// lista de quadras.
 class ConfirmacaoPage extends StatelessWidget {
   const ConfirmacaoPage({super.key, required this.reserva});
 
   /// Reserva confirmada. É nula se a página for aberta direto pelo endereço.
   final Reserva? reserva;
+
+  Future<void> _convidar(BuildContext context, Reserva reserva) async {
+    final convite = textoConvite(reserva);
+    final copiar = await mostrarModalSheet(
+      context,
+      titulo: 'Convidar jogadores',
+      subtitulo: 'Copie o convite e envie para quem vai jogar com você.',
+      rotuloPrincipal: 'Copiar convite',
+      conteudo: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        ),
+        child: SelectableText(
+          convite,
+          key: const Key('texto-convite'),
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ),
+    );
+    if (!copiar) return;
+    await Clipboard.setData(ClipboardData(text: convite));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Convite copiado')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,56 +74,76 @@ class ConfirmacaoPage extends StatelessWidget {
     }
 
     final text = Theme.of(context).textTheme;
+    final horario = reserva.horario;
+    final quadra = horario.quadra;
 
-    return PageBody(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const EtapasReserva(
+          etapas: [
+            ('Quadra e horário', null),
+            ('Responsável', null),
+            ('Reserva confirmada', null),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Row(
           children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.check_circle,
-                  color: AppColors.primary,
-                  size: 32,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    'Reserva confirmada',
-                    style: text.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
+            const Icon(Icons.check_circle, color: AppColors.success, size: 28),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text('Reserva confirmada!', style: text.headlineMedium),
             ),
-            const SizedBox(height: AppSpacing.md),
-            ResumoHorario(horario: reserva.horario),
-            const SizedBox(height: AppSpacing.md),
-            Text('Nome: ${reserva.nomeCliente}', style: text.bodyLarge),
-            Text(
-              'Telefone: ${Formatters.phone(reserva.telefone)}',
-              style: text.bodyLarge,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppSecondaryButton(
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(quadra.nome, style: text.titleLarge),
+        const SizedBox(height: AppSpacing.xs),
+        Text(textoHorario(horario), style: text.bodyMedium),
+        if (quadra.descricao.isNotEmpty)
+          Text(quadra.descricao, style: text.bodyMedium),
+        const SizedBox(height: AppSpacing.md),
+        CaixaDestaque(
+          titulo: 'Responsável',
+          texto:
+              '${reserva.nomeCliente} · ${Formatters.phone(reserva.telefone)}',
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Guarde os dados da reserva e compartilhe o convite com quem vai '
+          'jogar.',
+          style: text.bodyMedium,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            OutlinedButton(
               key: const Key('google-agenda'),
-              label: 'Adicionar ao Google Agenda',
+              style: estiloContornoCompacto,
               onPressed: () => launchUrl(
                 linkGoogleAgenda(reserva),
                 webOnlyWindowName: '_blank',
               ),
+              child: const Text('Adicionar ao Google Agenda'),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            AppPrimaryButton(
-              label: 'Voltar às quadras',
-              onPressed: () => context.go(AppRoutes.quadras),
+            OutlinedButton(
+              key: const Key('convidar'),
+              style: estiloContornoCompacto,
+              onPressed: () => _convidar(context, reserva),
+              child: const Text('Convidar jogadores'),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: AppSpacing.xl),
+        FilledButton(
+          key: const Key('voltar-quadras'),
+          onPressed: () => context.go(AppRoutes.quadras),
+          child: const Text('Voltar às quadras'),
+        ),
+      ],
     );
   }
 }

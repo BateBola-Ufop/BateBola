@@ -4,12 +4,12 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 
 /// Caminho das etapas no topo do painel (Figma: "Quadra e horário /
-/// Responsável / Resumo"). As etapas anteriores são links; a atual fica em
-/// negrito.
+/// Responsável / Resumo"). A última é a atual e fica em negrito; as outras
+/// são links quando têm ação.
 class EtapasReserva extends StatelessWidget {
   const EtapasReserva({super.key, required this.etapas});
 
-  /// Rótulo de cada etapa e a ação ao tocar (`null` na etapa atual).
+  /// Rótulo de cada etapa e a ação ao tocar (`null`: sem link).
   final List<(String, VoidCallback?)> etapas;
 
   @override
@@ -31,7 +31,12 @@ class EtapasReserva extends StatelessWidget {
                   style: estilo?.copyWith(color: AppColors.textHint),
                 ),
               ),
-            _Etapa(rotulo: etapas[i].$1, onTap: etapas[i].$2, estilo: estilo),
+            _Etapa(
+              rotulo: etapas[i].$1,
+              onTap: etapas[i].$2,
+              atual: i == etapas.length - 1,
+              estilo: estilo,
+            ),
           ],
         ],
       ),
@@ -40,15 +45,20 @@ class EtapasReserva extends StatelessWidget {
 }
 
 class _Etapa extends StatelessWidget {
-  const _Etapa({required this.rotulo, required this.onTap, this.estilo});
+  const _Etapa({
+    required this.rotulo,
+    required this.onTap,
+    required this.atual,
+    this.estilo,
+  });
 
   final String rotulo;
   final VoidCallback? onTap;
+  final bool atual;
   final TextStyle? estilo;
 
   @override
   Widget build(BuildContext context) {
-    final atual = onTap == null;
     final texto = Text(
       rotulo,
       style: estilo?.copyWith(
@@ -56,7 +66,7 @@ class _Etapa extends StatelessWidget {
         fontWeight: atual ? FontWeight.w600 : FontWeight.w400,
       ),
     );
-    if (atual) return texto;
+    if (atual || onTap == null) return texto;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSpacing.xs),
