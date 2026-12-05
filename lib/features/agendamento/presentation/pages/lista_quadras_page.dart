@@ -14,6 +14,7 @@ import '../../../../core/widgets/state_views.dart';
 import '../../../quadras/domain/quadra.dart';
 import '../../data/agendamento_repositorio.dart';
 import '../widgets/filtros_data.dart';
+import '../widgets/quadra_animada_home.dart';
 import '../widgets/quadra_card.dart';
 
 /// Porta de entrada do cliente (Figma "Home pública"): saudação, busca por
@@ -194,17 +195,38 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
 
   List<Widget> _cabecalho(BuildContext context, bool desktop) {
     final text = Theme.of(context).textTheme;
+    final abertura = widget.painel == null;
+    final alinhamento = abertura ? TextAlign.center : TextAlign.start;
+    final saudacao = Text(
+      'Hoje é um ótimo dia para jogar tênis!',
+      textAlign: alinhamento,
+      style: text.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w400,
+        height: abertura ? 22 / 20 : null,
+      ),
+    );
+    final titulo = Text(
+      'Reserve uma quadra',
+      textAlign: alinhamento,
+      style: desktop
+          ? AppTypography.pageTitle
+          : AppTypography.pageTitle.copyWith(fontSize: 32, height: 1.3),
+    );
+
     return [
-      Text(
-        'Hoje é um ótimo dia para jogar tênis!',
-        style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w400),
-      ),
-      Text(
-        'Reserve uma quadra',
-        style: desktop
-            ? AppTypography.pageTitle
-            : AppTypography.pageTitle.copyWith(fontSize: 32, height: 1.3),
-      ),
+      if (abertura)
+        RepaintBoundary(
+          child: QuadraAnimadaHome(
+            cabecalho: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [saudacao, titulo],
+            ),
+          ),
+        )
+      else ...[
+        saudacao,
+        titulo,
+      ],
       const SizedBox(height: AppSpacing.lg),
       _BarraFiltros(
         busca: _busca,
