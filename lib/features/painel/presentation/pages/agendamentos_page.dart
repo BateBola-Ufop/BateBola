@@ -1,5 +1,7 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/data_hora.dart';
@@ -114,7 +116,14 @@ class _AgendamentosPageState extends State<AgendamentosPage> {
                     style: text.titleMedium,
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  TabelaReservas(reservas: reservas, mostrarData: false),
+                  TabelaReservas(
+                    reservas: reservas,
+                    mostrarData: false,
+                    onAbrir: (reserva) => context.push(
+                      AppRoutes.detalhesDoAgendamento(reserva.id),
+                      extra: reserva,
+                    ),
+                  ),
                 ],
               );
             },

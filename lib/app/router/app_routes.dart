@@ -18,11 +18,17 @@ class AppRoutes {
       '/proprietario/quadras/:quadraId/editar';
   static const proprietarioVisaoGeral = '/proprietario/visao-geral';
   static const proprietarioAgendamentos = '/proprietario/agendamentos';
+  static const proprietarioAgendamento =
+      '/proprietario/agendamentos/:reservaId';
   static const proprietarioRelatorios = '/proprietario/relatorios';
 
   /// Endereço dos horários de uma quadra (preenche o :quadraId).
   static String horariosDaQuadra(String quadraId) =>
       '/quadras/$quadraId/horarios';
+
+  /// Endereço dos detalhes de um agendamento (preenche o :reservaId).
+  static String detalhesDoAgendamento(String reservaId) =>
+      '/proprietario/agendamentos/$reservaId';
 
   /// Endereço para editar uma quadra (preenche o :quadraId).
   static String editarQuadra(String quadraId) =>

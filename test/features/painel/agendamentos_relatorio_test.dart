@@ -57,6 +57,7 @@ void main() {
         expect(find.text('João Pereira Alves'), findsOneWidget);
         expect(find.text('09:00 às 10:00'), findsOneWidget);
         expect(find.text('Ana Clara Rocha'), findsNothing);
+        expect(find.text('Ver detalhes'), findsNWidgets(2));
       },
     );
 

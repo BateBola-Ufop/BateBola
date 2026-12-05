@@ -16,6 +16,7 @@ dependencies:
   mask_text_input_formatter: ^2.9.0
   intl: ^0.20.3
   supabase_flutter: ^2.18.3
+  url_launcher: ^6.3.3
   web: ^1.1.1
 
 dev_dependencies:

@@ -1,6 +1,7 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-
+import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -196,7 +197,13 @@ class _Resultado extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          TabelaReservas(reservas: reservas),
+          TabelaReservas(
+            reservas: reservas,
+            onAbrir: (reserva) => context.push(
+              AppRoutes.detalhesDoAgendamento(reserva.id),
+              extra: reserva,
+            ),
+          ),
         ] else ...[
           const SizedBox(height: AppSpacing.sm),
           Text('Nenhuma locação neste período.', style: text.bodyLarge),
