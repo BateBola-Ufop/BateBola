@@ -3,6 +3,8 @@ import 'package:batebola/core/utils/data_hora.dart';
 import 'package:batebola/core/utils/datas.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
 import 'package:batebola/features/auth/data/autenticacao.dart';
+import 'package:batebola/features/quadras/domain/quadra.dart';
+import 'package:batebola/features/quadras/presentation/widgets/campos_localizacao.dart';
 import 'package:batebola/features/quadras/presentation/widgets/editor_janelas.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -280,8 +282,10 @@ void main() {
     await _abrirApp(tester);
     await _irPara(tester, '/proprietario/quadras/1/editar');
 
+    // O calendário abre embaixo do botão; tocar no dia já escolhe.
     await _tocar(tester, find.byKey(const Key('bloquear-data')));
-    await tester.tap(find.text('Continuar'));
+    expect(find.byKey(const Key('calendario')), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('calendario-dia:${Datas.iso(hoje)}')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirmar-bloqueio-data')));
     await tester.pumpAndSettle();
@@ -311,6 +315,105 @@ void main() {
       findsNothing,
     );
     expect(DadosSimulados.dataBloqueada('1', hoje), isFalse);
+  });
+
+  Finder campo(String chave) => find.descendant(
+    of: find.byKey(Key(chave)),
+    matching: find.byType(TextFormField),
+  );
+
+  testWidgets('a cidade e a UF do anúncio aparecem na revisão e na quadra', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras/nova');
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Quadra Nova');
+    await tester.enterText(campo('campo-cidade'), 'Mariana');
+    // A UF aceita só letras e vira maiúscula.
+    await tester.enterText(campo('campo-uf'), 'mg');
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(const Key('campo-uf')),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .controller
+          .text,
+      'MG',
+    );
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await _tocar(tester, find.byKey(const Key('continuar')));
+    }
+
+    expect(find.text('Mariana - MG'), findsOneWidget);
+    await _tocar(tester, find.byKey(const Key('publicar')));
+
+    final quadra = DadosSimulados.todasQuadras().firstWhere(
+      (q) => q.nome == 'Quadra Nova',
+    );
+    expect((quadra.cidade, quadra.uf), ('Mariana', 'MG'));
+  });
+
+  testWidgets('UF inválida não deixa sair da primeira etapa', (tester) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras/nova');
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Quadra Nova');
+    await tester.enterText(campo('campo-uf'), 'XX');
+    await _tocar(tester, find.byKey(const Key('continuar')));
+
+    expect(find.text('UF inválida'), findsOneWidget);
+    expect(find.text('ETAPA 1 DE 4'), findsOneWidget);
+  });
+
+  testWidgets('editar troca a cidade da quadra', (tester) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras/1/editar');
+
+    expect(find.text('Ouro Preto'), findsOneWidget);
+    await tester.enterText(campo('campo-cidade'), 'Itabirito');
+    // Tira o foco do campo, que senão puxa a rolagem de volta para ele.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await _tocar(tester, find.byKey(const Key('salvar')));
+    expect(find.text('Alterações salvas'), findsOneWidget);
+
+    final quadra = DadosSimulados.quadraPorId('1')!;
+    expect((quadra.cidade, quadra.uf), ('Itabirito', 'MG'));
+  });
+
+  test('busca por local ignora acentos, maiúsculas e a vírgula', () {
+    const quadra = Quadra(
+      id: '1',
+      nome: 'Quadra 1',
+      descricao: '',
+      cidade: 'João Monlevade',
+      uf: 'MG',
+    );
+    expect(quadra.localidade, 'João Monlevade - MG');
+    expect(quadra.ficaEm(''), isTrue);
+    expect(quadra.ficaEm('joao monlevade'), isTrue);
+    expect(quadra.ficaEm('João Monlevade, MG'), isTrue);
+    expect(quadra.ficaEm('mg'), isTrue);
+    expect(quadra.ficaEm('Ouro Preto'), isFalse);
+    // Sem cidade cadastrada, só aparece quando a busca por local está vazia.
+    const semLocal = Quadra(id: '2', nome: 'Quadra 2', descricao: '');
+    expect(semLocal.localidade, '');
+    expect(semLocal.ficaEm(''), isTrue);
+    expect(semLocal.ficaEm('MG'), isFalse);
+  });
+
+  test('cidade e UF são opcionais, mas a UF precisa existir', () {
+    expect(validarUf(''), isNull);
+    expect(validarUf('sp'), isNull);
+    expect(validarUf('XX'), 'UF inválida');
+    expect(validarCidade('A' * 81), isNotNull);
+    expect(validarCidade(''), isNull);
   });
 
   test('horário que fecha antes de abrir é recusado', () {

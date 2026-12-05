@@ -27,6 +27,8 @@ class Quadra {
     this.janelas = const [],
     this.nomeEspaco = '',
     this.fotoUrl,
+    this.cidade = '',
+    this.uf = '',
   });
 
   final String id;
@@ -46,6 +48,64 @@ class Quadra {
 
   /// Endereço da foto enviada pelo proprietário; `null` usa a foto padrão.
   final String? fotoUrl;
+
+  /// Cidade e estado (sigla) da quadra, usados na busca por localização.
+  /// Vazios quando o proprietário não informou.
+  final String cidade;
+  final String uf;
+
+  /// "João Monlevade - MG", só a cidade ou só a UF; vazio sem nenhum dos dois.
+  String get localidade => [
+    if (cidade.trim().isNotEmpty) cidade.trim(),
+    if (uf.trim().isNotEmpty) uf.trim(),
+  ].join(' - ');
+
+  /// Se a quadra fica no local digitado na busca ("ouro preto", "MG",
+  /// "Ouro Preto, MG"...). Ignora acentos e maiúsculas; busca vazia aceita
+  /// todas.
+  bool ficaEm(String busca) {
+    final palavras = semAcentos(busca)
+        .split(RegExp(r'[\s,\-/]+'))
+        .where((p) => p.isNotEmpty);
+    if (palavras.isEmpty) return true;
+    final local = semAcentos('$cidade $uf');
+    return palavras.every(local.contains);
+  }
+
+  /// Cópia com os campos informados trocados.
+  Quadra copiar({
+    String? nome,
+    String? descricao,
+    bool? ativa,
+    List<JanelaFuncionamento>? janelas,
+    String? fotoUrl,
+    bool removerFoto = false,
+    String? cidade,
+    String? uf,
+  }) => Quadra(
+    id: id,
+    nome: nome ?? this.nome,
+    descricao: descricao ?? this.descricao,
+    ativa: ativa ?? this.ativa,
+    janelas: janelas ?? this.janelas,
+    nomeEspaco: nomeEspaco,
+    fotoUrl: fotoUrl ?? (removerFoto ? null : this.fotoUrl),
+    cidade: cidade ?? this.cidade,
+    uf: uf ?? this.uf,
+  );
+}
+
+/// Texto em minúsculas e sem acentos, para comparar buscas.
+String semAcentos(String texto) {
+  const de = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
+  const para = 'aaaaaeeeeiiiiooooouuuucn';
+  final minusculo = texto.toLowerCase();
+  final saida = StringBuffer();
+  for (final letra in minusculo.split('')) {
+    final i = de.indexOf(letra);
+    saida.write(i < 0 ? letra : para[i]);
+  }
+  return saida.toString();
 }
 
 /// Foto nova escolhida no formulário, ainda não enviada.

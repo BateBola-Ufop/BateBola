@@ -12,7 +12,7 @@ Ao criar uma tela nova: registre a rota nos dois arquivos, troque o
 | Endereço | Tela | Task | Situação |
 | --- | --- | --- | --- |
 | `/` | Redireciona para `/quadras` | T09 | Pronta |
-| `/quadras` | Lista de quadras ativas | T62, T25 | Simulada |
+| `/quadras` | Lista de quadras ativas, com busca por cidade ou estado, nome e data. Aceita `?local=...`, `&busca=...` e `&data=aaaa-mm-dd` | T62, T25 | Simulada |
 | `/quadras/:quadraId/horarios` | Painel da quadra ao lado da lista (Figma): faixa de dias e horários livres. Aceita `?data=aaaa-mm-dd` e `&hora=9` | T62, T26 | Simulada |
 | `/reserva` | Painel "Adicionar responsável" (nome e telefone) e "Resumo da reserva" (Figma) | T62, T28 | Simulada |
 | `/confirmacao` | Painel "Reserva confirmada!" (Figma): Google Agenda e convite para os jogadores | T62, T30 | Simulada |

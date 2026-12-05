@@ -24,7 +24,7 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
   static const _diasParaProcurar = 7;
 
   /// Colunas lidas pelo cliente, com o nome do espaço do proprietário e,
-  /// se o banco já tiver a coluna, a foto ([comFotoSeExistir]).
+  /// se o banco já tiver a coluna, a foto ([comColunasOpcionais]).
   static String _colunasPublicas(String foto) =>
       'id, nome, descricao, ativa$foto, proprietarios(nome_espaco)';
 
@@ -33,7 +33,7 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
 
   @override
   Future<List<Quadra>> buscarQuadrasAtivas({DateTime? data}) async {
-    final linhas = await comFotoSeExistir(
+    final linhas = await comColunasOpcionais(
       (foto) => _db
           .from('quadras')
           .select(_colunasPublicas(foto))
@@ -64,7 +64,7 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
 
   @override
   Future<Quadra?> buscarQuadra(String id) async {
-    final linha = await comFotoSeExistir(
+    final linha = await comColunasOpcionais(
       (foto) => _db
           .from('quadras')
           .select(_colunasPublicas(foto))
@@ -261,23 +261,34 @@ Quadra quadraDaLinha(Map<String, dynamic> linha) => Quadra(
   ativa: (linha['ativa'] as bool?) ?? true,
   nomeEspaco: _nomeEspaco(linha['proprietarios']),
   fotoUrl: linha['foto_url'] as String?,
+  cidade: ((linha['cidade'] as String?) ?? '').trim(),
+  uf: ((linha['uf'] as String?) ?? '').trim(),
 );
 
 String _nomeEspaco(Object? proprietario) => proprietario is Map
     ? ((proprietario['nome_espaco'] as String?) ?? '').trim()
     : '';
 
-/// Faz a consulta pedindo também `foto_url`; se o banco ainda não tiver essa
-/// coluna (migration `20261205210000_quadras_foto.sql` não aplicada), repete
-/// sem ela e as quadras ficam com a foto padrão.
-Future<T> comFotoSeExistir<T>(Future<T> Function(String foto) consulta) async {
-  try {
-    return await consulta(', foto_url');
-  } on PostgrestException catch (erro) {
-    // 42703 = coluna inexistente.
-    if (erro.code != '42703') rethrow;
-    return consulta('');
+/// Colunas opcionais da quadra, da mais nova para a mais antiga: cidade e UF
+/// (migration `20261206050000_enderecos_quadras.sql`) e a foto
+/// (`20261205210000_quadras_foto.sql`).
+const colunasOpcionaisQuadra = [', foto_url, cidade, uf', ', foto_url', ''];
+
+/// Faz a consulta pedindo também as colunas opcionais da quadra; se o banco
+/// ainda não tiver alguma delas (migration não aplicada), repete pedindo
+/// menos. Sem as colunas, a quadra fica com a foto padrão e sem cidade.
+Future<T> comColunasOpcionais<T>(
+  Future<T> Function(String extras) consulta,
+) async {
+  for (final extras in colunasOpcionaisQuadra) {
+    try {
+      return await consulta(extras);
+    } on PostgrestException catch (erro) {
+      // 42703 = coluna inexistente.
+      if (erro.code != '42703' || extras.isEmpty) rethrow;
+    }
   }
+  throw StateError('colunasOpcionaisQuadra termina com a consulta sem extras');
 }
 
 /// Data no formato do Postgres (`2026-12-05`).

@@ -26,7 +26,8 @@ do arquivo **Bate Bola** no Figma.
 | `AppPrimaryButton`, `AppSecondaryButton` | `app_buttons.dart` | Botões da tela |
 | `AppTextField` | `app_text_field.dart` | Campo de texto com rótulo e asterisco de obrigatório |
 | `AppPhoneField` | `app_phone_field.dart` | Celular com DDD, máscara `(00) 00000-0000` |
-| `AppDateField` | `app_date_field.dart` | Campo que abre o seletor de data, em português (exibe dd/MM/aaaa) |
+| `AppDateField` | `app_date_field.dart` | Campo que abre o calendário do Figma logo abaixo dele, em português (exibe dd/MM/aaaa) |
+| `mostrarCalendario`, `CalendarioMes` | `calendario_suspenso.dart` | Calendário do Figma ("Calendar_responsive"): abre colado embaixo do campo ou botão que o chamou, sem escurecer a tela, e só deixa escolher os dias do período. Usado em todos os campos de data |
 | `LoadingView` | `state_views.dart` | Estado de carregamento |
 | `ErrorView` | `state_views.dart` | Estado de erro, com botão "Tentar novamente" (`onRetry`) |
 | `EmptyView` | `state_views.dart` | Estado vazio, com ação opcional |
@@ -43,7 +44,9 @@ do arquivo **Bate Bola** no Figma.
 | Animação dos modais | `core/widgets/animacao_modal.dart` (`mostrarModalAnimado`) | Todos os modais abrem com fade e crescendo um pouco (no centro) ou descendo (modal de busca), em 260 ms; com "reduzir movimento" no aparelho, só o fade |
 | Alert Box | `core/widgets/app_alert_box.dart` (`mostrarAlerta`) | Aviso com ícone, título, mensagem, botão principal e "Fechar". Usado nos erros da reserva |
 | Modal Sheet | `core/widgets/app_modal_sheet.dart` (`mostrarModalSheet`) | Janela com título, conteúdo e dois botões. Usada no convite da reserva confirmada |
-| Modal de busca | `features/agendamento/presentation/widgets/modal_busca.dart` | Abre ao tocar na busca do topo: nome, data e atalhos Hoje/Amanhã |
+| Modal de busca | `features/agendamento/presentation/widgets/modal_busca.dart` | Abre ao tocar na busca do topo: cidade ou estado, nome, "Usar minha localização", data e atalhos Hoje/Amanhã |
+| `CampoLocal`, `LinkUsarLocalizacao` | `features/agendamento/presentation/widgets/busca_local.dart` | Campo "Buscar por cidade ou estado..." e o link "Usar minha localização" (abre o aviso do Figma e leva o cursor ao campo de cidade), na tela inicial e no modal |
+| `CamposLocalizacao` | `features/quadras/presentation/widgets/campos_localizacao.dart` | Cidade e UF da quadra no anúncio e na edição (opcionais; a UF precisa ser uma sigla de estado) |
 
 As etapas da reserva (horários, responsável, resumo e confirmada) abrem num
 painel ao lado da lista de quadras; no celular, o painel aparece sozinho.

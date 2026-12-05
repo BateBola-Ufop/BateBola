@@ -40,6 +40,8 @@ class DadosSimulados {
       id: '1',
       nome: 'Quadra 1',
       descricao: 'Saibro, coberta',
+      cidade: 'Ouro Preto',
+      uf: 'MG',
       janelas: [
         JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
         JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
@@ -54,6 +56,8 @@ class DadosSimulados {
       id: '3',
       nome: 'Quadra 3',
       descricao: 'Rápida, descoberta',
+      cidade: 'João Monlevade',
+      uf: 'MG',
       janelas: [
         JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
         JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
@@ -63,7 +67,14 @@ class DadosSimulados {
       ],
     ),
     // Desativada: serve para mostrar que ela não aparece para o cliente.
-    Quadra(id: '4', nome: 'Quadra 4', descricao: 'Em manutenção', ativa: false),
+    Quadra(
+      id: '4',
+      nome: 'Quadra 4',
+      descricao: 'Em manutenção',
+      ativa: false,
+      cidade: 'Ouro Preto',
+      uf: 'MG',
+    ),
   ];
 
   /// Até quantos dias à frente é possível agendar.
@@ -206,6 +217,8 @@ class DadosSimulados {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     String? fotoUrl,
+    String cidade = '',
+    String uf = '',
   }) {
     final quadra = Quadra(
       id: '${++_contadorQuadras}',
@@ -213,6 +226,8 @@ class DadosSimulados {
       descricao: descricao,
       janelas: janelas,
       fotoUrl: fotoUrl,
+      cidade: cidade,
+      uf: uf,
     );
     quadras.add(quadra);
     return quadra;
@@ -227,16 +242,18 @@ class DadosSimulados {
     required List<JanelaFuncionamento> janelas,
     String? fotoUrl,
     bool removerFoto = false,
+    String? cidade,
+    String? uf,
   }) {
     final indice = quadras.indexWhere((quadra) => quadra.id == id);
-    final atual = quadras[indice];
-    final editada = Quadra(
-      id: atual.id,
+    final editada = quadras[indice].copiar(
       nome: nome,
       descricao: descricao,
-      ativa: atual.ativa,
       janelas: janelas,
-      fotoUrl: fotoUrl ?? (removerFoto ? null : atual.fotoUrl),
+      fotoUrl: fotoUrl,
+      removerFoto: removerFoto,
+      cidade: cidade,
+      uf: uf,
     );
     quadras[indice] = editada;
     return editada;
@@ -246,15 +263,7 @@ class DadosSimulados {
   /// do cliente; as reservas já feitas não são alteradas.
   static Quadra alterarSituacao({required String id, required bool ativa}) {
     final indice = quadras.indexWhere((quadra) => quadra.id == id);
-    final atual = quadras[indice];
-    final alterada = Quadra(
-      id: atual.id,
-      nome: atual.nome,
-      descricao: atual.descricao,
-      ativa: ativa,
-      janelas: atual.janelas,
-      fotoUrl: atual.fotoUrl,
-    );
+    final alterada = quadras[indice].copiar(ativa: ativa);
     quadras[indice] = alterada;
     return alterada;
   }
