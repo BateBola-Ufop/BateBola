@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/datas.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/foto_quadra.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../quadras/domain/quadra.dart';
 import '../../data/agendamento_repositorio.dart';
@@ -137,13 +138,7 @@ class _HorariosPageState extends State<HorariosPage> {
           borderRadius: BorderRadius.circular(AppSpacing.radius),
           child: AspectRatio(
             aspectRatio: 16 / 7,
-            child: Image.asset(
-              capaQuadra,
-              fit: BoxFit.cover,
-              excludeFromSemantics: true,
-              errorBuilder: (_, _, _) =>
-                  const ColoredBox(color: AppColors.primaryLight),
-            ),
+            child: FotoDaQuadra(url: quadra.fotoUrl),
           ),
         ),
         const SizedBox(height: AppSpacing.md),

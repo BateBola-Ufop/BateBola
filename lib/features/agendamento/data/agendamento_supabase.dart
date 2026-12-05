@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/data_hora.dart';
 import '../../quadras/domain/quadra.dart';
 import '../domain/agendamento_erro.dart';
+import '../domain/convite.dart';
 import '../domain/reserva.dart';
 import 'agendamento_repositorio.dart';
 
@@ -22,35 +23,40 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
   /// é uma chamada ao banco, então a busca para antes do horizonte de 30 dias.
   static const _diasParaProcurar = 7;
 
-  /// Colunas lidas pelo cliente, com o nome do espaço do proprietário.
-  static const _colunasPublicas =
-      'id, nome, descricao, ativa, proprietarios(nome_espaco)';
+  /// Colunas lidas pelo cliente, com o nome do espaço do proprietário e,
+  /// se o banco já tiver a coluna, a foto ([comFotoSeExistir]).
+  static String _colunasPublicas(String foto) =>
+      'id, nome, descricao, ativa$foto, proprietarios(nome_espaco)';
 
   @override
   DateTime hoje() => hojeEmBrasilia();
 
   @override
   Future<List<Quadra>> buscarQuadrasAtivas() async {
-    final linhas = await _db
-        .from('quadras')
-        .select(_colunasPublicas)
-        // Filtra aqui também: logado como proprietário, o RLS devolve
-        // também as quadras desativadas dele.
-        .eq('ativa', true)
-        .isFilter('excluida_em', null)
-        .order('nome', ascending: true);
+    final linhas = await comFotoSeExistir(
+      (foto) => _db
+          .from('quadras')
+          .select(_colunasPublicas(foto))
+          // Filtra aqui também: logado como proprietário, o RLS devolve
+          // também as quadras desativadas dele.
+          .eq('ativa', true)
+          .isFilter('excluida_em', null)
+          .order('nome', ascending: true),
+    );
     return [for (final linha in linhas) quadraDaLinha(linha)];
   }
 
   @override
   Future<Quadra?> buscarQuadra(String id) async {
-    final linha = await _db
-        .from('quadras')
-        .select(_colunasPublicas)
-        .eq('id', id)
-        .eq('ativa', true)
-        .isFilter('excluida_em', null)
-        .maybeSingle();
+    final linha = await comFotoSeExistir(
+      (foto) => _db
+          .from('quadras')
+          .select(_colunasPublicas(foto))
+          .eq('id', id)
+          .eq('ativa', true)
+          .isFilter('excluida_em', null)
+          .maybeSingle(),
+    );
     return linha == null ? null : quadraDaLinha(linha);
   }
 
@@ -104,8 +110,109 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
       horario: horario,
       nomeCliente: nome.trim(),
       telefone: somenteDigitos(telefone),
+      codigo: (linha['codigo'] as String?) ?? '',
     );
   }
+
+  @override
+  Future<List<Reserva>> consultarReservas({required String telefone}) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'consultar_reservas',
+      params: {'p_telefone': somenteDigitos(telefone)},
+    );
+    return [
+      for (final item in linhas)
+        reservaDaConsulta(item as Map<String, dynamic>, telefone),
+    ];
+  }
+
+  @override
+  Future<Convite?> verConvite(String codigo) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'ver_convite',
+      params: {'p_codigo': normalizarCodigoReserva(codigo)},
+    );
+    if (linhas.isEmpty) return null;
+    return conviteDaLinha(linhas.first as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> entrarNoConvite({
+    required String codigo,
+    required String nome,
+    required String telefone,
+  }) async {
+    try {
+      await _db.rpc<void>(
+        'entrar_no_convite',
+        params: {
+          'p_codigo': normalizarCodigoReserva(codigo),
+          'p_nome': nome.trim(),
+          'p_telefone': somenteDigitos(telefone),
+        },
+      );
+    } on PostgrestException catch (erro) {
+      throw erroDoBanco(erro);
+    }
+  }
+
+  @override
+  Future<Map<String, List<String>>> convidadosDoTelefone(
+    String telefone,
+  ) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'convidados_do_telefone',
+      params: {'p_telefone': somenteDigitos(telefone)},
+    );
+    final porReserva = <String, List<String>>{};
+    for (final item in linhas) {
+      final linha = item as Map<String, dynamic>;
+      porReserva
+          .putIfAbsent(linha['agendamento_id'] as String, () => [])
+          .add(linha['nome'] as String);
+    }
+    return porReserva;
+  }
+}
+
+/// Converte uma linha de `ver_convite`.
+Convite conviteDaLinha(Map<String, dynamic> linha) {
+  final data = DateTime.parse(linha['data'] as String);
+  return Convite(
+    codigo: linha['codigo'] as String,
+    quadraNome: linha['quadra_nome'] as String,
+    nomeEspaco: ((linha['nome_espaco'] as String?) ?? '').trim(),
+    data: DateTime(data.year, data.month, data.day),
+    hora: (linha['hora_inicio'] as num).toInt(),
+    responsavel: linha['responsavel'] as String,
+    convidados: [
+      for (final nome in (linha['convidados'] as List<dynamic>? ?? []))
+        nome as String,
+    ],
+    vagas: (linha['vagas'] as num).toInt(),
+    encerrado: linha['encerrado'] as bool,
+  );
+}
+
+/// Converte uma linha de `consultar_reservas` (Minhas reservas).
+Reserva reservaDaConsulta(Map<String, dynamic> linha, String telefone) {
+  final data = DateTime.parse(linha['data'] as String);
+  return Reserva(
+    id: linha['agendamento_id'] as String,
+    codigo: (linha['codigo'] as String?) ?? '',
+    horario: HorarioEscolhido(
+      quadra: Quadra(
+        id: linha['quadra_id'] as String,
+        nome: linha['quadra_nome'] as String,
+        descricao: '',
+        nomeEspaco: ((linha['nome_espaco'] as String?) ?? '').trim(),
+      ),
+      data: DateTime(data.year, data.month, data.day),
+      hora: (linha['hora_inicio'] as num).toInt(),
+    ),
+    nomeCliente: linha['nome_cliente'] as String,
+    telefone: somenteDigitos(telefone),
+  );
 }
 
 /// Converte uma linha da tabela `quadras`. As janelas de funcionamento não vêm
@@ -117,11 +224,25 @@ Quadra quadraDaLinha(Map<String, dynamic> linha) => Quadra(
   descricao: (linha['descricao'] as String?) ?? '',
   ativa: (linha['ativa'] as bool?) ?? true,
   nomeEspaco: _nomeEspaco(linha['proprietarios']),
+  fotoUrl: linha['foto_url'] as String?,
 );
 
 String _nomeEspaco(Object? proprietario) => proprietario is Map
     ? ((proprietario['nome_espaco'] as String?) ?? '').trim()
     : '';
+
+/// Faz a consulta pedindo também `foto_url`; se o banco ainda não tiver essa
+/// coluna (migration `20261205210000_quadras_foto.sql` não aplicada), repete
+/// sem ela e as quadras ficam com a foto padrão.
+Future<T> comFotoSeExistir<T>(Future<T> Function(String foto) consulta) async {
+  try {
+    return await consulta(', foto_url');
+  } on PostgrestException catch (erro) {
+    // 42703 = coluna inexistente.
+    if (erro.code != '42703') rethrow;
+    return consulta('');
+  }
+}
 
 /// Data no formato do Postgres (`2026-12-05`).
 String dataDoBanco(DateTime data) =>

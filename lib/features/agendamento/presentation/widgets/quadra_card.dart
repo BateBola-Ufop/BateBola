@@ -4,12 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/quadra_ilustracao.dart';
+import '../../../../core/widgets/foto_quadra.dart';
 import '../../../quadras/domain/quadra.dart';
-
-/// Foto de capa dos cartões (a mesma do Figma para todas as quadras, já que a
-/// quadra ainda não tem foto própria no banco).
-const capaQuadra = 'assets/images/capa-quadra.jpg';
 
 /// Copia o link da quadra e avisa com um snackbar (botão de compartilhar).
 Future<void> copiarLinkQuadra(BuildContext context, String link) async {
@@ -71,15 +67,7 @@ class QuadraCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppSpacing.radius),
                   child: AspectRatio(
                     aspectRatio: 278 / 200,
-                    child: Image.asset(
-                      capaQuadra,
-                      fit: BoxFit.cover,
-                      excludeFromSemantics: true,
-                      // Sem a imagem (ex.: falha ao carregar), mostra a quadra
-                      // desenhada.
-                      errorBuilder: (_, _, _) =>
-                          const QuadraIlustracao(fundo: AppColors.primaryLight),
-                    ),
+                    child: FotoDaQuadra(url: quadra.fotoUrl),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),

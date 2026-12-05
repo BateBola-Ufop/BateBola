@@ -43,7 +43,8 @@ void main() {
     expect(find.text('Detalhes do agendamento'), findsOneWidget);
     expect(find.textContaining('Quadra 1'), findsOneWidget);
     expect(find.textContaining('7 de dezembro de 2026'), findsOneWidget);
-    expect(find.textContaining('09:00 às 10:00'), findsOneWidget);
+    expect(find.text('09h às 10h · 1 hora'), findsOneWidget);
+    expect(find.text('Confirmada'), findsOneWidget);
     expect(find.textContaining('Maria Souza Lima'), findsOneWidget);
     expect(find.textContaining('(31) 99999-0001'), findsOneWidget);
     expect(find.byKey(const Key('whatsapp')), findsOneWidget);

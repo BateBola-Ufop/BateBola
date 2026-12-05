@@ -27,19 +27,25 @@ abstract class QuadrasRepositorio {
   /// A quadra com as janelas, ou `null` se não existir.
   Future<Quadra?> buscar(String id);
 
-  /// Cadastra uma quadra ativa. Lança [NomeQuadraEmUsoException].
-  Future<void> cadastrar({
+  /// Cadastra uma quadra ativa, com a [foto] se houver, e devolve o id dela.
+  /// Lança [NomeQuadraEmUsoException].
+  Future<String> cadastrar({
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
+    FotoQuadra? foto,
   });
 
-  /// Troca nome, descrição e janelas. Lança [NomeQuadraEmUsoException].
+  /// Troca nome, descrição e janelas. Com [foto], troca a foto; com
+  /// [removerFoto], volta à foto padrão; sem nenhum dos dois, mantém a foto.
+  /// Lança [NomeQuadraEmUsoException].
   Future<void> editar({
     required String id,
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
+    FotoQuadra? foto,
+    bool removerFoto = false,
   });
 
   /// Remove a quadra (exclusão lógica): ela some da lista do cliente e do
@@ -63,17 +69,21 @@ class QuadrasSimuladas implements QuadrasRepositorio {
   Future<Quadra?> buscar(String id) async => DadosSimulados.quadraPorId(id);
 
   @override
-  Future<void> cadastrar({
+  Future<String> cadastrar({
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
+    FotoQuadra? foto,
   }) async {
     if (DadosSimulados.nomeEmUso(nome)) throw const NomeQuadraEmUsoException();
-    DadosSimulados.cadastrarQuadra(
+    // Sem Storage, a foto fica na memória como `data:` URL.
+    final quadra = DadosSimulados.cadastrarQuadra(
       nome: nome,
       descricao: descricao,
       janelas: janelas,
+      fotoUrl: foto?.dataUrl,
     );
+    return quadra.id;
   }
 
   @override
@@ -82,6 +92,8 @@ class QuadrasSimuladas implements QuadrasRepositorio {
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
+    FotoQuadra? foto,
+    bool removerFoto = false,
   }) async {
     if (DadosSimulados.nomeEmUso(nome, ignorarId: id)) {
       throw const NomeQuadraEmUsoException();
@@ -91,6 +103,8 @@ class QuadrasSimuladas implements QuadrasRepositorio {
       nome: nome,
       descricao: descricao,
       janelas: janelas,
+      fotoUrl: foto?.dataUrl,
+      removerFoto: removerFoto,
     );
   }
 
@@ -113,6 +127,8 @@ class QuadrasSimuladas implements QuadrasRepositorio {
 }
 
 /// Grava em `quadras` e `disponibilidades` com as policies do proprietário.
+/// As fotos vão para o bucket público `quadras` do Storage
+/// (migration `20261205210000_quadras_foto.sql`).
 class QuadrasSupabase implements QuadrasRepositorio {
   QuadrasSupabase([SupabaseClient? cliente]) : _cliente = cliente;
 
@@ -120,8 +136,11 @@ class QuadrasSupabase implements QuadrasRepositorio {
 
   SupabaseClient get _db => _cliente ?? Supabase.instance.client;
 
-  static const _colunas =
-      'id, nome, descricao, ativa, '
+  /// Bucket do Storage com as fotos das quadras.
+  static const bucketFotos = 'quadras';
+
+  static String _colunas(String foto) =>
+      'id, nome, descricao, ativa$foto, '
       'disponibilidades(dia_semana, hora_inicio, hora_fim)';
 
   /// Id do proprietário logado. O RLS também deixa o proprietário ler as
@@ -131,32 +150,37 @@ class QuadrasSupabase implements QuadrasRepositorio {
 
   @override
   Future<List<Quadra>> todas() async {
-    final linhas = await _db
-        .from('quadras')
-        .select(_colunas)
-        .eq('proprietario_id', _dono)
-        .isFilter('excluida_em', null)
-        .order('nome', ascending: true);
+    final linhas = await comFotoSeExistir(
+      (foto) => _db
+          .from('quadras')
+          .select(_colunas(foto))
+          .eq('proprietario_id', _dono)
+          .isFilter('excluida_em', null)
+          .order('nome', ascending: true),
+    );
     return [for (final linha in linhas) quadraComJanelas(linha)];
   }
 
   @override
   Future<Quadra?> buscar(String id) async {
-    final linha = await _db
-        .from('quadras')
-        .select(_colunas)
-        .eq('id', id)
-        .eq('proprietario_id', _dono)
-        .isFilter('excluida_em', null)
-        .maybeSingle();
+    final linha = await comFotoSeExistir(
+      (foto) => _db
+          .from('quadras')
+          .select(_colunas(foto))
+          .eq('id', id)
+          .eq('proprietario_id', _dono)
+          .isFilter('excluida_em', null)
+          .maybeSingle(),
+    );
     return linha == null ? null : quadraComJanelas(linha);
   }
 
   @override
-  Future<void> cadastrar({
+  Future<String> cadastrar({
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
+    FotoQuadra? foto,
   }) async {
     final Map<String, dynamic> linha;
     try {
@@ -168,7 +192,10 @@ class QuadrasSupabase implements QuadrasRepositorio {
     } on PostgrestException catch (erro) {
       throw _traduzir(erro);
     }
-    await _gravarJanelas(linha['id'] as String, janelas);
+    final id = linha['id'] as String;
+    await _gravarJanelas(id, janelas);
+    if (foto != null) await _gravarFoto(id, foto);
+    return id;
   }
 
   @override
@@ -177,11 +204,17 @@ class QuadrasSupabase implements QuadrasRepositorio {
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
+    FotoQuadra? foto,
+    bool removerFoto = false,
   }) async {
     try {
       await _db
           .from('quadras')
-          .update({'nome': nome, 'descricao': descricao})
+          .update({
+            'nome': nome,
+            'descricao': descricao,
+            if (removerFoto && foto == null) 'foto_url': null,
+          })
           .eq('id', id);
     } on PostgrestException catch (erro) {
       throw _traduzir(erro);
@@ -189,6 +222,25 @@ class QuadrasSupabase implements QuadrasRepositorio {
     // As janelas são trocadas inteiras: apaga as antigas e grava as novas.
     await _db.from('disponibilidades').delete().eq('quadra_id', id);
     await _gravarJanelas(id, janelas);
+    if (foto != null) await _gravarFoto(id, foto);
+  }
+
+  /// Envia a foto para o Storage e grava o endereço público na quadra. O
+  /// nome do arquivo muda a cada envio, para o navegador não mostrar a foto
+  /// antiga guardada em cache.
+  Future<void> _gravarFoto(String quadraId, FotoQuadra foto) async {
+    final caminho =
+        '$quadraId/${DateTime.now().millisecondsSinceEpoch}.${foto.extensao}';
+    final storage = _db.storage.from(bucketFotos);
+    await storage.uploadBinary(
+      caminho,
+      foto.bytes,
+      fileOptions: FileOptions(contentType: foto.tipo, upsert: true),
+    );
+    await _db
+        .from('quadras')
+        .update({'foto_url': storage.getPublicUrl(caminho)})
+        .eq('id', quadraId);
   }
 
   @override
@@ -249,6 +301,7 @@ Quadra quadraComJanelas(Map<String, dynamic> linha) {
     nome: base.nome,
     descricao: base.descricao,
     ativa: base.ativa,
+    fotoUrl: base.fotoUrl,
     janelas: [
       for (final item in disponibilidades.cast<Map<String, dynamic>>())
         JanelaFuncionamento(

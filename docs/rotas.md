@@ -16,6 +16,8 @@ Ao criar uma tela nova: registre a rota nos dois arquivos, troque o
 | `/quadras/:quadraId/horarios` | Painel da quadra ao lado da lista (Figma): faixa de dias e horários livres. Aceita `?data=aaaa-mm-dd` e `&hora=9` | T62, T26 | Simulada |
 | `/reserva` | Painel "Adicionar responsável" (nome e telefone) e "Resumo da reserva" (Figma) | T62, T28 | Simulada |
 | `/confirmacao` | Painel "Reserva confirmada!" (Figma): Google Agenda e convite para os jogadores | T62, T30 | Simulada |
+| `/minhas-reservas` | Minhas reservas: as reservas feitas neste aparelho e a busca pelo telefone (reservas de hoje em diante), com quem confirmou pelo convite, sem login | T72 | Pronta |
+| `/convite/:codigo` | Convite da reserva: quadra, horário e confirmados; o amigo confirma presença com nome e telefone | #73 | Pronta |
 | `/proprietario/entrar` | Login do proprietário | T18 | Pronta |
 | `/proprietario/cadastro` | Cadastro do proprietário (nome do espaço, e-mail e senha) | T67 | Pronta |
 
@@ -33,10 +35,13 @@ A proteção por login ainda não existe (`TODO(back-end)` em `app_router.dart`)
 
 | Endereço | Tela | Task | Situação |
 | --- | --- | --- | --- |
-| `/proprietario/quadras` | Lista as quadras, com nome, descrição e situação | T20 | Simulada |
-| `/proprietario/quadras/nova` | Cadastra uma quadra (nome, descrição e horários por dia da semana) | T21, T23 | Simulada |
-| `/proprietario/quadras/:quadraId/editar` | Edita uma quadra existente | T21, T23 | Simulada |
-| `/proprietario/visao-geral` | Visão geral: números do período e locações por dia da semana | Figma | Pronta |
+| `/proprietario/quadras` | Minhas quadras: cartões com foto, situação (publicada/desativada) e horários; desativar pede confirmação | T20, T22 | Simulada |
+| `/proprietario/anunciar` | Início do anúncio: apresenta as etapas e leva ao formulário | Figma | Pronta |
+| `/proprietario/quadras/nova` | Anúncio em 4 etapas: dados, foto, funcionamento (com "Todos os dias" e "Usar horário em todos os dias abertos") e revisão | T21, T23 | Simulada |
+| `/proprietario/quadras/:quadraId/editar` | Edita nome, descrição e foto da quadra | T21 | Simulada |
+| `/proprietario/quadras/:quadraId/horarios` | Disponibilidade: dias e horários de funcionamento da quadra | T23 | Simulada |
+| `/proprietario/quadras/:quadraId/:resultado` | Confirmação depois de publicar (`publicada`), salvar (`salva`) ou desativar (`desativada`) | Figma | Pronta |
+| `/proprietario/visao-geral` | Visão geral do ano: reservas, horas, quadras publicadas, ocupação e reservas por mês | Figma | Pronta |
 | `/proprietario/agendamentos` | Lista de agendamentos | T31 | Pronta |
 | `/proprietario/agendamentos/:reservaId` | Detalhes de um agendamento, com botão de WhatsApp | Figma | Pronta |
 | `/proprietario/relatorios` | Relatório por período | T32 | Provisória |

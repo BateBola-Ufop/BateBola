@@ -1,4 +1,5 @@
 import '../../agendamento/domain/reserva.dart';
+import '../../quadras/domain/quadra.dart';
 
 /// Números da visão geral do proprietário, calculados a partir das
 /// reservas de um período.
@@ -8,7 +9,8 @@ class ResumoLocacoes {
       clientes = {for (final r in reservas) r.telefone}.length,
       porDiaDaSemana = _contar(reservas, (r) => r.horario.data.weekday % 7),
       porHora = _contar(reservas, (r) => r.horario.hora),
-      porQuadra = _contar(reservas, (r) => r.horario.quadra.nome);
+      porQuadra = _contar(reservas, (r) => r.horario.quadra.nome),
+      porMes = _contar(reservas, (r) => r.horario.data.month);
 
   final int total;
 
@@ -19,6 +21,9 @@ class ResumoLocacoes {
   final Map<int, int> porDiaDaSemana;
   final Map<int, int> porHora;
   final Map<String, int> porQuadra;
+
+  /// Chave 1 = janeiro ... 12 = dezembro.
+  final Map<int, int> porMes;
 
   /// Hora com mais locações (a mais cedo em caso de empate), ou `null`.
   int? get horaMaisProcurada => _maior(porHora);
@@ -50,4 +55,26 @@ class ResumoLocacoes {
     }
     return melhor;
   }
+}
+
+/// Horas que as [quadras] ativas oferecem para reserva no [ano] inteiro,
+/// somando as janelas de funcionamento de cada dia (base da taxa de
+/// ocupação da visão geral).
+int horasDisponiveisNoAno(List<Quadra> quadras, int ano) {
+  final porDia = List<int>.filled(7, 0);
+  for (final quadra in quadras) {
+    if (!quadra.ativa) continue;
+    for (final janela in quadra.janelas) {
+      porDia[janela.diaSemana] += janela.horaFim - janela.horaInicio;
+    }
+  }
+  var total = 0;
+  for (
+    var dia = DateTime(ano);
+    dia.year == ano;
+    dia = DateTime(dia.year, dia.month, dia.day + 1)
+  ) {
+    total += porDia[dia.weekday % 7];
+  }
+  return total;
 }
