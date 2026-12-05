@@ -42,8 +42,15 @@ class _HorariosPageState extends State<HorariosPage> {
   Future<(Quadra?, DateTime)> _abrir() async {
     final hoje = _repositorio.hoje();
     final quadra = await _repositorio.buscarQuadra(widget.quadraId);
+    // A data pode vir da URL: fora do período de agendamento, é ignorada.
+    final pedida = widget.dataInicial;
+    final ultimo = hoje.add(
+      const Duration(days: AgendamentoRepositorio.horizonteDias),
+    );
+    final valida =
+        pedida != null && !pedida.isBefore(hoje) && !pedida.isAfter(ultimo);
     final data =
-        widget.dataInicial ??
+        (valida ? pedida : null) ??
         (quadra == null
             ? hoje
             : await _repositorio.primeiroDiaComHorarios(quadra, hoje));

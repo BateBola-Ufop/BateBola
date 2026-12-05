@@ -22,9 +22,27 @@ class AppRoutes {
       '/proprietario/agendamentos/:reservaId';
   static const proprietarioRelatorios = '/proprietario/relatorios';
 
-  /// Endereço dos horários de uma quadra (preenche o :quadraId).
-  static String horariosDaQuadra(String quadraId) =>
-      '/quadras/$quadraId/horarios';
+  /// Endereço da lista de quadras já filtrada pelo texto da busca do topo.
+  static String quadrasComBusca(String busca) => busca.isEmpty
+      ? quadras
+      : Uri(path: quadras, queryParameters: {'busca': busca}).toString();
+
+  /// Endereço dos horários de uma quadra (preenche o :quadraId). Com [data],
+  /// a tela abre nesse dia (`?data=aaaa-mm-dd`).
+  static String horariosDaQuadra(String quadraId, {DateTime? data}) {
+    final caminho = '/quadras/$quadraId/horarios';
+    if (data == null) return caminho;
+    final mes = data.month.toString().padLeft(2, '0');
+    final dia = data.day.toString().padLeft(2, '0');
+    return '$caminho?data=${data.year}-$mes-$dia';
+  }
+
+  /// Lê o `?data=aaaa-mm-dd` da tela de horários; inválida vira `null`.
+  static DateTime? lerData(String? valor) {
+    if (valor == null) return null;
+    final data = DateTime.tryParse(valor);
+    return data == null ? null : DateTime(data.year, data.month, data.day);
+  }
 
   /// Endereço dos detalhes de um agendamento (preenche o :reservaId).
   static String detalhesDoAgendamento(String reservaId) =>

@@ -5,6 +5,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../versao.dart';
+import '../widgets/app_logo.dart';
 import 'breakpoints.dart';
 
 /// Item do menu de navegação.
@@ -26,6 +27,10 @@ class ResponsiveScaffold extends StatelessWidget {
     required this.homePath,
     required this.child,
     this.onSair,
+    this.onBuscar,
+    this.dicaBusca = 'Buscar quadras...',
+    this.acoes,
+    this.mostrarVersao = true,
   });
 
   final List<NavItem> items;
@@ -35,6 +40,18 @@ class ResponsiveScaffold extends StatelessWidget {
 
   /// Quando informado, mostra o botão "Sair" (área do proprietário).
   final VoidCallback? onSair;
+
+  /// Quando informado, mostra o campo de busca no centro do topo (desktop).
+  final ValueChanged<String>? onBuscar;
+  final String dicaBusca;
+
+  /// Botões do topo no desktop, no lugar dos links do menu (o menu continua
+  /// na gaveta do celular).
+  final List<Widget>? acoes;
+
+  /// Mostra a versão embaixo da tela. Desligue nas páginas com [AppFooter],
+  /// que já mostra a versão.
+  final bool mostrarVersao;
 
   bool _isSelected(NavItem item) =>
       currentPath == item.path || currentPath.startsWith('${item.path}/');
@@ -48,6 +65,8 @@ class ResponsiveScaffold extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: false,
+            toolbarHeight: 72,
+            titleSpacing: isDesktop ? AppSpacing.xl : 0,
             leading: isDesktop
                 ? null
                 : Builder(
@@ -58,25 +77,42 @@ class ResponsiveScaffold extends StatelessWidget {
                       onPressed: () => Scaffold.of(menuContext).openDrawer(),
                     ),
                   ),
-            title: InkWell(
-              onTap: () => context.go(homePath),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.sports_tennis, color: AppColors.ball),
-                  SizedBox(width: AppSpacing.sm),
-                  Text('BateBola', style: AppTypography.logo),
+            title: Row(
+              children: [
+                InkWell(
+                  key: const Key('logo'),
+                  customBorder: const StadiumBorder(),
+                  onTap: () => context.go(homePath),
+                  child: const AppLogo(size: 40),
+                ),
+                if (isDesktop && onBuscar != null) ...[
+                  const SizedBox(width: AppSpacing.lg),
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 675),
+                        child: _BuscaTopo(dica: dicaBusca, onBuscar: onBuscar!),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
                 ],
-              ),
+              ],
             ),
             actions: isDesktop
                 ? [
-                    for (final item in items)
-                      _TopNavButton(
-                        item: item,
-                        selected: _isSelected(item),
-                        onPressed: () => context.go(item.path),
-                      ),
+                    if (acoes != null) ...[
+                      for (final acao in acoes!) ...[
+                        acao,
+                        const SizedBox(width: AppSpacing.sm),
+                      ],
+                    ] else
+                      for (final item in items)
+                        _TopNavButton(
+                          item: item,
+                          selected: _isSelected(item),
+                          onPressed: () => context.go(item.path),
+                        ),
                     if (onSair != null)
                       TextButton.icon(
                         key: const Key('sair'),
@@ -120,9 +156,51 @@ class ResponsiveScaffold extends StatelessWidget {
                   ),
                 ),
           body: child,
-          bottomNavigationBar: const _RodapeVersao(),
+          bottomNavigationBar: mostrarVersao ? const _RodapeVersao() : null,
         );
       },
+    );
+  }
+}
+
+/// Campo de busca do topo (Figma: "Buscar por quadras ou pessoas...").
+class _BuscaTopo extends StatefulWidget {
+  const _BuscaTopo({required this.dica, required this.onBuscar});
+
+  final String dica;
+  final ValueChanged<String> onBuscar;
+
+  @override
+  State<_BuscaTopo> createState() => _BuscaTopoState();
+}
+
+class _BuscaTopoState extends State<_BuscaTopo> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _enviar() => widget.onBuscar(_controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      key: const Key('busca-topo'),
+      controller: _controller,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => _enviar(),
+      style: AppTypography.textTheme.bodyLarge,
+      decoration: InputDecoration(
+        hintText: widget.dica,
+        suffixIcon: IconButton(
+          tooltip: 'Buscar',
+          icon: const Icon(Icons.search, size: 20),
+          onPressed: _enviar,
+        ),
+      ),
     );
   }
 }

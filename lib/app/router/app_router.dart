@@ -86,17 +86,46 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
           items: _menuCliente,
           currentPath: state.uri.path,
           homePath: AppRoutes.quadras,
+          dicaBusca: 'Buscar quadras...',
+          onBuscar: (busca) => context.go(AppRoutes.quadrasComBusca(busca)),
+          // Na própria tela de entrar, o botão do topo sairia repetido.
+          acoes: [
+            if (state.uri.path != AppRoutes.proprietarioEntrar)
+              FilledButton(
+                key: const Key('entrar-topo'),
+                onPressed: () => context.go(AppRoutes.proprietarioEntrar),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  textStyle: Theme.of(context).textTheme.labelLarge,
+                ),
+                child: const Text('Entrar'),
+              ),
+          ],
+          // A home tem o rodapé do Figma, que já mostra a versão.
+          mostrarVersao: state.uri.path != AppRoutes.quadras,
           child: child,
         ),
         routes: [
           GoRoute(
             path: AppRoutes.quadras,
-            builder: (context, state) => const ListaQuadrasPage(),
+            builder: (context, state) {
+              final busca = state.uri.queryParameters['busca'] ?? '';
+              return ListaQuadrasPage(
+                key: ValueKey('quadras:$busca'),
+                buscaInicial: busca,
+              );
+            },
           ),
           GoRoute(
             path: AppRoutes.horarios,
-            builder: (context, state) =>
-                HorariosPage(quadraId: state.pathParameters['quadraId']!),
+            builder: (context, state) => HorariosPage(
+              quadraId: state.pathParameters['quadraId']!,
+              dataInicial: AppRoutes.lerData(state.uri.queryParameters['data']),
+            ),
           ),
           GoRoute(
             path: AppRoutes.reserva,
