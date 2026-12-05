@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +11,7 @@ import '../../../../core/utils/arquivo/baixar_arquivo.dart';
 import '../../../../core/utils/data_hora.dart';
 import '../../../../core/utils/datas.dart';
 import '../../../../core/widgets/app_date_field.dart';
+import '../../../../core/widgets/paginacao.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../agendamento/domain/reserva.dart';
@@ -22,6 +25,9 @@ import '../../domain/relatorio_csv.dart';
 /// de um período, com resumo, clientes, total e o CSV.
 class RelatorioPage extends StatefulWidget {
   const RelatorioPage({super.key, this.deInicial, this.ateInicial});
+
+  /// Locações por página da tabela.
+  static const porPagina = 10;
 
   /// Período mostrado ao abrir. Padrão: o mês atual inteiro.
   final DateTime? deInicial;
@@ -49,6 +55,9 @@ class _RelatorioPageState extends State<RelatorioPage> {
   late DateTime _deGerado = _de;
   late DateTime _ateGerado = _ate;
 
+  /// Página da tabela (começa em 0); volta para a primeira a cada geração.
+  int _pagina = 0;
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +71,7 @@ class _RelatorioPageState extends State<RelatorioPage> {
       return;
     }
     _erroPeriodo = null;
+    _pagina = 0;
     _deGerado = _de;
     _ateGerado = _ate;
     _reservas = AgendamentosProprietario.atual.buscarReservas(
@@ -123,11 +133,18 @@ class _RelatorioPageState extends State<RelatorioPage> {
                   onChanged: (id) => setState(() => _quadraId = id),
                 ),
               ),
-              FilledButton(
-                key: const Key('gerar-relatorio'),
-                style: estiloPrincipalCompacto,
-                onPressed: () => setState(_gerar),
-                child: const Text('Gerar relatório'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FilledButton(
+                    key: const Key('gerar-relatorio'),
+                    style: estiloPrincipalCompacto,
+                    onPressed: () => setState(_gerar),
+                    child: const Text('Gerar relatório'),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  _botaoBaixar(),
+                ],
               ),
             ],
           ),
@@ -153,16 +170,54 @@ class _RelatorioPageState extends State<RelatorioPage> {
                   reservas: snapshot.data ?? const [],
                   de: _deGerado,
                   ate: _ateGerado,
-                  onBaixar: (reservas) => baixarArquivo(
-                    nome: nomeArquivoRelatorio(_deGerado, _ateGerado),
-                    bytes: relatorioCsvBytes(reservas),
-                    tipo: 'text/csv;charset=utf-8',
-                  ),
+                  pagina: _pagina,
+                  onPagina: (pagina) => setState(() => _pagina = pagina),
                 );
               },
             ),
         ],
       ),
+    );
+  }
+
+  /// Botão de baixar o CSV ao lado de "Gerar relatório": só o ícone, ativo
+  /// quando o relatório gerado tem locações. O CSV leva todas as locações do
+  /// período, não só as da página mostrada.
+  Widget _botaoBaixar() {
+    return FutureBuilder<List<Reserva>>(
+      future: _reservas,
+      builder: (context, snapshot) {
+        final reservas = snapshot.data ?? const <Reserva>[];
+        final pronto =
+            _reservas != null &&
+            snapshot.connectionState == ConnectionState.done &&
+            reservas.isNotEmpty;
+        return Tooltip(
+          message: 'Baixar CSV',
+          child: OutlinedButton(
+            key: const Key('baixar-csv'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(44, 44),
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              ),
+            ),
+            onPressed: pronto
+                ? () => baixarArquivo(
+                    nome: nomeArquivoRelatorio(_deGerado, _ateGerado),
+                    bytes: relatorioCsvBytes(reservas),
+                    tipo: 'text/csv;charset=utf-8',
+                  )
+                : null,
+            child: const Icon(
+              Icons.download_outlined,
+              size: 20,
+              semanticLabel: 'Baixar CSV',
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -172,13 +227,15 @@ class _Resultado extends StatelessWidget {
     required this.reservas,
     required this.de,
     required this.ate,
-    required this.onBaixar,
+    required this.pagina,
+    required this.onPagina,
   });
 
   final List<Reserva> reservas;
   final DateTime de;
   final DateTime ate;
-  final void Function(List<Reserva> reservas) onBaixar;
+  final int pagina;
+  final ValueChanged<int> onPagina;
 
   @override
   Widget build(BuildContext context) {
@@ -203,6 +260,12 @@ class _Resultado extends StatelessWidget {
     final total = reservas.length;
     final locacoes = total == 1 ? '1 locação' : '$total locações';
     final horas = total == 1 ? '1 hora reservada' : '$total horas reservadas';
+
+    const porPagina = RelatorioPage.porPagina;
+    final paginas = (total / porPagina).ceil();
+    final atual = math.min(pagina, paginas - 1);
+    final inicio = atual * porPagina;
+    final fim = math.min(inicio + porPagina, total);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,7 +302,7 @@ class _Resultado extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         TabelaReservas(
-          reservas: reservas,
+          reservas: reservas.sublist(inicio, fim),
           onAbrir: (reserva) => context.push(
             AppRoutes.detalhesDoAgendamento(reserva.id),
             extra: reserva,
@@ -259,13 +322,26 @@ class _Resultado extends StatelessWidget {
                 key: const Key('total-relatorio'),
                 style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
-              OutlinedButton.icon(
-                key: const Key('baixar-csv'),
-                style: estiloContornoMedio,
-                onPressed: () => onBaixar(reservas),
-                icon: const Icon(Icons.download_outlined, size: 18),
-                label: const Text('Baixar CSV'),
-              ),
+              if (paginas > 1)
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    Text(
+                      'Mostrando ${inicio + 1}–$fim de $total',
+                      key: const Key('mostrando-relatorio'),
+                      style: text.bodyMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    Paginacao(
+                      pagina: atual,
+                      total: paginas,
+                      onPagina: onPagina,
+                    ),
+                  ],
+                ),
             ],
           ),
         ),

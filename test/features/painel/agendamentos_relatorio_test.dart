@@ -136,8 +136,17 @@ void main() {
         // 12/12 e 21/12 estão fora do período.
         expect(find.text('Beatriz Nogueira Costa'), findsNothing);
         expect(find.text('Eduardo Martins Prado'), findsNothing);
-        // T33: com locações, aparece o botão de baixar o CSV.
-        expect(find.byKey(const Key('baixar-csv')), findsOneWidget);
+        // T33: com locações, o botão de baixar o CSV (só o ícone, ao lado de
+        // "Gerar relatório") fica ligado.
+        expect(
+          tester
+              .widget<OutlinedButton>(find.byKey(const Key('baixar-csv')))
+              .onPressed,
+          isNotNull,
+        );
+        expect(find.byTooltip('Baixar CSV'), findsOneWidget);
+        // Com até 10 locações, não há paginação.
+        expect(find.byKey(const Key('pagina-seguinte')), findsNothing);
       },
     );
 
@@ -155,7 +164,72 @@ void main() {
 
       expect(find.text('Nenhuma locação neste período.'), findsOneWidget);
       expect(find.byKey(const Key('total-relatorio')), findsNothing);
-      expect(find.byKey(const Key('baixar-csv')), findsNothing);
+      // Sem locações, o botão do CSV fica desligado.
+      expect(
+        tester
+            .widget<OutlinedButton>(find.byKey(const Key('baixar-csv')))
+            .onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('mostra 10 locações por página, com a paginação', (
+      tester,
+    ) async {
+      // Mais 8 reservas em 14/12 (Quadra 1, das 8h às 15h): 15 no período.
+      final quadra = DadosSimulados.quadraPorId('1')!;
+      for (var i = 0; i < 8; i++) {
+        await DadosSimulados.agendar(
+          horario: HorarioEscolhido(
+            quadra: quadra,
+            data: DateTime(2026, 12, 14),
+            hora: 8 + i,
+          ),
+          nome: 'Cliente Extra $i',
+          telefone: '(31) 98888-000$i',
+        );
+      }
+
+      _telaGrande(tester);
+      await tester.pumpWidget(
+        _app(
+          RelatorioPage(
+            deInicial: DateTime(2026, 12, 1),
+            ateInicial: DateTime(2026, 12, 31),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Uma linha da tabela = um "Ver detalhes".
+      int linhas() => find.text('Ver detalhes').evaluate().length;
+
+      expect(linhas(), 10);
+      expect(find.text('Mostrando 1–10 de 15'), findsOneWidget);
+      expect(
+        find.text('Total do período: 15 locações · 15 horas reservadas'),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(find.byKey(const ValueKey('pagina:2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pagina:2')));
+      await tester.pumpAndSettle();
+      expect(linhas(), 5);
+      expect(find.text('Mostrando 11–15 de 15'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const Key('pagina-seguinte')))
+            .onPressed,
+        isNull,
+      );
+
+      // Gerar de novo volta para a primeira página.
+      await tester.ensureVisible(find.byKey(const Key('gerar-relatorio')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('gerar-relatorio')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mostrando 1–10 de 15'), findsOneWidget);
     });
 
     testWidgets('recusa período com data final antes da inicial', (
