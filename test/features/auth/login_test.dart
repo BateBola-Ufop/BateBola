@@ -1,0 +1,90 @@
+import 'package:batebola/app/app.dart';
+import 'package:batebola/features/agendamento/data/dados_simulados.dart';
+import 'package:batebola/features/auth/data/autenticacao.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+Future<void> _abrirApp(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1440, 900);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(const BateBolaApp());
+  await tester.pumpAndSettle();
+}
+
+Future<void> _irPara(WidgetTester tester, String caminho) async {
+  final context = tester.element(find.text('BateBola'));
+  GoRouter.of(context).go(caminho);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _entrar(WidgetTester tester, {required String senha}) async {
+  await tester.enterText(
+    find.byType(TextFormField).at(0),
+    'dona@batebola.test',
+  );
+  await tester.enterText(find.byType(TextFormField).at(1), senha);
+  await tester.tap(find.text('Entrar'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    DadosSimulados.reiniciar();
+    DadosSimulados.atraso = Duration.zero;
+    Autenticacao.atual = AutenticacaoSimulada();
+  });
+  tearDown(() {
+    DadosSimulados.reiniciar();
+    Autenticacao.atual = AutenticacaoSimulada();
+  });
+
+  testWidgets('T19: sem login, a área do proprietário leva à tela de entrar', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/agendamentos');
+
+    expect(find.text('Área do proprietário'), findsWidgets);
+    expect(find.text('Entrar'), findsOneWidget);
+    expect(find.text('Agendamentos'), findsNothing);
+  });
+
+  testWidgets('T18: depois de entrar, volta para a página pedida', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras');
+
+    await _entrar(tester, senha: 'senha-de-teste');
+
+    expect(find.text('Quadra 1'), findsOneWidget);
+    expect(find.byKey(const Key('sair')), findsOneWidget);
+  });
+
+  testWidgets('T18: login recusado mostra a mensagem e continua na tela', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/entrar');
+
+    await _entrar(tester, senha: '123');
+
+    expect(find.text('E-mail ou senha incorretos.'), findsOneWidget);
+    expect(Autenticacao.atual.logado, isFalse);
+  });
+
+  testWidgets('T19: sair volta para a tela de entrar', (tester) async {
+    Autenticacao.atual = AutenticacaoSimulada(logado: true);
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras');
+
+    await tester.tap(find.byKey(const Key('sair')));
+    await tester.pumpAndSettle();
+
+    expect(Autenticacao.atual.logado, isFalse);
+    expect(find.text('Entrar'), findsOneWidget);
+  });
+}
