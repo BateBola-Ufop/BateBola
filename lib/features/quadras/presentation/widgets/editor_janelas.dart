@@ -46,15 +46,20 @@ class EditorJanelas extends StatelessWidget {
         children: [
           SizedBox(
             width: 170,
-            child: CheckboxListTile(
-              key: ValueKey('dia-$dia'),
-              value: faixa != null,
-              onChanged: (ligado) =>
-                  onChanged(dia, (ligado ?? false) ? (8, 18) : null),
-              title: Text(diasDaSemana[dia]),
-              controlAffinity: ListTileControlAffinity.leading,
-              contentPadding: EdgeInsets.zero,
-              dense: true,
+            // Material próprio: na transição de página o ListTile fica
+            // dentro de um ColoredBox e o Flutter acusa erro sem ele.
+            child: Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+                key: ValueKey('dia-$dia'),
+                value: faixa != null,
+                onChanged: (ligado) =>
+                    onChanged(dia, (ligado ?? false) ? (8, 18) : null),
+                title: Text(diasDaSemana[dia]),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+              ),
             ),
           ),
           if (faixa != null) ...[

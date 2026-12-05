@@ -9,7 +9,7 @@ import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/state_views.dart';
-import '../../../agendamento/data/dados_simulados.dart';
+import '../../data/quadras_repositorio.dart';
 import '../../domain/quadra.dart';
 import '../widgets/editor_janelas.dart';
 
@@ -32,25 +32,36 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
 
   final List<(int, int)?> _janelas = List<(int, int)?>.filled(7, null);
   String? _erroJanelas;
-  Quadra? _quadraOriginal;
+
+  /// Erro do banco no nome (nome repetido), mostrado no próprio campo.
+  String? _erroNome;
+  String? _erroSalvar;
+  bool _salvando = false;
+
+  /// Quadra em edição; `null` ao cadastrar uma nova.
+  late final Future<Quadra?> _abertura;
 
   bool get _editando => widget.quadraId != null;
 
   @override
   void initState() {
     super.initState();
+    _abertura = _abrir();
+  }
+
+  Future<Quadra?> _abrir() async {
     final quadraId = widget.quadraId;
-    if (quadraId == null) return;
+    if (quadraId == null) return null;
 
-    final quadra = DadosSimulados.quadraPorId(quadraId);
-    if (quadra == null) return;
+    final quadra = await QuadrasRepositorio.atual.buscar(quadraId);
+    if (quadra == null) return null;
 
-    _quadraOriginal = quadra;
     _nome.text = quadra.nome;
     _descricao.text = quadra.descricao;
     for (final janela in quadra.janelas) {
       _janelas[janela.diaSemana] = (janela.horaInicio, janela.horaFim);
     }
+    return quadra;
   }
 
   @override
@@ -60,7 +71,8 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
     super.dispose();
   }
 
-  void _salvar() {
+  Future<void> _salvar() async {
+    _erroNome = null;
     if (!_formKey.currentState!.validate()) return;
 
     for (final faixa in _janelas) {
@@ -83,37 +95,75 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
           ),
     ];
 
-    if (_editando) {
-      DadosSimulados.editarQuadra(
-        id: widget.quadraId!,
-        nome: _nome.text.trim(),
-        descricao: _descricao.text.trim(),
-        janelas: janelas,
-      );
-    } else {
-      DadosSimulados.cadastrarQuadra(
-        nome: _nome.text.trim(),
-        descricao: _descricao.text.trim(),
-        janelas: janelas,
-      );
+    setState(() {
+      _salvando = true;
+      _erroJanelas = null;
+      _erroSalvar = null;
+    });
+
+    final repositorio = QuadrasRepositorio.atual;
+    try {
+      if (_editando) {
+        await repositorio.editar(
+          id: widget.quadraId!,
+          nome: _nome.text.trim(),
+          descricao: _descricao.text.trim(),
+          janelas: janelas,
+        );
+      } else {
+        await repositorio.cadastrar(
+          nome: _nome.text.trim(),
+          descricao: _descricao.text.trim(),
+          janelas: janelas,
+        );
+      }
+    } on NomeQuadraEmUsoException catch (erro) {
+      if (!mounted) return;
+      setState(() {
+        _erroNome = erro.mensagem;
+        _salvando = false;
+      });
+      _formKey.currentState!.validate();
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _erroSalvar = 'Não foi possível salvar a quadra. Tente de novo.';
+        _salvando = false;
+      });
+      return;
     }
 
+    if (!mounted) return;
     context.go(AppRoutes.proprietarioQuadras);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_editando && _quadraOriginal == null) {
-      return EmptyView(
-        message: 'Quadra não encontrada.',
-        icon: Icons.search_off,
-        action: AppSecondaryButton(
-          label: 'Voltar',
-          onPressed: () => context.go(AppRoutes.proprietarioQuadras),
-        ),
-      );
-    }
+    return FutureBuilder<Quadra?>(
+      future: _abertura,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const PageBody(
+            child: LoadingView(message: 'Carregando quadra...'),
+          );
+        }
+        if (_editando && (snapshot.hasError || snapshot.data == null)) {
+          return EmptyView(
+            message: 'Quadra não encontrada.',
+            icon: Icons.search_off,
+            action: AppSecondaryButton(
+              label: 'Voltar',
+              onPressed: () => context.go(AppRoutes.proprietarioQuadras),
+            ),
+          );
+        }
+        return _formulario(context);
+      },
+    );
+  }
 
+  Widget _formulario(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final erro = _erroJanelas;
 
@@ -149,13 +199,7 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
                         message: 'Informe o nome da quadra',
                       );
                       if (erro != null) return erro;
-                      if (DadosSimulados.nomeEmUso(
-                        valor!,
-                        ignorarId: widget.quadraId,
-                      )) {
-                        return 'Já existe uma quadra com esse nome';
-                      }
-                      return null;
+                      return _erroNome;
                     },
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -192,7 +236,17 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
                     ),
                   ],
                   const SizedBox(height: AppSpacing.lg),
-                  AppPrimaryButton(label: 'Salvar', onPressed: _salvar),
+                  if (_erroSalvar case final erroSalvar?) ...[
+                    Text(
+                      erroSalvar,
+                      style: const TextStyle(color: AppColors.required),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                  AppPrimaryButton(
+                    label: _salvando ? 'Salvando...' : 'Salvar',
+                    onPressed: _salvando ? null : _salvar,
+                  ),
                 ],
               ),
             ),
