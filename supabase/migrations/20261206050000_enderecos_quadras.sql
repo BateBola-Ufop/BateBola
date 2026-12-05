@@ -6,7 +6,7 @@
 -- Dados de teste do endereço vão no seed.sql, não aqui.
 
 alter table public.quadras
-  add column rua  text,
+  add column rua         text,
   add column numero      text,
   add column complemento text,
   add column bairro      text,
@@ -16,7 +16,7 @@ alter table public.quadras
 
 -- As verificações aceitam NULL (campo não informado), mas recusam texto vazio.
 alter table public.quadras
-  add constraint quadras_logradouro_check  check (char_length(btrim(logradouro))  between 1 and 120),
+  add constraint quadras_rua_check         check (char_length(btrim(rua))         between 1 and 120),
   add constraint quadras_numero_check      check (char_length(btrim(numero))      between 1 and 20),
   add constraint quadras_complemento_check check (char_length(btrim(complemento)) between 1 and 60),
   add constraint quadras_bairro_check      check (char_length(btrim(bairro))      between 1 and 80),
