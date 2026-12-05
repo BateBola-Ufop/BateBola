@@ -1,0 +1,186 @@
+import 'package:batebola/core/theme/app_theme.dart';
+import 'package:batebola/features/agendamento/data/dados_simulados.dart';
+import 'package:batebola/features/agendamento/domain/reserva.dart';
+import 'package:batebola/features/painel/data/agendamentos_proprietario.dart';
+import 'package:batebola/features/painel/presentation/pages/agendamentos_page.dart';
+import 'package:batebola/features/relatorios/presentation/pages/relatorio_page.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+// Terça-feira, 1/12/2026. O seed começa na segunda 30/11:
+// 07/12 Quadra 1 às 9h e 10h; 08/12 Quadra 1 às 10h e 11h; 09/12 Quadra 3 às
+// 14h; 12/12 Quadra 1 às 9h; 21/12 Quadra 3 às 15h.
+final _agora = DateTime(2026, 12, 1, 9);
+
+Widget _app(Widget pagina) => MaterialApp(
+  theme: AppTheme.light,
+  locale: const Locale('pt', 'BR'),
+  supportedLocales: const [Locale('pt', 'BR')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  home: Scaffold(body: SingleChildScrollView(child: pagina)),
+);
+
+void _telaGrande(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1440, 1200);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+}
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('pt_BR');
+    Intl.defaultLocale = 'pt_BR';
+  });
+
+  setUp(() {
+    DadosSimulados.reiniciar();
+    DadosSimulados.agora = () => _agora;
+    DadosSimulados.atraso = Duration.zero;
+    AgendamentosProprietario.atual = const AgendamentosSimulados();
+  });
+  tearDown(DadosSimulados.reiniciar);
+
+  group('T31: agendamentos com filtros', () {
+    testWidgets(
+      'mostra os agendamentos da data, com horário, nome e telefone',
+      (tester) async {
+        _telaGrande(tester);
+        await tester.pumpWidget(
+          _app(AgendamentosPage(dataInicial: DateTime(2026, 12, 7))),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('2 agendamentos'), findsOneWidget);
+        expect(find.text('Maria Souza Lima'), findsOneWidget);
+        expect(find.text('João Pereira Alves'), findsOneWidget);
+        expect(find.text('09:00 às 10:00'), findsOneWidget);
+        expect(find.text('Ana Clara Rocha'), findsNothing);
+      },
+    );
+
+    testWidgets('filtra pela quadra (HU09)', (tester) async {
+      _telaGrande(tester);
+      // Uma reserva na Quadra 3 no mesmo dia das reservas da Quadra 1.
+      await DadosSimulados.agendar(
+        horario: HorarioEscolhido(
+          quadra: DadosSimulados.quadraPorId('3')!,
+          data: DateTime(2026, 12, 7),
+          hora: 8,
+        ),
+        nome: 'Paula Teixeira',
+        telefone: '31988887777',
+      );
+
+      await tester.pumpWidget(
+        _app(AgendamentosPage(dataInicial: DateTime(2026, 12, 7))),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('3 agendamentos'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('filtro-quadra')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quadra 1').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 agendamentos'), findsOneWidget);
+      expect(find.text('Maria Souza Lima'), findsOneWidget);
+      expect(find.text('Paula Teixeira'), findsNothing);
+    });
+
+    testWidgets('avisa quando não há agendamentos na data', (tester) async {
+      _telaGrande(tester);
+      await tester.pumpWidget(
+        _app(AgendamentosPage(dataInicial: DateTime(2026, 12, 10))),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nenhum agendamento nesta data.'), findsOneWidget);
+    });
+  });
+
+  group('T32: relatório por período', () {
+    testWidgets(
+      'CT08: lista as locações do período e o total, sem as de fora',
+      (tester) async {
+        _telaGrande(tester);
+        await tester.pumpWidget(
+          _app(
+            RelatorioPage(
+              deInicial: DateTime(2026, 12, 7),
+              ateInicial: DateTime(2026, 12, 9),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Total: 5 locações no período'), findsOneWidget);
+        expect(find.text('Quadra 1: 4 · Quadra 3: 1'), findsOneWidget);
+        expect(find.text('Carlos Eduardo Dias'), findsNWidgets(2));
+        expect(find.text('(31) 99999-0003'), findsOneWidget);
+        // 12/12 e 21/12 estão fora do período.
+        expect(find.text('Beatriz Nogueira Costa'), findsNothing);
+        expect(find.text('Eduardo Martins Prado'), findsNothing);
+      },
+    );
+
+    testWidgets('período sem locações mostra total zero', (tester) async {
+      _telaGrande(tester);
+      await tester.pumpWidget(
+        _app(
+          RelatorioPage(
+            deInicial: DateTime(2026, 11, 1),
+            ateInicial: DateTime(2026, 11, 30),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Total: 0 locações no período'), findsOneWidget);
+      expect(find.text('Nenhuma locação neste período.'), findsOneWidget);
+    });
+
+    testWidgets('recusa período com data final antes da inicial', (
+      tester,
+    ) async {
+      _telaGrande(tester);
+      await tester.pumpWidget(
+        _app(
+          RelatorioPage(
+            deInicial: DateTime(2026, 12, 9),
+            ateInicial: DateTime(2026, 12, 7),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('A data final deve ser igual ou depois da inicial.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('total-relatorio')), findsNothing);
+    });
+  });
+
+  test('a linha do banco vira uma reserva com a quadra', () {
+    final reserva = reservaDaLinha({
+      'id': 'r1',
+      'data': '2026-12-07',
+      'hora_inicio': 17,
+      'nome_cliente': 'Jasmin Cordeiro',
+      'telefone_cliente': '31999991234',
+      'quadras': {
+        'id': 'q3',
+        'nome': 'Quadra 3',
+        'descricao': 'Rápida',
+        'ativa': true,
+      },
+    });
+
+    expect(reserva.horario.quadra.nome, 'Quadra 3');
+    expect(reserva.horario.data, DateTime(2026, 12, 7));
+    expect(reserva.horario.rotulo, '17:00 às 18:00');
+    expect(reserva.telefone, '31999991234');
+  });
+}
