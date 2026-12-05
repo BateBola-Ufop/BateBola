@@ -1,4 +1,6 @@
 import 'package:batebola/app/app.dart';
+import 'package:batebola/core/utils/data_hora.dart';
+import 'package:batebola/core/utils/datas.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
 import 'package:batebola/features/auth/data/autenticacao.dart';
 import 'package:batebola/features/quadras/presentation/widgets/editor_janelas.dart';
@@ -69,6 +71,7 @@ void main() {
     expect(find.text('Publicada'), findsNWidgets(2));
     expect(find.text('Desativada'), findsOneWidget);
     expect(find.text('2 quadras publicadas · 1 desativada'), findsOneWidget);
+    expect(find.text('Horários'), findsNothing);
   });
 
   testWidgets('sem quadras, convida a anunciar a primeira', (tester) async {
@@ -129,6 +132,8 @@ void main() {
     await _abrirApp(tester);
     await _irPara(tester, '/proprietario/quadras/1/editar');
 
+    expect(find.text('Horários de funcionamento'), findsOneWidget);
+    expect(find.byKey(const Key('bloquear-data')), findsOneWidget);
     await _tocar(tester, find.byKey(const Key('salvar')));
 
     expect(find.text('Já existe uma quadra com esse nome'), findsNothing);
@@ -145,6 +150,8 @@ void main() {
       find.byType(TextFormField).at(1),
       'Nova descrição da Quadra 1',
     );
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await _tocar(tester, find.byKey(const Key('salvar')));
 
     // Editar não mexe nos horários.
@@ -196,6 +203,34 @@ void main() {
     expect(find.text('Quadra 1'), findsOneWidget);
   });
 
+  testWidgets('remover quadra pede confirmação e preserva agendamentos', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras');
+
+    await tester.tap(find.byKey(const ValueKey('remover-quadra-1')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('agendamentos futuros'), findsOneWidget);
+
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quadra 1'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('remover-quadra-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirmar-remocao-quadra')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quadra 1'), findsNothing);
+    expect(
+      DadosSimulados.todasAsReservas().any(
+        (reserva) => reserva.horario.quadra.id == '1',
+      ),
+      isTrue,
+    );
+  });
+
   testWidgets('"Todos os dias" abre a semana inteira de uma vez e fecha de '
       'novo', (tester) async {
     await _abrirApp(tester);
@@ -222,13 +257,13 @@ void main() {
   testWidgets('"Usar ... em todos os dias abertos" copia o horário do primeiro '
       'dia aberto', (tester) async {
     await _abrirApp(tester);
-    await _irPara(tester, '/proprietario/quadras/1/horarios');
+    await _irPara(tester, '/proprietario/quadras/1/editar');
 
     // Quadra 1: segunda a sexta 8h–18h e sábado 8h–12h. O atalho usa o
     // horário de segunda (o primeiro dia aberto) também no sábado.
     expect(find.text('Usar 08:00–18:00 em todos os dias abertos'), findsOne);
     await _tocar(tester, find.byKey(const Key('repetir-horario')));
-    await _tocar(tester, find.byKey(const Key('salvar-horarios')));
+    await _tocar(tester, find.byKey(const Key('salvar')));
 
     expect(find.text('Alterações salvas'), findsOneWidget);
     final janelas = DadosSimulados.quadraPorId('1')!.janelas;
@@ -236,6 +271,46 @@ void main() {
     for (final janela in janelas) {
       expect((janela.horaInicio, janela.horaFim), (8, 18));
     }
+  });
+
+  testWidgets('proprietário bloqueia e libera uma data sem apagar reservas', (
+    tester,
+  ) async {
+    final hoje = hojeEmBrasilia();
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras/1/editar');
+
+    await _tocar(tester, find.byKey(const Key('bloquear-data')));
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmar-bloqueio-data')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(ValueKey('data-bloqueada:${Datas.iso(hoje)}')),
+      findsOneWidget,
+    );
+    expect(
+      DadosSimulados.todasAsReservas().where(
+        (reserva) => reserva.horario.quadra.id == '1',
+      ),
+      isNotEmpty,
+    );
+
+    await _tocar(
+      tester,
+      find.byKey(ValueKey('liberar-data:${Datas.iso(hoje)}')),
+    );
+    await tester.tap(
+      find.byKey(ValueKey('confirmar-liberacao-data:${Datas.iso(hoje)}')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(ValueKey('data-bloqueada:${Datas.iso(hoje)}')),
+      findsNothing,
+    );
+    expect(DadosSimulados.dataBloqueada('1', hoje), isFalse);
   });
 
   test('horário que fecha antes de abrir é recusado', () {

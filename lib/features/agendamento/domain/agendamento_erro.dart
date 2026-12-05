@@ -5,6 +5,7 @@
 enum CodigoErroAgendamento {
   dadosObrigatorios('DADOS_OBRIGATORIOS'),
   quadraIndisponivel('QUADRA_INDISPONIVEL'),
+  quadraBloqueadaData('QUADRA_BLOQUEADA_DATA'),
   foraDaDisponibilidade('FORA_DA_DISPONIBILIDADE'),
   horarioPassado('HORARIO_PASSADO'),
   horizonteExcedido('HORIZONTE_EXCEDIDO'),

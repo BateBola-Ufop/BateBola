@@ -73,6 +73,70 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
     }
   }
 
+  Future<void> _confirmarRemocao(Quadra quadra) async {
+    final repositorio = QuadrasRepositorio.atual;
+    late final int reservasFuturas;
+    try {
+      reservasFuturas = await repositorio.contarReservasFuturas(id: quadra.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível verificar os agendamentos futuros.'),
+        ),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    final quantidade = reservasFuturas == 1
+        ? '1 agendamento futuro'
+        : '$reservasFuturas agendamentos futuros';
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remover quadra?'),
+        content: Text(
+          reservasFuturas == 0
+              ? 'A quadra será removida das listas. O histórico de '
+                    'agendamentos será preservado. Deseja continuar?'
+              : 'Esta quadra tem $quantidade. Ela será removida das listas, '
+                    'mas os agendamentos serão preservados. Deseja continuar?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            key: const ValueKey('confirmar-remocao-quadra'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remover'),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true) return;
+
+    try {
+      await repositorio.remover(id: quadra.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível remover a quadra. Tente de novo.'),
+        ),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(_carregar);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Quadra removida com sucesso.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PageBody(
@@ -156,11 +220,9 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
                       quadra: quadra,
                       onEditar: () =>
                           context.go(AppRoutes.editarQuadra(quadra.id)),
-                      onHorarios: () => context.go(
-                        AppRoutes.horariosDaQuadraProprietario(quadra.id),
-                      ),
                       onAlterarSituacao: () =>
                           quadra.ativa ? _desativar(quadra) : _ativar(quadra),
+                      onExcluir: () => _confirmarRemocao(quadra),
                     ),
                   ),
               ],

@@ -15,14 +15,14 @@ class CartaoMinhaQuadra extends StatelessWidget {
     super.key,
     required this.quadra,
     required this.onEditar,
-    required this.onHorarios,
     required this.onAlterarSituacao,
+    required this.onExcluir,
   });
 
   final Quadra quadra;
   final VoidCallback onEditar;
-  final VoidCallback onHorarios;
   final VoidCallback onAlterarSituacao;
+  final VoidCallback onExcluir;
 
   @override
   Widget build(BuildContext context) {
@@ -74,16 +74,15 @@ class CartaoMinhaQuadra extends StatelessWidget {
                 onPressed: onEditar,
                 child: const Text('Editar'),
               ),
-              OutlinedButton(
-                key: ValueKey('horarios-quadra-${quadra.id}'),
-                style: estiloContornoCompacto,
-                onPressed: onHorarios,
-                child: const Text('Horários'),
-              ),
               TextButton(
                 key: ValueKey('alterar-situacao-quadra-${quadra.id}'),
                 onPressed: onAlterarSituacao,
                 child: Text(quadra.ativa ? 'Desativar' : 'Ativar'),
+              ),
+              TextButton(
+                key: ValueKey('remover-quadra-${quadra.id}'),
+                onPressed: onExcluir,
+                child: const Text('Remover'),
               ),
             ],
           ),

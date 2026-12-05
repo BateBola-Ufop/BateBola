@@ -32,7 +32,7 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
   DateTime hoje() => hojeEmBrasilia();
 
   @override
-  Future<List<Quadra>> buscarQuadrasAtivas() async {
+  Future<List<Quadra>> buscarQuadrasAtivas({DateTime? data}) async {
     final linhas = await comFotoSeExistir(
       (foto) => _db
           .from('quadras')
@@ -43,7 +43,23 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
           .isFilter('excluida_em', null)
           .order('nome', ascending: true),
     );
-    return [for (final linha in linhas) quadraDaLinha(linha)];
+    if (data == null) {
+      return [for (final linha in linhas) quadraDaLinha(linha)];
+    }
+
+    final linhasBloqueadas = await _db.rpc<List<dynamic>>(
+      'quadras_bloqueadas_na_data',
+      params: {'p_data': dataDoBanco(data)},
+    );
+    final idsBloqueados = {
+      for (final linha in linhasBloqueadas)
+        (linha as Map<String, dynamic>)['quadra_id'] as String,
+    };
+    return [
+      for (final linha in linhas)
+        if (!idsBloqueados.contains(linha['id'] as String))
+          quadraDaLinha(linha),
+    ];
   }
 
   @override

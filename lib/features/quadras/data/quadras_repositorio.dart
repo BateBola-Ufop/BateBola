@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase/supabase_config.dart';
+import '../../../core/utils/data_hora.dart';
 import '../../agendamento/data/agendamento_supabase.dart';
 import '../../agendamento/data/dados_simulados.dart';
 import '../domain/quadra.dart';
@@ -45,6 +46,25 @@ abstract class QuadrasRepositorio {
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
     bool removerFoto = false,
+  });
+
+  /// Remove a quadra (exclusão lógica): ela some da lista do cliente e do
+  /// painel, mas o histórico de agendamentos e o relatório continuam intactos.
+  Future<void> remover({required String id});
+
+  /// Quantidade de agendamentos de hoje em diante nesta quadra.
+  Future<int> contarReservasFuturas({required String id});
+
+  /// Datas bloqueadas para novas reservas nesta quadra.
+  Future<List<DateTime>> datasBloqueadas(String quadraId);
+
+  /// Bloqueia o dia inteiro sem cancelar reservas já existentes.
+  Future<void> bloquearData({required String quadraId, required DateTime data});
+
+  /// Remove o bloqueio do dia para permitir novas reservas.
+  Future<void> desbloquearData({
+    required String quadraId,
+    required DateTime data,
   });
 
   /// Ativa ou desativa (T22). Desativada, some da lista do cliente.
@@ -98,6 +118,35 @@ class QuadrasSimuladas implements QuadrasRepositorio {
       fotoUrl: foto?.dataUrl,
       removerFoto: removerFoto,
     );
+  }
+
+  @override
+  Future<void> remover({required String id}) async {
+    DadosSimulados.removerQuadra(id);
+  }
+
+  @override
+  Future<int> contarReservasFuturas({required String id}) async =>
+      DadosSimulados.contarReservasFuturas(id);
+
+  @override
+  Future<List<DateTime>> datasBloqueadas(String quadraId) async =>
+      DadosSimulados.datasBloqueadas(quadraId);
+
+  @override
+  Future<void> bloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    DadosSimulados.bloquearData(id: quadraId, data: data);
+  }
+
+  @override
+  Future<void> desbloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    DadosSimulados.desbloquearData(id: quadraId, data: data);
   }
 
   @override
@@ -224,6 +273,64 @@ class QuadrasSupabase implements QuadrasRepositorio {
         .from('quadras')
         .update({'foto_url': storage.getPublicUrl(caminho)})
         .eq('id', quadraId);
+  }
+
+  @override
+  Future<void> remover({required String id}) async {
+    // A exclusão lógica preserva o histórico e evita a restrição da chave estrangeira.
+    final alteradas = await _db
+        .from('quadras')
+        .update({'excluida_em': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', id)
+        .eq('proprietario_id', _dono)
+        .isFilter('excluida_em', null)
+        .select('id');
+
+    if (alteradas.isEmpty) {
+      throw StateError('A quadra não existe ou não pôde ser removida.');
+    }
+  }
+
+  @override
+  Future<int> contarReservasFuturas({required String id}) async => _db
+      .from('agendamentos')
+      .count()
+      .eq('quadra_id', id)
+      .gte('data', dataDoBanco(hojeEmBrasilia()));
+
+  @override
+  Future<List<DateTime>> datasBloqueadas(String quadraId) async {
+    final linhas = await _db
+        .from('bloqueios_quadras')
+        .select('data')
+        .eq('quadra_id', quadraId)
+        .order('data');
+    return [
+      for (final linha in linhas) DateTime.parse(linha['data'] as String),
+    ];
+  }
+
+  @override
+  Future<void> bloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    await _db.from('bloqueios_quadras').insert({
+      'quadra_id': quadraId,
+      'data': dataDoBanco(data),
+    });
+  }
+
+  @override
+  Future<void> desbloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    await _db
+        .from('bloqueios_quadras')
+        .delete()
+        .eq('quadra_id', quadraId)
+        .eq('data', dataDoBanco(data));
   }
 
   @override

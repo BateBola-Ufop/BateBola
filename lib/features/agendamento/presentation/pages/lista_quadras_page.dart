@@ -57,6 +57,7 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
   AgendamentoRepositorio get _repositorio => AgendamentoRepositorio.atual;
 
   late Future<List<Quadra>> _quadras;
+  int _idCarregamento = 0;
 
   /// Última lista carregada: a lista ao lado do painel é recriada a cada
   /// etapa da reserva e assim não pisca enquanto recarrega.
@@ -105,6 +106,9 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     }
     if (antiga.dataInicial != widget.dataInicial) {
       _data = _dataValida(widget.dataInicial);
+      _pagina = 0;
+      _ultimas = null;
+      _carregar();
     }
     if (antiga.buscaInicial != widget.buscaInicial) {
       _busca.text = widget.buscaInicial;
@@ -123,8 +127,9 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
   }
 
   void _carregar() {
-    _quadras = _repositorio.buscarQuadrasAtivas().then((quadras) {
-      _ultimas = quadras;
+    final idCarregamento = ++_idCarregamento;
+    _quadras = _repositorio.buscarQuadrasAtivas(data: _data).then((quadras) {
+      if (idCarregamento == _idCarregamento) _ultimas = quadras;
       return quadras;
     });
   }
@@ -134,7 +139,16 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     _pagina = 0;
   });
 
-  void _escolherData(DateTime? data) => setState(() => _data = data);
+  void _escolherData(DateTime? data) {
+    final novaData = _dataValida(data);
+    if (novaData == _data) return;
+    setState(() {
+      _data = novaData;
+      _pagina = 0;
+      _ultimas = null;
+      _carregar();
+    });
+  }
 
   List<Quadra> _filtrar(List<Quadra> quadras) {
     final termo = _semAcento(_filtro.toLowerCase());

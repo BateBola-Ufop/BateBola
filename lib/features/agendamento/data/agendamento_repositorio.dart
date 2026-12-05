@@ -21,7 +21,8 @@ abstract class AgendamentoRepositorio {
   DateTime hoje();
 
   /// Quadras ativas, em ordem de nome.
-  Future<List<Quadra>> buscarQuadrasAtivas();
+  /// Quando [data] é informada, exclui as quadras bloqueadas para esse dia.
+  Future<List<Quadra>> buscarQuadrasAtivas({DateTime? data});
 
   /// A quadra, se existir e estiver ativa; senão `null`.
   Future<Quadra?> buscarQuadra(String id);
