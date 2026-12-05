@@ -24,12 +24,16 @@ class ResponsiveScaffold extends StatelessWidget {
     required this.currentPath,
     required this.homePath,
     required this.child,
+    this.onSair,
   });
 
   final List<NavItem> items;
   final String currentPath;
   final String homePath;
   final Widget child;
+
+  /// Quando informado, mostra o botão "Sair" (área do proprietário).
+  final VoidCallback? onSair;
 
   bool _isSelected(NavItem item) =>
       currentPath == item.path || currentPath.startsWith('${item.path}/');
@@ -68,6 +72,13 @@ class ResponsiveScaffold extends StatelessWidget {
                         selected: _isSelected(item),
                         onPressed: () => context.go(item.path),
                       ),
+                    if (onSair != null)
+                      TextButton.icon(
+                        key: const Key('sair'),
+                        onPressed: onSair,
+                        icon: const Icon(Icons.logout),
+                        label: const Text('Sair'),
+                      ),
                     const SizedBox(width: AppSpacing.md),
                   ]
                 : null,
@@ -87,6 +98,16 @@ class ResponsiveScaffold extends StatelessWidget {
                             onTap: () {
                               Navigator.of(context).pop();
                               context.go(item.path);
+                            },
+                          ),
+                        if (onSair != null)
+                          ListTile(
+                            key: const Key('drawer:sair'),
+                            leading: const Icon(Icons.logout),
+                            title: const Text('Sair'),
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              onSair!();
                             },
                           ),
                       ],
