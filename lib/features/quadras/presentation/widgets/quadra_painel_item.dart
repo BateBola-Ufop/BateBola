@@ -50,8 +50,10 @@ class QuadraPainelItem extends StatelessWidget {
                     _SituacaoChip(ativa: quadra.ativa),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(quadra.descricao, style: text.bodyMedium),
+                if (quadra.descricao.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(quadra.descricao, style: text.bodyMedium),
+                ],
               ],
             ),
           ),
