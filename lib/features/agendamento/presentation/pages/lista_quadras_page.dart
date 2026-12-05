@@ -255,13 +255,34 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
 }
 
 /// Moldura do painel da reserva (Figma: cartão branco de borda clara).
-class _CartaoPainel extends StatelessWidget {
+///
+/// Ao abrir uma etapa, rola a página até o topo do painel, se ele tiver
+/// ficado acima da área visível.
+class _CartaoPainel extends StatefulWidget {
   const _CartaoPainel(this.painel);
 
   final Widget painel;
 
   @override
+  State<_CartaoPainel> createState() => _CartaoPainelState();
+}
+
+class _CartaoPainelState extends State<_CartaoPainel> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final painel = widget.painel;
     return Container(
       key: const Key('painel'),
       width: double.infinity,
