@@ -1,5 +1,6 @@
 import 'package:batebola/app/app.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
+import 'package:batebola/features/agendamento/presentation/widgets/quadra_animada_home.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,13 +36,77 @@ void main() {
   ) async {
     await _abrirApp(tester);
 
-    expect(find.text('Hoje é um ótimo dia para jogar tênis!'), findsOneWidget);
-    expect(find.text('Reserve uma quadra'), findsOneWidget);
+    final saudacao = find.text('Hoje é um ótimo dia para jogar tênis!');
+    final titulo = find.text('Reserve uma quadra');
+    final quadra = find.image(
+      const AssetImage('assets/images/quadra-abertura.png'),
+    );
+    expect(tester.widget<Text>(saudacao).textAlign, TextAlign.center);
+    expect(tester.widget<Text>(titulo).textAlign, TextAlign.center);
+    expect(
+      tester.getCenter(titulo).dx,
+      closeTo(tester.getCenter(quadra).dx, 1),
+    );
+    final distancia =
+        tester.getTopLeft(quadra).dy - tester.getBottomLeft(titulo).dy;
+    expect(distancia, inInclusiveRange(0, 2));
+    expect(find.byType(QuadraAnimadaHome), findsOneWidget);
     expect(find.byKey(const Key('busca-quadras')), findsOneWidget);
     expect(find.text('Hoje'), findsOneWidget);
     expect(find.text('Amanhã'), findsOneWidget);
     expect(find.text('Qui 03/12'), findsOneWidget);
     expect(find.byKey(const Key('rodape-versao')), findsOneWidget);
+  });
+
+  testWidgets('a bola percorre e repete o trajeto da home', (tester) async {
+    tester.view.physicalSize = const Size(1440, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Center(child: QuadraAnimadaHome())),
+    );
+    final bola = find.byKey(const Key('bola-home'));
+    final inicio = tester.getTopLeft(bola);
+    final quadra = find.byType(QuadraAnimadaHome);
+    final tamanhoDaQuadra = tester.getSize(quadra);
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 290));
+    final anterior = tester.getTopLeft(bola);
+    await tester.pump(const Duration(milliseconds: 10));
+    final ponto = tester.getTopLeft(bola);
+    expect((ponto - inicio).dx, closeTo(222.75, 0.01));
+    expect((ponto - inicio).dy, closeTo(-46.25, 0.01));
+
+    await tester.pump(const Duration(milliseconds: 10));
+    final seguinte = tester.getTopLeft(bola);
+    expect(seguinte.dx, greaterThan(ponto.dx));
+    expect(((seguinte - ponto) - (ponto - anterior)).distance, lessThan(2));
+
+    // O primeiro quadro após o fim do ciclo agenda o reinício.
+    await tester.pump(const Duration(milliseconds: 2091));
+    expect((tester.getTopLeft(bola) - inicio).distance, lessThan(0.01));
+    expect(tester.getSize(quadra), tamanhoDaQuadra);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.getTopLeft(bola).dx, greaterThan(inicio.dx));
+  });
+
+  testWidgets('a bola fica parada com movimento reduzido', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Center(child: QuadraAnimadaHome()),
+        ),
+      ),
+    );
+    final bola = find.byKey(const Key('bola-home'));
+    final inicio = tester.getTopLeft(bola);
+    await tester.pump(const Duration(seconds: 3));
+    expect(tester.getTopLeft(bola), inicio);
   });
 
   testWidgets('"Amanhã" leva a data escolhida para a tela de horários', (
