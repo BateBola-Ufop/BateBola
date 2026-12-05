@@ -3,17 +3,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/page_body.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/data_hora.dart';
+import '../../../../core/utils/datas.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../data/quadras_repositorio.dart';
 import '../../domain/quadra.dart';
 import '../widgets/campo_foto.dart';
+import '../widgets/editor_janelas.dart';
 import '../widgets/quadra_carregada.dart';
 
-/// "Editar quadra" (T21; Figma P10): nome, descrição e foto. Os horários
-/// ficam em "Disponibilidade da quadra".
+/// Edita os dados, a foto, os horários e as datas bloqueadas da quadra.
 class EditarQuadraPage extends StatelessWidget {
   const EditarQuadraPage({super.key, required this.quadraId});
 
@@ -42,10 +45,11 @@ class _FormularioState extends State<_Formulario> {
   late final _nome = TextEditingController(text: widget.quadra.nome);
   late final _descricao = TextEditingController(text: widget.quadra.descricao);
   late final _foto = EstadoFoto(atual: widget.quadra.fotoUrl);
+  late final List<(int, int)?> _janelas = janelasDaQuadra(widget.quadra);
 
-  /// Erro do banco no nome (nome repetido), mostrado no próprio campo.
   String? _erroNome;
   String? _erroSalvar;
+  String? _erroJanelas;
   bool _salvando = false;
 
   @override
@@ -56,8 +60,9 @@ class _FormularioState extends State<_Formulario> {
   }
 
   Future<void> _salvar() async {
-    _erroNome = null;
-    if (!_formKey.currentState!.validate()) return;
+    setState(() => _erroJanelas = validarJanelas(_janelas));
+    if (_erroJanelas != null || !_formKey.currentState!.validate()) return;
+
     setState(() {
       _salvando = true;
       _erroSalvar = null;
@@ -67,7 +72,7 @@ class _FormularioState extends State<_Formulario> {
         id: widget.quadra.id,
         nome: _nome.text.trim(),
         descricao: _descricao.text.trim(),
-        janelas: widget.quadra.janelas,
+        janelas: janelasDoEditor(_janelas),
         foto: _foto.nova,
         removerFoto: _foto.remover,
       );
@@ -82,7 +87,7 @@ class _FormularioState extends State<_Formulario> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _erroSalvar = 'Não foi possível salvar a quadra. Tente de novo.';
+        _erroSalvar = 'Não foi possível salvar as alterações. Tente de novo.';
         _salvando = false;
       });
       return;
@@ -93,6 +98,11 @@ class _FormularioState extends State<_Formulario> {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final fechados = [
+      for (final dia in ordemDosDias)
+        if (_janelas[dia] == null) diasDaSemana[dia],
+    ];
     final formulario = Form(
       key: _formKey,
       child: Column(
@@ -122,6 +132,53 @@ class _FormularioState extends State<_Formulario> {
             maxLength: 500,
             textInputAction: TextInputAction.newline,
           ),
+        ],
+      ),
+    );
+
+    return PageBody(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TituloPagina(titulo: 'Editar quadra', subtitulo: widget.quadra.nome),
+          const SizedBox(height: AppSpacing.lg),
+          DuasColunas(
+            flexEsquerda: 3,
+            flexDireita: 2,
+            esquerda: formulario,
+            direita: CartaoFotoEdicao(
+              estado: _foto,
+              onMudou: () => setState(() {}),
+              habilitado: !_salvando,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text('Horários de funcionamento', style: text.titleLarge),
+          const SizedBox(height: AppSpacing.sm),
+          EditorJanelas(
+            janelas: _janelas,
+            onChanged: (dia, faixa) => setState(() {
+              _janelas[dia] = faixa;
+              _erroJanelas = null;
+            }),
+          ),
+          if (fechados.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            CaixaInfo(
+              titulo: fechados.length == 7
+                  ? 'Todos os dias fechados'
+                  : '${fechados.join(', ')} · fechado',
+              texto: 'Nenhum horário disponível para reserva nesse dia.',
+            ),
+          ],
+          if (_erroJanelas case final erro?) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              erro,
+              key: const Key('erro-horarios'),
+              style: const TextStyle(color: AppColors.required),
+            ),
+          ],
           if (_erroSalvar case final erro?) ...[
             const SizedBox(height: AppSpacing.md),
             CaixaInfo(titulo: 'Alterações não salvas', texto: erro, erro: true),
@@ -146,28 +203,229 @@ class _FormularioState extends State<_Formulario> {
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.xl),
+          const Divider(),
+          const SizedBox(height: AppSpacing.lg),
+          _GerenciadorDatasBloqueadas(quadraId: widget.quadra.id),
         ],
       ),
     );
+  }
+}
 
-    return PageBody(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TituloPagina(titulo: 'Editar quadra', subtitulo: widget.quadra.nome),
-          const SizedBox(height: AppSpacing.lg),
-          DuasColunas(
-            flexEsquerda: 3,
-            flexDireita: 2,
-            esquerda: formulario,
-            direita: CartaoFotoEdicao(
-              estado: _foto,
-              onMudou: () => setState(() {}),
-              habilitado: !_salvando,
-            ),
+class _GerenciadorDatasBloqueadas extends StatefulWidget {
+  const _GerenciadorDatasBloqueadas({required this.quadraId});
+
+  final String quadraId;
+
+  @override
+  State<_GerenciadorDatasBloqueadas> createState() =>
+      _GerenciadorDatasBloqueadasState();
+}
+
+class _GerenciadorDatasBloqueadasState
+    extends State<_GerenciadorDatasBloqueadas> {
+  late Future<List<DateTime>> _datasBloqueadas;
+  bool _alterando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  void _carregar() {
+    _datasBloqueadas = QuadrasRepositorio.atual.datasBloqueadas(
+      widget.quadraId,
+    );
+  }
+
+  Future<void> _bloquearData() async {
+    final hoje = hojeEmBrasilia();
+    final data = await showDatePicker(
+      context: context,
+      initialDate: hoje,
+      firstDate: hoje,
+      lastDate: DateTime(2100),
+      helpText: 'Selecione a data para bloquear',
+      cancelText: 'Cancelar',
+      confirmText: 'Continuar',
+    );
+    if (data == null || !mounted) return;
+
+    final List<DateTime> existentes;
+    try {
+      existentes = await _datasBloqueadas;
+    } catch (_) {
+      if (!mounted) return;
+      _avisar('Não foi possível verificar as datas bloqueadas.');
+      return;
+    }
+    if (!mounted) return;
+    if (existentes.any(
+      (existente) =>
+          existente.year == data.year &&
+          existente.month == data.month &&
+          existente.day == data.day,
+    )) {
+      _avisar('Essa data já está bloqueada.');
+      return;
+    }
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Bloquear esta data?'),
+        content: const Text(
+          'A quadra não aparecerá para novas reservas nessa data. '
+          'As reservas já realizadas serão mantidas.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: const Key('confirmar-bloqueio-data'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Bloquear data'),
           ),
         ],
       ),
+    );
+    if (confirmar != true || !mounted) return;
+
+    setState(() => _alterando = true);
+    try {
+      await QuadrasRepositorio.atual.bloquearData(
+        quadraId: widget.quadraId,
+        data: data,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _alterando = false);
+      _avisar('Não foi possível bloquear a data.');
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _alterando = false;
+      _carregar();
+    });
+  }
+
+  Future<void> _desbloquearData(DateTime data) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Liberar esta data?'),
+        content: const Text(
+          'Novas reservas voltarão a ser permitidas. '
+          'As reservas já realizadas serão mantidas.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: Key('confirmar-liberacao-data:${Datas.iso(data)}'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Liberar data'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true || !mounted) return;
+
+    setState(() => _alterando = true);
+    try {
+      await QuadrasRepositorio.atual.desbloquearData(
+        quadraId: widget.quadraId,
+        data: data,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _alterando = false);
+      _avisar('Não foi possível liberar a data.');
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _alterando = false;
+      _carregar();
+    });
+  }
+
+  void _avisar(String mensagem) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(mensagem)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.sm,
+          children: [
+            Text('Datas bloqueadas', style: text.titleLarge),
+            OutlinedButton.icon(
+              key: const Key('bloquear-data'),
+              onPressed: _alterando ? null : _bloquearData,
+              icon: const Icon(Icons.event_busy),
+              label: const Text('Bloquear uma data'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'As reservas existentes são mantidas; o bloqueio impede apenas '
+          'novas reservas.',
+          style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        FutureBuilder<List<DateTime>>(
+          future: _datasBloqueadas,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Text(
+                'Não foi possível carregar as datas bloqueadas.',
+              );
+            }
+            if (!snapshot.hasData) {
+              return const LinearProgressIndicator();
+            }
+            if (snapshot.data!.isEmpty) {
+              return const Text('Nenhuma data bloqueada.');
+            }
+            return Column(
+              children: [
+                for (final data in snapshot.data!)
+                  ListTile(
+                    key: ValueKey('data-bloqueada:${Datas.iso(data)}'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_busy),
+                    title: Text(Datas.diaPorExtensoComAno(data)),
+                    trailing: IconButton(
+                      key: Key('liberar-data:${Datas.iso(data)}'),
+                      tooltip: 'Liberar data',
+                      onPressed: _alterando
+                          ? null
+                          : () => _desbloquearData(data),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }

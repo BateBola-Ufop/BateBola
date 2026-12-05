@@ -71,6 +71,7 @@ void main() {
     expect(find.text('Publicada'), findsNWidgets(2));
     expect(find.text('Desativada'), findsOneWidget);
     expect(find.text('2 quadras publicadas · 1 desativada'), findsOneWidget);
+    expect(find.text('Horários'), findsNothing);
   });
 
   testWidgets('sem quadras, convida a anunciar a primeira', (tester) async {
@@ -131,6 +132,8 @@ void main() {
     await _abrirApp(tester);
     await _irPara(tester, '/proprietario/quadras/1/editar');
 
+    expect(find.text('Horários de funcionamento'), findsOneWidget);
+    expect(find.byKey(const Key('bloquear-data')), findsOneWidget);
     await _tocar(tester, find.byKey(const Key('salvar')));
 
     expect(find.text('Já existe uma quadra com esse nome'), findsNothing);
@@ -147,6 +150,8 @@ void main() {
       find.byType(TextFormField).at(1),
       'Nova descrição da Quadra 1',
     );
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await _tocar(tester, find.byKey(const Key('salvar')));
 
     // Editar não mexe nos horários.
@@ -252,13 +257,13 @@ void main() {
   testWidgets('"Usar ... em todos os dias abertos" copia o horário do primeiro '
       'dia aberto', (tester) async {
     await _abrirApp(tester);
-    await _irPara(tester, '/proprietario/quadras/1/horarios');
+    await _irPara(tester, '/proprietario/quadras/1/editar');
 
     // Quadra 1: segunda a sexta 8h–18h e sábado 8h–12h. O atalho usa o
     // horário de segunda (o primeiro dia aberto) também no sábado.
     expect(find.text('Usar 08:00–18:00 em todos os dias abertos'), findsOne);
     await _tocar(tester, find.byKey(const Key('repetir-horario')));
-    await _tocar(tester, find.byKey(const Key('salvar-horarios')));
+    await _tocar(tester, find.byKey(const Key('salvar')));
 
     expect(find.text('Alterações salvas'), findsOneWidget);
     final janelas = DadosSimulados.quadraPorId('1')!.janelas;
@@ -273,7 +278,7 @@ void main() {
   ) async {
     final hoje = hojeEmBrasilia();
     await _abrirApp(tester);
-    await _irPara(tester, '/proprietario/quadras/1/horarios');
+    await _irPara(tester, '/proprietario/quadras/1/editar');
 
     await _tocar(tester, find.byKey(const Key('bloquear-data')));
     await tester.tap(find.text('Continuar'));

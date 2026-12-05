@@ -219,9 +219,6 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
                       quadra: quadra,
                       onEditar: () =>
                           context.go(AppRoutes.editarQuadra(quadra.id)),
-                      onHorarios: () => context.go(
-                        AppRoutes.horariosDaQuadraProprietario(quadra.id),
-                      ),
                       onAlterarSituacao: () =>
                           quadra.ativa ? _desativar(quadra) : _ativar(quadra),
                       onExcluir: () => _confirmarRemocao(quadra),

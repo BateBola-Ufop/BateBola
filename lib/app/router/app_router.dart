@@ -19,7 +19,6 @@ import '../../features/auth/presentation/pages/entrar_page.dart';
 import '../../features/painel/presentation/pages/agendamentos_page.dart';
 import '../../features/painel/presentation/pages/detalhes_agendamento_page.dart';
 import '../../features/quadras/presentation/pages/anunciar_quadra_page.dart';
-import '../../features/quadras/presentation/pages/disponibilidade_page.dart';
 import '../../features/quadras/presentation/pages/editar_quadra_page.dart';
 import '../../features/quadras/presentation/pages/inicio_anuncio_page.dart';
 import '../../features/quadras/presentation/pages/painel_quadras_page.dart';
@@ -295,13 +294,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
             builder: (context, state) =>
                 EditarQuadraPage(quadraId: state.pathParameters['quadraId']!),
           ),
-          GoRoute(
-            path: AppRoutes.proprietarioQuadraHorarios,
-            builder: (context, state) => DisponibilidadePage(
-              quadraId: state.pathParameters['quadraId']!,
-            ),
-          ),
-          // Depois de "editar" e "horarios": só recebe os outros finais.
+          // Depois de "editar": só recebe os outros finais.
           GoRoute(
             path: AppRoutes.proprietarioQuadraResultado,
             builder: (context, state) => ResultadoQuadraPage(

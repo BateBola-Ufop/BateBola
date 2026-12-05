@@ -13,7 +13,6 @@ void main() {
     '/proprietario/anunciar',
     '/proprietario/quadras/nova',
     '/proprietario/quadras/1/editar',
-    '/proprietario/quadras/1/horarios',
     '/proprietario/quadras/1/publicada',
     '/proprietario/quadras/1/desativada',
     '/proprietario/agendamentos',
