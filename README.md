@@ -8,6 +8,22 @@ Clientes consultam as quadras e reservam horários sem precisar criar conta. Pro
 > Universidade Federal de Ouro Preto (UFOP) · ICEA/DECSI · 2026/2
 > Prof. Igor Muzetti Pereira
 
+🌐 **Aplicação publicada:** https://batebola-ufop.github.io/BateBola/
+
+---
+
+## 📌 Situação atual
+
+| Parte | Situação |
+|---|---|
+| Telas do cliente: quadras, horários livres, reserva e confirmação | Prontas |
+| Painel do proprietário: cadastrar, editar, desativar e horários de funcionamento | Pronto |
+| Banco no Supabase: tabelas, regras de acesso (RLS) e funções de reserva e de horários livres | Pronto |
+| Ligação das telas ao Supabase | Em andamento: as telas ainda usam [dados simulados](docs/dados-simulados.md) |
+| Login do proprietário, lista de agendamentos e relatório por período | Em andamento |
+
+O rodapé da aplicação mostra a versão e o commit publicados (por exemplo `Versão 1.0.0 (a1b2c3d)`), para conferir o que está no ar.
+
 ---
 
 ## ✨ Funcionalidades
@@ -31,9 +47,11 @@ Clientes consultam as quadras e reservam horários sem precisar criar conta. Pro
 
 | Camada | Ferramenta |
 |---|---|
-| Interface | [Flutter](https://flutter.dev) (Web) |
-| Banco de dados e login | [Supabase](https://supabase.com) (PostgreSQL + Auth) |
-| Hospedagem | GitHub Pages |
+| Interface | [Flutter](https://flutter.dev) 3.50.1 (Web), Dart 3.14 |
+| Rotas | `go_router`, com `#` na URL |
+| Idioma, datas e máscaras | `intl` (pt-BR, horário de Brasília), `mask_text_input_formatter` |
+| Banco de dados e login | [Supabase](https://supabase.com) (PostgreSQL + Auth), migrações pela Supabase CLI |
+| CI e hospedagem | GitHub Actions e GitHub Pages |
 | Protótipo | Figma |
 | Cronograma | GanttProject |
 
@@ -42,22 +60,22 @@ Clientes consultam as quadras e reservam horários sem precisar criar conta. Pro
 ## 📁 Estrutura
 
 ```
-batebola/
+BateBola/
 ├── lib/
 │   ├── main.dart
-│   ├── app/            # rotas e tema
-│   ├── core/           # cliente Supabase, utilitários, widgets comuns
+│   ├── app/            # app e rotas
+│   ├── core/           # layout, tema, utilitários, widgets comuns e versão
 │   └── features/
-│       ├── quadras/        # cliente: lista de quadras
-│       ├── agendamento/    # cliente: horários e reserva
+│       ├── agendamento/    # cliente: quadras, horários, reserva e confirmação
+│       ├── quadras/        # proprietário: painel e formulário de quadras
 │       ├── auth/           # proprietário: login
-│       ├── painel/         # proprietário: quadras e reservas
+│       ├── painel/         # proprietário: agendamentos
 │       └── relatorios/     # proprietário: relatório por período
 ├── supabase/
-│   ├── migrations/     # criação das tabelas e regras de acesso
-│   └── seed.sql        # dados de exemplo
+│   ├── migrations/     # tabelas, regras de acesso e funções
+│   └── seeds/          # dados de exemplo
 ├── test/
-├── docs/               # entregáveis do projeto
+├── docs/               # resumos dos entregáveis e guias
 └── web/
 ```
 
@@ -76,21 +94,31 @@ batebola/
 ### 1. Clonar
 ```bash
 git clone https://github.com/BateBola-Ufop/BateBola.git
-cd batebola
+cd BateBola
 flutter pub get
 ```
 
 ### 2. Configurar o Supabase
 1. No painel do Supabase, abra **SQL Editor**.
-2. Rode, em ordem, os arquivos de `supabase/migrations/`.
-3. (Opcional) Rode o `supabase/seed.sql` para ter quadras de exemplo.
-4. Em **Project Settings → API**, copie a **Project URL** e a **anon public key**.
+2. Rode, em ordem, os arquivos de `supabase/migrations/` (ou `npx supabase db push`, com a Supabase CLI ligada ao projeto).
+3. (Opcional) Rode o `supabase/seeds/seed_v1.sql` para ter quadras de exemplo.
+4. Em **Project Settings → Data API**, copie a **Project URL**; em **API Keys**, a chave **publishable** (antiga `anon`).
 
-### 3. Executar
+Sem as chaves, a aplicação abre do mesmo jeito, com os dados simulados.
+
+### 3. Executar e testar
 ```bash
 flutter run -d chrome \
   --dart-define=SUPABASE_URL=https://SEU-PROJETO.supabase.co \
   --dart-define=SUPABASE_ANON_KEY=SUA_ANON_KEY
+```
+
+Para rodar as mesmas verificações do CI:
+
+```bash
+dart format --set-exit-if-changed lib test
+flutter analyze
+flutter test
 ```
 
 > ⚠️ Nunca coloque a chave `service_role` no código nem no repositório. A aplicação web usa apenas a chave pública (`anon`).
@@ -149,6 +177,7 @@ Resumos dos entregáveis de gerência de projeto, em [`docs/`](docs/):
 - [Cronograma](docs/cronograma.md)
 - [Custos](docs/custos.md)
 - [Riscos](docs/riscos.md)
+- Guias do código: [rotas](docs/rotas.md), [componentes](docs/componentes.md), [dados simulados](docs/dados-simulados.md), [idioma e datas](docs/idioma-e-datas.md) e [modelo do banco](docs/db/schema_bate_bola.md)
 
 ---
 
