@@ -40,6 +40,7 @@ do arquivo **Bate Bola** no Figma.
 
 | Componente | Onde fica | Para quê |
 | --- | --- | --- |
+| Animação dos modais | `core/widgets/animacao_modal.dart` (`mostrarModalAnimado`) | Todos os modais abrem com fade e crescendo um pouco (no centro) ou descendo (modal de busca), em 260 ms; com "reduzir movimento" no aparelho, só o fade |
 | Alert Box | `core/widgets/app_alert_box.dart` (`mostrarAlerta`) | Aviso com ícone, título, mensagem, botão principal e "Fechar". Usado nos erros da reserva |
 | Modal Sheet | `core/widgets/app_modal_sheet.dart` (`mostrarModalSheet`) | Janela com título, conteúdo e dois botões. Usada no convite da reserva confirmada |
 | Modal de busca | `features/agendamento/presentation/widgets/modal_busca.dart` | Abre ao tocar na busca do topo: nome, data e atalhos Hoje/Amanhã |

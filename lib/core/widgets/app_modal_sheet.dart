@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'animacao_modal.dart';
 
 /// Janela do Figma ("Modal Sheet"): título, subtítulo, botão de fechar,
 /// conteúdo e, embaixo, um botão de texto e um botão principal lado a lado.
@@ -15,8 +16,8 @@ Future<bool> mostrarModalSheet(
   required String rotuloPrincipal,
   String rotuloSecundario = 'Fechar',
 }) async {
-  final escolha = await showDialog<bool>(
-    context: context,
+  final escolha = await mostrarModalAnimado<bool>(
+    context,
     builder: (context) => AppModalSheet(
       titulo: titulo,
       subtitulo: subtitulo,
