@@ -468,6 +468,34 @@ class DadosSimulados {
         reserva.id: [for (final c in lista) c.nome],
   };
 
+  /// Jogos de hoje em diante em que o telefone confirmou presença como
+  /// convidado. O nome em cada reserva é o primeiro nome de quem reservou.
+  static List<Reserva> reservasComoConvidado(String telefone) {
+    var digitos = telefone.replaceAll(RegExp(r'\D'), '');
+    if ((digitos.length == 12 || digitos.length == 13) &&
+        digitos.startsWith('55')) {
+      digitos = digitos.substring(2);
+    }
+    final hojeData = hoje();
+    return [
+      for (final reserva in _todasAsReservas())
+        if (!reserva.horario.data.isBefore(hojeData) &&
+            (_convidados[reserva.id] ?? const []).any(
+              (c) => c.telefone == digitos,
+            ))
+          Reserva(
+            id: reserva.id,
+            codigo: reserva.codigo,
+            horario: reserva.horario,
+            nomeCliente: primeiroNome(reserva.nomeCliente),
+            telefone: digitos,
+          ),
+    ]..sort((a, b) {
+      final porData = a.horario.data.compareTo(b.horario.data);
+      return porData != 0 ? porData : a.horario.hora.compareTo(b.horario.hora);
+    });
+  }
+
   /// Reservas do telefone de hoje em diante, em ordem (Minhas reservas).
   static List<Reserva> consultarReservas({required String telefone}) {
     final digitos = telefone.replaceAll(RegExp(r'\D'), '');
