@@ -63,6 +63,7 @@ void main() {
 
     expect(find.text('Reserva confirmada'), findsOneWidget);
     expect(find.textContaining('Maria da Silva'), findsOneWidget);
+    expect(find.byKey(const Key('google-agenda')), findsOneWidget);
   });
 
   testWidgets(

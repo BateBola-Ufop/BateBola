@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/page_body.dart';
@@ -8,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../domain/google_agenda.dart';
 import '../../domain/reserva.dart';
 import '../widgets/resumo_horario.dart';
 
@@ -68,6 +70,15 @@ class ConfirmacaoPage extends StatelessWidget {
               style: text.bodyLarge,
             ),
             const SizedBox(height: AppSpacing.lg),
+            AppSecondaryButton(
+              key: const Key('google-agenda'),
+              label: 'Adicionar ao Google Agenda',
+              onPressed: () => launchUrl(
+                linkGoogleAgenda(reserva),
+                webOnlyWindowName: '_blank',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
             AppPrimaryButton(
               label: 'Voltar às quadras',
               onPressed: () => context.go(AppRoutes.quadras),
