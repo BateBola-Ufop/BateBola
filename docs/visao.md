@@ -14,11 +14,11 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | --- | --- |
 | P1 | Aplicação Flutter Web responsiva, sem publicação em lojas de aplicativos |
 | P2 | Supabase e hospedagem disponíveis; plano gratuito suficiente no desenvolvimento |
-| P3 | Um único espaço esportivo, com um proprietário e uma ou mais quadras |
+| P3 | Um ou mais espaços esportivos, cada um com seu proprietário e suas quadras; o cliente vê as quadras de todos (mudança #112) |
 | P4 | O cliente é identificado pelo telefone; o limite de 2 horários por dia é por telefone |
 | P5 | Horários de 1 hora cheia (ex.: 08:00 às 09:00), dentro do funcionamento definido pelo proprietário |
 | P6 | Sem pagamento pelo sistema; o pagamento é combinado com o proprietário |
-| P7 | A conta do proprietário é criada pela equipe; não há cadastro aberto de proprietários |
+| P7 | O proprietário cria a própria conta pelo site e só vê e gerencia as próprias quadras e reservas (mudança #112; antes, a conta era criada pela equipe) |
 | P8 | O acesso à internet é responsabilidade dos usuários |
 | P9 | 5 integrantes, 4 horas por dia útil cada |
 | P10 | Não se reserva horário que já começou; a hora de referência é a de Brasília, não a do computador de quem acessa |
@@ -54,6 +54,7 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | RF09 | Definir dias e horários de funcionamento de cada quadra e deixá-la indisponível | Proprietário |
 | RF10 | Consultar as reservas, com filtro por data e por quadra | Proprietário |
 | RF11 | Relatório de locações por período, com quadra, data, horário, nome e telefone | Proprietário |
+| RF12 | Cadastro do proprietário pelo site (nome do espaço, e-mail e senha), com acesso só às próprias quadras e reservas (mudança #112) | Proprietário |
 
 ## Histórias de usuário (escopo desta versão)
 

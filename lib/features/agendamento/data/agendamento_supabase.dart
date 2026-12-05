@@ -22,6 +22,10 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
   /// é uma chamada ao banco, então a busca para antes do horizonte de 30 dias.
   static const _diasParaProcurar = 7;
 
+  /// Colunas lidas pelo cliente, com o nome do espaço do proprietário.
+  static const _colunasPublicas =
+      'id, nome, descricao, ativa, proprietarios(nome_espaco)';
+
   @override
   DateTime hoje() => hojeEmBrasilia();
 
@@ -29,9 +33,9 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
   Future<List<Quadra>> buscarQuadrasAtivas() async {
     final linhas = await _db
         .from('quadras')
-        .select('id, nome, descricao, ativa')
+        .select(_colunasPublicas)
         // Filtra aqui também: logado como proprietário, o RLS devolve
-        // todas as quadras, inclusive as desativadas.
+        // também as quadras desativadas dele.
         .eq('ativa', true)
         .isFilter('excluida_em', null)
         .order('nome', ascending: true);
@@ -42,7 +46,7 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
   Future<Quadra?> buscarQuadra(String id) async {
     final linha = await _db
         .from('quadras')
-        .select('id, nome, descricao, ativa')
+        .select(_colunasPublicas)
         .eq('id', id)
         .eq('ativa', true)
         .isFilter('excluida_em', null)
@@ -112,7 +116,12 @@ Quadra quadraDaLinha(Map<String, dynamic> linha) => Quadra(
   nome: linha['nome'] as String,
   descricao: (linha['descricao'] as String?) ?? '',
   ativa: (linha['ativa'] as bool?) ?? true,
+  nomeEspaco: _nomeEspaco(linha['proprietarios']),
 );
+
+String _nomeEspaco(Object? proprietario) => proprietario is Map
+    ? ((proprietario['nome_espaco'] as String?) ?? '').trim()
+    : '';
 
 /// Data no formato do Postgres (`2026-12-05`).
 String dataDoBanco(DateTime data) =>

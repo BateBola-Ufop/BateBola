@@ -24,7 +24,10 @@ Usuários do Supabase Auth que têm acesso à área restrita. O e-mail fica em `
 | Coluna | Tipo | Observação |
 | --- | --- | --- |
 | `user_id` | uuid | Chave primária e FK para `auth.users` (`on delete cascade`) |
+| `nome_espaco` | text | Nome do espaço, 2 a 80 caracteres; aparece para o cliente no cartão da quadra (RF12) |
 | `created_at` | timestamptz | |
+
+A linha é criada pelo gatilho `proprietarios_criar_no_cadastro` quando a conta é criada pelo site com os metadados `tipo = proprietario` (RF12, migração `20261205200000_proprietario_cadastro.sql`).
 
 ### 2.2 `quadras` (RF01, RF08, RF09)
 
@@ -34,10 +37,11 @@ Usuários do Supabase Auth que têm acesso à área restrita. O e-mail fica em `
 | `nome` | text | 1 a 80 caracteres |
 | `descricao` | text | Até 500 caracteres |
 | `ativa` | boolean | Disponível ou indisponível para agendamento (RF09) |
+| `proprietario_id` | uuid | Dono da quadra, FK para `proprietarios`; padrão `auth.uid()` (RF12) |
 | `excluida_em` | timestamptz | Remoção lógica (RF08): preserva o histórico dos relatórios |
 | `created_at`, `updated_at` | timestamptz | `updated_at` é mantido por trigger |
 
-O nome da quadra é único entre as quadras não removidas, sem diferenciar maiúsculas de minúsculas (índice `quadras_nome_unico`).
+O nome da quadra é único entre as quadras não removidas **do mesmo proprietário**, sem diferenciar maiúsculas de minúsculas (índice `quadras_nome_unico`).
 
 ### 2.3 `disponibilidades` (RF09, CT07)
 
@@ -115,6 +119,8 @@ O telefone é normalizado antes de gravar: ficam só os dígitos e, se sobrarem 
 ### Funções auxiliares
 
 - `is_proprietario()`: devolve se o usuário logado está em `proprietarios`. É usada pelas policies.
+- `e_dono_da_quadra(quadra_id)`: devolve se a quadra é do proprietário logado. Filtra `disponibilidades` e `agendamentos` por dono.
+- `criar_proprietario_no_cadastro()`: gatilho em `auth.users` que cria a linha em `proprietarios` no cadastro pelo site.
 - `set_updated_at()`: trigger que atualiza `quadras.updated_at`.
 
 ## 5. Permissões e RLS (RNF06, RNF07)
@@ -123,19 +129,27 @@ Projetos novos do Supabase não expõem tabelas do schema `public` à Data API a
 
 | Papel | `quadras` | `disponibilidades` | `agendamentos` | `proprietarios` |
 | --- | --- | --- | --- | --- |
-| Anônimo | Lê só as ativas e não removidas | Nada | Nada | Nada |
-| Proprietário (`is_proprietario()`) | Tudo | Tudo | Lê e apaga | Nada pela API |
+| Anônimo | Lê só as ativas e não removidas | Nada | Nada | Lê `user_id` e `nome_espaco` |
+| Proprietário | Tudo nas **próprias** quadras; lê as ativas dos outros como o público | Tudo nas próprias quadras | Lê e apaga os das próprias quadras | Lê `user_id` e `nome_espaco` |
 
 - Ninguém insere em `agendamentos` pela API direta: o cliente usa `agendar_horario()`.
-- `proprietarios` não tem policy: só as funções `security definer` a leem.
+- `proprietarios` só expõe `user_id` e `nome_espaco`; ninguém grava nela pela API, só o gatilho do cadastro.
 - O proprietário pode apagar um agendamento (erro, desistência ou agendamento indevido), e isso libera o horário.
 
 ## 6. Implantação
 
-A conta do proprietário é criada pela equipe (P7): crie o usuário em **Authentication > Users** e registre o `uuid` dele. É um dado de implantação, não uma mudança de schema, então não precisa virar migration.
+O proprietário se cadastra pelo site (`/proprietario/cadastro`, P7 revisada). Para funcionar no Supabase:
+
+1. Rodar a migração `supabase/migrations/20261205200000_proprietario_cadastro.sql` (SQL Editor ou `supabase db push`).
+2. Em **Authentication > Sign In / Providers**, deixar **Allow new users to sign up** ligado.
+3. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
+
+Uma conta criada à mão em **Authentication > Users** continua podendo virar proprietária:
 
 ```sql
-insert into public.proprietarios (user_id) values ('<uuid do usuário criado no Auth>');
+insert into public.proprietarios (user_id, nome_espaco)
+select id, 'Nome do espaço' from auth.users where email = 'email@exemplo.com'
+on conflict (user_id) do nothing;
 ```
 
 ## 7. Comportamentos decididos
@@ -179,3 +193,4 @@ order by a.data, a.hora_inicio, q.nome;
 | RF09 Disponibilizar quadras | `disponibilidades` e `quadras.ativa` |
 | RF10 Consultar agendamentos | `agendamentos` (leitura pelo proprietário) e seus índices |
 | RF11 Relatório de locações | Consulta da seção 8 |
+| RF12 Cadastro do proprietário | Gatilho `proprietarios_criar_no_cadastro`, `quadras.proprietario_id` e policies por dono |

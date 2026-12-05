@@ -11,6 +11,7 @@ import '../../features/agendamento/presentation/pages/lista_quadras_page.dart';
 import '../../features/agendamento/presentation/pages/reserva_page.dart';
 import '../../features/agendamento/presentation/widgets/modal_busca.dart';
 import '../../features/auth/data/autenticacao.dart';
+import '../../features/auth/presentation/pages/cadastro_page.dart';
 import '../../features/auth/presentation/pages/entrar_page.dart';
 import '../../features/painel/presentation/pages/agendamentos_page.dart';
 import '../../features/painel/presentation/pages/detalhes_agendamento_page.dart';
@@ -69,7 +70,10 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
     refreshListenable: auth,
     redirect: (context, state) {
       final caminho = state.uri.path;
-      final entrando = caminho == AppRoutes.proprietarioEntrar;
+      // Entrar e se cadastrar são as duas telas públicas do proprietário.
+      final entrando =
+          caminho == AppRoutes.proprietarioEntrar ||
+          caminho == AppRoutes.proprietarioCadastro;
       final areaRestrita = caminho.startsWith('/proprietario/') && !entrando;
       if (areaRestrita && !auth.logado) {
         return Uri(
@@ -190,6 +194,10 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
             path: AppRoutes.proprietarioEntrar,
             builder: (context, state) =>
                 EntrarPage(destino: state.uri.queryParameters['de']),
+          ),
+          GoRoute(
+            path: AppRoutes.proprietarioCadastro,
+            builder: (context, state) => const CadastroPage(),
           ),
         ],
       ),

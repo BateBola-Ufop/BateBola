@@ -107,11 +107,17 @@ class QuadrasSupabase implements QuadrasRepositorio {
       'id, nome, descricao, ativa, '
       'disponibilidades(dia_semana, hora_inicio, hora_fim)';
 
+  /// Id do proprietário logado. O RLS também deixa o proprietário ler as
+  /// quadras ativas dos outros espaços (a leitura pública), então o painel
+  /// filtra pelo dono (T68).
+  String get _dono => _db.auth.currentUser?.id ?? '';
+
   @override
   Future<List<Quadra>> todas() async {
     final linhas = await _db
         .from('quadras')
         .select(_colunas)
+        .eq('proprietario_id', _dono)
         .isFilter('excluida_em', null)
         .order('nome', ascending: true);
     return [for (final linha in linhas) quadraComJanelas(linha)];
@@ -123,6 +129,7 @@ class QuadrasSupabase implements QuadrasRepositorio {
         .from('quadras')
         .select(_colunas)
         .eq('id', id)
+        .eq('proprietario_id', _dono)
         .isFilter('excluida_em', null)
         .maybeSingle();
     return linha == null ? null : quadraComJanelas(linha);
@@ -187,7 +194,7 @@ class QuadrasSupabase implements QuadrasRepositorio {
     ]);
   }
 
-  /// 23505 = violação de índice único (o nome da quadra).
+  /// 23505 = violação de índice único (o nome da quadra, por proprietário).
   Exception _traduzir(PostgrestException erro) =>
       erro.code == '23505' ? const NomeQuadraEmUsoException() : erro;
 }
