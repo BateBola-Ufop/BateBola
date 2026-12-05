@@ -19,12 +19,13 @@ Clientes consultam as quadras e reservam horários sem precisar criar conta. Pro
 |---|---|
 | Telas do cliente: quadras, horários livres, reserva e confirmação | Prontas, ligadas ao Supabase |
 | Login do proprietário e área restrita | Pronto |
+| Cadastro do proprietário pelo site, cada um com as próprias quadras | Pronto |
 | Painel do proprietário: cadastrar, editar, desativar e horários de funcionamento | Pronto, ligado ao Supabase |
 | Agendamentos com filtros, relatório por período e exportação em CSV | Pronto |
 | Visão geral, detalhes do agendamento e “Adicionar ao Google Agenda” | Pronto |
 | Banco no Supabase: tabelas, regras de acesso (RLS) e funções de reserva e de horários livres | Pronto |
 
-O rodapé da aplicação mostra a versão e o commit publicados (por exemplo `Versão 1.3.0 (a1b2c3d)`), para conferir o que está no ar.
+O rodapé da aplicação mostra a versão e o commit publicados (por exemplo `Versão 1.9.0 (a1b2c3d)`), para conferir o que está no ar.
 
 ---
 
@@ -37,7 +38,9 @@ O rodapé da aplicação mostra a versão e o commit publicados (por exemplo `Ve
 - Limite de **2 reservas por dia** por telefone
 
 ### Proprietário (com login)
+- Criar a própria conta pelo site (nome do espaço, e-mail e senha)
 - Entrar com e-mail e senha
+- Ver e gerenciar **só as próprias quadras e reservas**
 - Cadastrar, editar e desativar quadras
 - Definir os horários de funcionamento
 - Consultar as reservas de cada quadra

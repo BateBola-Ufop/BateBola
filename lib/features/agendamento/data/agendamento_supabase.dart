@@ -109,6 +109,40 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
       horario: horario,
       nomeCliente: nome.trim(),
       telefone: somenteDigitos(telefone),
+      codigo: (linha['codigo'] as String?) ?? '',
+    );
+  }
+
+  @override
+  Future<Reserva?> consultarReserva({
+    required String telefone,
+    required String codigo,
+  }) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'consultar_reserva',
+      params: {
+        'p_telefone': telefone,
+        'p_codigo': normalizarCodigoReserva(codigo),
+      },
+    );
+    if (linhas.isEmpty) return null;
+    final linha = linhas.first as Map<String, dynamic>;
+    final data = DateTime.parse(linha['data'] as String);
+    return Reserva(
+      id: linha['agendamento_id'] as String,
+      codigo: linha['codigo'] as String,
+      horario: HorarioEscolhido(
+        quadra: Quadra(
+          id: linha['quadra_id'] as String,
+          nome: linha['quadra_nome'] as String,
+          descricao: '',
+          nomeEspaco: ((linha['nome_espaco'] as String?) ?? '').trim(),
+        ),
+        data: DateTime(data.year, data.month, data.day),
+        hora: (linha['hora_inicio'] as num).toInt(),
+      ),
+      nomeCliente: linha['nome_cliente'] as String,
+      telefone: linha['telefone'] as String,
     );
   }
 }

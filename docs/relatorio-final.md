@@ -39,17 +39,18 @@ O enunciado permite que o grupo defina características do sistema, desde que re
 | --- | --- |
 | P1 | Aplicação Flutter Web responsiva, acessada pelo navegador do celular ou do computador, sem publicação em lojas de aplicativos |
 | P2 | Supabase e hospedagem disponíveis; plano gratuito suficiente no desenvolvimento |
-| P3 | Um único espaço esportivo, com um proprietário e uma ou mais quadras |
+| P3 | Um ou mais espaços esportivos, cada um com seu proprietário e suas quadras; o cliente vê as quadras de todos (revisada pela mudança #112) |
 | P4 | O cliente é identificado pelo telefone; o limite de 2 horários por dia é por telefone |
 | P5 | Horários de 1 hora cheia, dentro do funcionamento definido pelo proprietário |
 | P6 | Sem pagamento pelo sistema; o pagamento é combinado com o proprietário |
-| P7 | A conta do proprietário é criada pela equipe; não há cadastro aberto de proprietários |
+| P7 | O proprietário cria a própria conta pelo site e só vê e gerencia as próprias quadras e reservas (revisada pela mudança #112; antes, a conta era criada pela equipe) |
 | P8 | O acesso à internet é responsabilidade dos usuários |
 | P9 | 5 integrantes, 4 horas por dia útil cada |
 | P10 | Não é possível reservar um horário que já passou |
 | P11 | Reservas com até 30 dias de antecedência |
 | P12 | O nome do cliente precisa ter nome e sobrenome |
 | P13 | Quadras removidas são apenas desativadas, para preservar o histórico dos relatórios |
+| P14 | O cliente consulta as próprias reservas sem login, pelo aparelho ou pelo telefone + código da reserva (mudança #121) |
 
 | ID | Restrição |
 | --- | --- |
@@ -76,7 +77,7 @@ Define o problema, os dois perfis de usuário, a perspectiva do produto, as prem
 
 ### 3.2 Documento de requisitos
 
-11 requisitos funcionais (RF01–RF06 do cliente, RF07–RF11 do proprietário), 10 histórias de usuário no escopo (HU01–HU10), 8 cenários de teste (CT01–CT08) e 11 requisitos não funcionais (RNF01–RNF11). As histórias HU11–HU40 foram levantadas, mas ficaram fora do escopo desta versão.
+13 requisitos funcionais (RF01–RF06 e RF13 do cliente, RF07–RF12 do proprietário), 13 histórias de usuário no escopo (HU01–HU10, HU41 a HU43), 11 cenários de teste (CT01–CT11) e 11 requisitos não funcionais (RNF01–RNF11). As histórias HU11–HU40 foram levantadas, mas ficaram fora do escopo desta versão. RF12, HU41, HU42, CT09 e CT10 entraram pela mudança #112 (cadastro do proprietário); RF13, HU43 e CT11, pela mudança #121 (Minhas reservas).
 
 > **Documento completo:** [visao.md](visao.md), seções 4 e 5.
 
@@ -180,6 +181,7 @@ Toda funcionalidade nova passou por solicitação de mudança, com impacto em ho
 | Link de convite para informar os jogadores (#73) | 11–12 h; muda R7 e traz parte das HU23 e HU27 | Em análise |
 | Pagamento simulado | 10–11 h; muda P6 e traz a HU17 | Em análise |
 | Cadastro do proprietário pelo site, com cada proprietário vendo só as próprias quadras e reservas (#112) | Muda P3 e P7, cria o RF12, migração no banco com RLS por dono; R07 (privacidade) tratado no banco | Aprovada pela PM em 05/12 e implementada (T66 a T69) |
+| Minhas reservas: o cliente vê as próprias reservas sem login, pelo aparelho ou pelo telefone + código da reserva (#121) | Cria P14, RF13, HU43 e CT11; coluna `codigo` e função `consultar_reserva` no banco. Só telefone foi descartado por expor as reservas de outra pessoa (R07); SMS fica para a versão 2 | Aprovada pela PM em 05/12 e implementada (T71 a T73) |
 | Telas sociais do protótipo (perfil, seguidores, notificações) | Fora do escopo do enunciado | Adiadas para a versão 2 |
 
 ### 4.5 Comunicação e partes interessadas
@@ -188,7 +190,7 @@ Toda funcionalidade nova passou por solicitação de mudança, com impacto em ho
 | --- | --- | --- |
 | Professor | Aplicação dos conceitos do PMBOK e protótipo funcional | Verificação do TP (20 e 23/10), entregas no Moodle e apresentações (11 e 15/12) |
 | Equipe | Divisão justa do trabalho e prazo viável | Reunião semanal, quadro do projeto, issues e revisão de PRs |
-| Proprietário de quadra (usuário) | Agenda organizada e relatórios | Requisitos RF07–RF11 e teste com usuários |
+| Proprietário de quadra (usuário) | Agenda organizada, relatórios e autonomia para criar a própria conta | Requisitos RF07–RF12 e teste com usuários |
 | Cliente (usuário) | Reservar rápido, sem criar conta | Requisitos RF01–RF06, RNF04 e teste com usuários |
 
 > **A completar pelo grupo:** canal de comunicação usado no dia a dia e como foram tratados os conflitos e a carga de trabalho na semana da Prova 2 (04/12).
@@ -201,12 +203,16 @@ Cada semana fechou com uma ata: entregas, decisões, riscos revisados e ações 
 
 ### 4.7 Situação do produto em 05/12
 
-A versão **1.3.0** está publicada e ligada ao Supabase: os dados simulados ficaram só para desenvolvimento e testes. Entre 04 e 05/12 entraram 12 PRs (#93 a #104), e a `main` tem 99 testes automatizados passando.
+A versão **1.11.0** está publicada e ligada ao Supabase: os dados simulados ficaram só para desenvolvimento e testes. Entre 04 e 05/12 entraram os PRs #93 a #119 e a mudança Minhas reservas, com o design do Figma aplicado às telas do cliente, o cadastro do proprietário, a foto da quadra e a consulta das reservas pelo cliente, e a `main` tem 147 testes automatizados passando.
 
 | Parte | Situação |
 | --- | --- |
 | Lista de quadras, horários livres, reserva e confirmação (RF01–RF06) | Pronto, no Supabase (#98) |
 | Login do proprietário e proteção da área restrita (T18, T19) | Pronto (#99) |
+| Cadastro do proprietário pelo site, com cada um vendo só as próprias quadras e reservas (RF12, mudança #112) | Pronto, no Supabase (#117) |
+| Telas do cliente com o design do Figma: home, painel de horários, reserva, confirmação e busca | Prontas (#105, #107 a #111) |
+| Foto da quadra no cadastro do proprietário e no cartão do cliente | Pronto, no Supabase (#119) |
+| Minhas reservas: código na confirmação, reservas do aparelho e busca por telefone + código (RF13, mudança #121) | Pronto; depende da migração `20261205220000_minhas_reservas.sql` no Supabase |
 | Cadastro, edição, desativação e horários de funcionamento das quadras (RF07–RF09) | Pronto, no Supabase (#102) |
 | Lista de agendamentos com filtros e relatório por período (RF10, RF11) | Pronto (#100) |
 | Exportar o relatório em CSV (T33, opcional) | Pronto (#103) |
@@ -226,7 +232,7 @@ A versão **1.3.0** está publicada e ligada ao Supabase: os dados simulados fic
 | Data do M2 | 17/11 (original) · 02/12 (replanejado) | 03/12 com dados simulados; integração com o Supabase em 04/12 |
 | Horas do backlog | 235 h |  |
 | Desvio médio das estimativas por épico | até 25% |  |
-| Cenários de teste aprovados | 8 de 8 | 99 testes automatizados passando; CT01–CT08: **a completar** (T36) |
+| Cenários de teste aprovados | 8 de 8 (11 de 11 após as mudanças #112 e #121) | 147 testes automatizados passando; CT01–CT11: **a completar** (T36) |
 | Defeitos encontrados / corrigidos | – |  |
 | CPI e SPI no M3 | pelo menos 0,9 |  |
 

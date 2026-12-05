@@ -16,7 +16,9 @@ Uri linkGoogleAgenda(Reserva reserva) {
     'ctz': 'America/Sao_Paulo',
     'details':
         'Reserva feita no BateBola em nome de ${reserva.nomeCliente}. '
-        'Horário: ${horario.rotulo}.',
+        'Horário: ${horario.rotulo}.'
+        '${reserva.codigo.isEmpty ? '' : ' Código da reserva: ${reserva.codigo} '
+                  '(consulte em Minhas reservas com seu telefone).'}',
   });
 }
 

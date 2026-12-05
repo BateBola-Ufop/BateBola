@@ -37,4 +37,12 @@ abstract class AgendamentoRepositorio {
     required String nome,
     required String telefone,
   });
+
+  /// A reserva daquele telefone com aquele código, ou `null` (Minhas
+  /// reservas). Só telefone não basta: o código é o que prova que a pessoa
+  /// fez a reserva.
+  Future<Reserva?> consultarReserva({
+    required String telefone,
+    required String codigo,
+  });
 }

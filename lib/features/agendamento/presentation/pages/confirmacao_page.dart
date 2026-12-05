@@ -13,6 +13,7 @@ import '../../../../core/widgets/state_views.dart';
 import '../../domain/google_agenda.dart';
 import '../../domain/reserva.dart';
 import '../widgets/caixa_destaque.dart';
+import '../widgets/codigo_da_reserva.dart';
 import '../widgets/etapas_reserva.dart';
 
 /// Texto do convite para quem vai jogar junto.
@@ -104,6 +105,10 @@ class ConfirmacaoPage extends StatelessWidget {
         if (quadra.descricao.isNotEmpty)
           Text(quadra.descricao, style: text.bodyMedium),
         const SizedBox(height: AppSpacing.md),
+        if (reserva.codigo.isNotEmpty) ...[
+          CodigoDaReserva(codigo: reserva.codigo),
+          const SizedBox(height: AppSpacing.md),
+        ],
         CaixaDestaque(
           titulo: 'Responsável',
           texto:
@@ -111,8 +116,9 @@ class ConfirmacaoPage extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          'Guarde os dados da reserva e compartilhe o convite com quem vai '
-          'jogar.',
+          'Guarde o código: com ele e o seu telefone você vê a reserva em '
+          'Minhas reservas, de qualquer aparelho. Compartilhe o convite com '
+          'quem vai jogar.',
           style: text.bodyMedium,
         ),
         const SizedBox(height: AppSpacing.md),

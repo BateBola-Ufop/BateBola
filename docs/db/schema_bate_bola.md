@@ -10,7 +10,7 @@ Nesta versão o cliente não tem conta nem tabela própria (R5): o **nome e o te
 
 ## 1. Antes de aplicar
 
-1. Em **Authentication**, desligue a opção **Allow new users to sign up** (premissa P7: a conta do proprietário é criada pela equipe).
+1. Em **Authentication > Sign In / Providers**, deixe **Allow new users to sign up** **ligado**: o proprietário cria a própria conta pelo site (P7 revisada, mudança #112). Com essa opção desligada, o cadastro mostra "O cadastro de novos proprietários está desativado no momento". A versão anterior desta instrução mandava desligar, porque a conta era criada pela equipe.
 2. **Não** desative o provedor de e-mail: o proprietário entra com e-mail e senha.
 3. O schema deve ficar como migration versionada em `supabase/migrations/<timestamp>_schema_inicial.sql`.
 4. Se o projeto já tem estas tabelas (por exemplo, veio de `supabase db pull`), **não rode o arquivo `schema_quadras_tenis.sql` de novo**. Nunca edite uma migration já aplicada: mudanças de schema entram em migrations novas.
@@ -74,6 +74,7 @@ Exemplo: segunda a sexta, das 8h às 18h, são cinco linhas (`dia_semana` de 1 a
 | `hora_fim` | smallint | Gerada: `hora_inicio + 1` |
 | `nome_cliente` | text | 5 a 120 caracteres e ao menos um espaço (nome completo, RF03) |
 | `telefone_cliente` | text | Só dígitos, 10 ou 11 (DDD + número) |
+| `codigo` | text | Código da reserva, 6 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (sem 0/O e 1/I/L). Gerado pelo banco (`gerar_codigo_reserva()`); único por telefone (RF13, mudança #121) |
 | `created_at` | timestamptz | |
 
 A duração é fixa em 1 hora (P5, R6), por isso só existe `hora_inicio`.
@@ -107,7 +108,7 @@ Quando uma regra é violada, o erro é do tipo `P0001`, com a mensagem em portug
 
 ## 4. Funções expostas ao cliente (sem login)
 
-O cliente nunca lê a tabela `agendamentos` (RNF07): ele só usa estas duas funções, que rodam com `security definer`.
+O cliente nunca lê a tabela `agendamentos` (RNF07): ele só usa estas três funções, que rodam com `security definer`.
 
 ### `horarios_disponiveis(p_quadra_id uuid, p_data date)` (RF02, CT01)
 
@@ -115,9 +116,15 @@ Devolve `hora_inicio` e `hora_fim` dos horários livres da quadra na data. Consi
 
 ### `agendar_horario(p_quadra_id uuid, p_data date, p_hora_inicio smallint, p_nome text, p_telefone text)` (RF03, RF06, CT02 a CT05)
 
-Valida os dados, cria o agendamento e devolve a confirmação: `agendamento_id`, `quadra_nome`, `data`, `hora_inicio` e `hora_fim`.
+Valida os dados, cria o agendamento e devolve a confirmação: `agendamento_id`, `quadra_nome`, `data`, `hora_inicio`, `hora_fim` e `codigo` (o código da reserva, mudança #121).
 
 O telefone é normalizado antes de gravar: ficam só os dígitos e, se sobrarem 12 ou 13 dígitos começando por `55`, o código do país é removido. Assim `+55 31 99999-0000` e `(31) 99999-0000` viram a mesma chave, e o limite diário não pode ser burlado trocando a forma de digitar.
+
+### `consultar_reserva(p_telefone text, p_codigo text)` (RF13, CT11)
+
+Minhas reservas (mudança #121): devolve a reserva daquele telefone com aquele código, ou nada. Normaliza o telefone como `agendar_horario` e o código para maiúsculas. Devolve `agendamento_id`, `codigo`, `quadra_id`, `quadra_nome`, `nome_espaco`, `data`, `hora_inicio`, `nome_cliente` e `telefone`.
+
+Só o telefone não basta: quem soubesse o telefone de alguém veria onde e quando a pessoa vai jogar (R7, LGPD). Com 31 símbolos e 6 posições há cerca de 887 milhões de códigos por telefone. Na versão 2, o código pode chegar também por SMS.
 
 ### Funções auxiliares
 
@@ -125,6 +132,7 @@ O telefone é normalizado antes de gravar: ficam só os dígitos e, se sobrarem 
 - `e_dono_da_quadra(quadra_id)`: devolve se a quadra é do proprietário logado. Filtra `disponibilidades` e `agendamentos` por dono.
 - `criar_proprietario_no_cadastro()`: gatilho em `auth.users` que cria a linha em `proprietarios` no cadastro pelo site.
 - `set_updated_at()`: trigger que atualiza `quadras.updated_at`.
+- `gerar_codigo_reserva()`: gera o código da reserva com bytes aleatórios de `gen_random_uuid()`. Sem permissão de execução pela API.
 
 ## 5. Permissões e RLS (RNF06, RNF07)
 
@@ -147,7 +155,8 @@ O proprietário se cadastra pelo site (`/proprietario/cadastro`, P7 revisada). P
 
 1. Rodar a migração `supabase/migrations/20261205200000_proprietario_cadastro.sql` (SQL Editor ou `supabase db push`).
 2. Em **Authentication > Sign In / Providers**, deixar **Allow new users to sign up** ligado.
-3. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
+3. Para Minhas reservas (mudança #121), rodar `supabase/migrations/20261205220000_minhas_reservas.sql` **antes** de publicar o app que a usa: o app passa a esperar o `codigo` no retorno de `agendar_horario`.
+4. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
 
 Uma conta criada à mão em **Authentication > Users** continua podendo virar proprietária:
 
@@ -199,3 +208,4 @@ order by a.data, a.hora_inicio, q.nome;
 | RF10 Consultar agendamentos | `agendamentos` (leitura pelo proprietário) e seus índices |
 | RF11 Relatório de locações | Consulta da seção 8 |
 | RF12 Cadastro do proprietário | Gatilho `proprietarios_criar_no_cadastro`, `quadras.proprietario_id` e policies por dono |
+| RF13 Minhas reservas | `agendamentos.codigo` e `consultar_reserva()` |

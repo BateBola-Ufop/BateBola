@@ -38,4 +38,11 @@ class AgendamentoSimulado implements AgendamentoRepositorio {
     required String telefone,
   }) =>
       DadosSimulados.agendar(horario: horario, nome: nome, telefone: telefone);
+
+  @override
+  Future<Reserva?> consultarReserva({
+    required String telefone,
+    required String codigo,
+  }) async =>
+      DadosSimulados.consultarReserva(telefone: telefone, codigo: codigo);
 }

@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_phone_field.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../data/agendamento_repositorio.dart';
+import '../../data/reservas_do_aparelho.dart';
 import '../../domain/agendamento_erro.dart';
 import '../../domain/reserva.dart';
 import '../widgets/caixa_destaque.dart';
@@ -87,6 +88,7 @@ class _ReservaPageState extends State<ReservaPage> {
         nome: _nome.text,
         telefone: _telefone.text,
       );
+      ReservasDoAparelho.salvar(reserva);
       if (!mounted) return;
       context.go(AppRoutes.confirmacao, extra: reserva);
       return;
