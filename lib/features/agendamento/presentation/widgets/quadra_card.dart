@@ -67,9 +67,8 @@ class QuadraCard extends StatelessWidget {
                       excludeFromSemantics: true,
                       // Sem a imagem (ex.: falha ao carregar), mostra a quadra
                       // desenhada.
-                      errorBuilder: (_, _, _) => const QuadraIlustracao(
-                        fundo: AppColors.primaryLight,
-                      ),
+                      errorBuilder: (_, _, _) =>
+                          const QuadraIlustracao(fundo: AppColors.primaryLight),
                     ),
                   ),
                 ),
