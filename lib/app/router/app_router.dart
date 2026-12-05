@@ -9,6 +9,7 @@ import '../../features/agendamento/domain/reserva.dart';
 import '../../features/agendamento/presentation/pages/confirmacao_page.dart';
 import '../../features/agendamento/presentation/pages/horarios_page.dart';
 import '../../features/agendamento/presentation/pages/lista_quadras_page.dart';
+import '../../features/agendamento/presentation/pages/minhas_reservas_page.dart';
 import '../../features/agendamento/presentation/pages/reserva_page.dart';
 import '../../features/agendamento/presentation/widgets/modal_busca.dart';
 import '../../features/auth/data/autenticacao.dart';
@@ -28,6 +29,11 @@ import 'app_routes.dart';
 
 const _menuCliente = [
   NavItem(label: 'Quadras', path: AppRoutes.quadras, icon: Icons.sports_tennis),
+  NavItem(
+    label: 'Minhas reservas',
+    path: AppRoutes.minhasReservas,
+    icon: Icons.confirmation_number_outlined,
+  ),
   NavItem(
     label: 'Área do proprietário',
     path: AppRoutes.proprietarioEntrar,
@@ -134,6 +140,12 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
           // Figma: "Entrar" e "Criar conta" (do proprietário) no topo. Na
           // própria tela, o botão correspondente sairia repetido.
           acoes: [
+            // No celular, Minhas reservas fica no menu lateral.
+            TextButton(
+              key: const Key('minhas-reservas-topo'),
+              onPressed: () => context.go(AppRoutes.minhasReservas),
+              child: const Text('Minhas reservas'),
+            ),
             if (state.uri.path != AppRoutes.proprietarioEntrar)
               FilledButton(
                 key: const Key('entrar-topo'),
@@ -218,6 +230,10 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
                 ),
               );
             },
+          ),
+          GoRoute(
+            path: AppRoutes.minhasReservas,
+            builder: (context, state) => const MinhasReservasPage(),
           ),
           GoRoute(
             path: AppRoutes.proprietarioEntrar,

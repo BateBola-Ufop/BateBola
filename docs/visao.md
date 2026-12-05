@@ -25,6 +25,7 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | P11 | A reserva pode ser feita com até 30 dias de antecedência |
 | P12 | O nome do cliente tem nome e sobrenome (ao menos um espaço, de 5 a 120 caracteres) |
 | P13 | Quadra com histórico de reservas não é excluída, só desativada; desativada, some da lista do cliente |
+| P14 | O cliente consulta as próprias reservas sem login: as feitas no aparelho ficam guardadas nele, e em outro aparelho basta o telefone e o código de 6 caracteres que recebe na confirmação (mudança #121). Só o telefone não basta, para que ninguém veja as reservas de outra pessoa (R7, LGPD) |
 
 ## Restrições
 
@@ -55,6 +56,7 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | RF10 | Consultar as reservas, com filtro por data e por quadra | Proprietário |
 | RF11 | Relatório de locações por período, com quadra, data, horário, nome e telefone | Proprietário |
 | RF12 | Cadastro do proprietário pelo site (nome do espaço, e-mail e senha), com acesso só às próprias quadras e reservas (mudança #112) | Proprietário |
+| RF13 | Consultar as próprias reservas sem login (Minhas reservas): as do aparelho e, em qualquer aparelho, pelo telefone e o código da reserva (mudança #121) | Cliente |
 
 ## Histórias de usuário (escopo desta versão)
 
@@ -70,8 +72,11 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | HU08 | proprietário | definir os dias e horários de cada quadra | controlar quando ela pode ser reservada | #39 |
 | HU09 | proprietário | consultar as reservas realizadas | organizar o uso das quadras | #49 |
 | HU10 | proprietário | gerar um relatório das locações de um período | saber quem alugou cada quadra | #50 |
+| HU41 | proprietário | criar minha conta pelo site, informando o nome do meu espaço | começar a usar o sistema sem depender da equipe | #114 |
+| HU42 | proprietário | ver e gerenciar só as minhas quadras e reservas | proteger os dados dos meus clientes | #113, #115 |
+| HU43 | cliente | ver as reservas que fiz, sem criar conta | lembrar onde e quando vou jogar | #122, #123 |
 
-Os critérios de aceitação de cada história estão nas issues. As histórias HU11 a HU40 (administrador, pagamento, convites, avaliações, limpeza, manutenção e check-in) estão fora do escopo e ficam registradas na issue #71.
+Os critérios de aceitação de cada história estão nas issues. As histórias HU11 a HU40 (administrador, pagamento, convites, avaliações, limpeza, manutenção e check-in) estão fora do escopo e ficam registradas na issue #71. HU41 e HU42 entraram pela mudança #112 (cadastro do proprietário), e HU43 pela mudança #121 (Minhas reservas).
 
 ## Cenários de teste
 
@@ -85,6 +90,9 @@ Os critérios de aceitação de cada história estão nas issues. As histórias 
 | CT06 | Login com senha certa entra; com senha errada mostra erro | HU06 |
 | CT07 | Quadra nova com horário de funcionamento aparece para o cliente | HU07, HU08 |
 | CT08 | Relatório do período lista as locações e o total, sem reservas de fora | HU10 |
+| CT09 | Cadastro com nome do espaço, e-mail e senha cria a conta e abre o painel; e-mail já usado é recusado | HU41 |
+| CT10 | Um proprietário não vê as quadras nem as reservas de outro; o cliente vê as quadras dos dois, com o nome do espaço | HU42 |
+| CT11 | A confirmação mostra o código da reserva; a reserva aparece em Minhas reservas no mesmo aparelho e, em outro, só com o telefone e o código certos | HU43 |
 
 O texto completo de cada cenário (Dado/Quando/Então) está nas issues das histórias.
 

@@ -30,6 +30,7 @@ A maior parte das lições é de processo, não de tecnologia: o que travou o gr
 | Um commit de infraestrutura foi direto na `main` com permissão de admin | As issues #13 e #14 não fecharam sozinhas e a regra de revisão foi furada | PR também para infraestrutura e documentação |
 | Repositório criado na conta pessoal da PM | O endereço do site levava o nome de uma pessoa; a transferência em 03/12 exigiu trocar links | Criar a organização do grupo antes do primeiro commit |
 | Conflitos resolvidos pelo editor do GitHub | Sem rodar os testes, o CI quebrou duas vezes no mesmo PR | Resolver conflitos na máquina e rodar `flutter test` antes de subir |
+| Premissa P7 ("a conta do proprietário é criada pela equipe") e a instrução do schema de desligar o cadastro no Supabase | Cada proprietário novo dependia da equipe, e todos viam as quadras e os clientes de todos; o furo só apareceu quando o grupo testou o sistema como um proprietário de verdade | Testar cedo o fluxo de ponta a ponta com o papel de cada usuário; a premissa foi revisada pela mudança #112, com cadastro pelo site e dados separados por proprietário |
 | Telas feitas com dados simulados enquanto o banco não ficava pronto | A contingência do R02 deixou o front-end avançar sem esperar o back-end | Manter: definir cedo a interface dos dados e simular atrás dela |
 | Revisão local de cada PR (format, analyze, test e teste manual) | Pegou problemas que o diff não mostrava: telefone com 10 ou 11 dígitos, placeholders na descrição, conflitos entre PRs | Manter, agora com o CI fazendo a parte automática |
 
