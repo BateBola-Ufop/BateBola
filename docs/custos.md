@@ -50,4 +50,30 @@ Custo/hora = salário-hora de mercado × 1,7 (encargos e benefícios). Salários
 
 O EV (valor agregado) e o AC (custo real) de cada fase são preenchidos na planilha. O campo **Horas reais** do quadro do projeto é a fonte do AC: horas reais × custo/hora do papel.
 
-> Os papéis do plano de custos (Analista, Testador) são anteriores à divisão atual da equipe (ver [`equipe.md`](equipe.md)). A revisão dos custos acompanha o replanejamento (T52).
+## Revisão de 04/12 com os papéis atuais
+
+Os papéis do plano (Analista de Requisitos, Testador) são anteriores à divisão atual da equipe (ver [`equipe.md`](equipe.md)). Depois do replanejamento de 24/11, o trabalho restante virou 65 tasks no quadro do projeto, somando **244 h** estimadas. Aplicando o mesmo custo/hora a cada papel atual (os devs usam o valor do Desenvolvedor Flutter):
+
+| Papel atual | Pessoa | Horas no quadro | Custo/hora (R$) | Custo (R$) |
+| --- | --- | --- | --- | --- |
+| Product Manager | Jasmin | 44 | 162,78 | 7.162,32 |
+| Dev geral (integração e qualidade) | João Pedro | 52 | 99,88 | 5.193,76 |
+| Dev front-end | Vitor | 52 | 99,88 | 5.193,76 |
+| Dev banco de dados / back-end | Guilherme | 38 | 99,88 | 3.795,44 |
+| UI/UX Designer | Eduarda | 43 | 59,50 | 2.558,50 |
+| Correção de defeitos (T39, todos os devs) | – | 12 | 99,88 | 1.198,56 |
+| Plano B da apresentação (T41) | Eduarda | 3 | 59,50 | 178,50 |
+| **Total do quadro** | | **244** | | **25.280,84** |
+
+**Horas por função, plano × quadro:**
+
+| Função | Plano original (h) | Quadro (h) | Leitura |
+| --- | --- | --- | --- |
+| Gerência (Gerente de Projeto + Analista) | 104 | 44 | O planejamento até o M1 já tinha sido feito; o quadro só tem o que restava |
+| Desenvolvimento (2 devs no plano, 3 hoje) | 160 | 154 | Praticamente igual, dividido entre mais pessoas |
+| Design | 20 | 46 | Fluxos, guia visual, protótipo e testes com usuários pesaram mais que o previsto |
+| Testes (QA) | 20 | – | Dividido entre o Dev geral (automatizados) e a Designer (manuais e com usuários) |
+
+A estimativa de ferramentas e infraestrutura (R$ 1.539,91) não mudou. Falta confirmar com o grupo quais desses gastos aconteceram de fato (Supabase e GitHub Pages seguem no plano gratuito).
+
+**Falta para fechar o controle:** o campo **Horas reais** do quadro está vazio. Com ele preenchido, o AC de cada fase sai de horas reais × custo/hora, e dá para calcular CPI e SPI para o relatório final (T46).
