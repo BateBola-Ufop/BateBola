@@ -1,3 +1,4 @@
+import '../../../core/utils/data_hora.dart';
 import '../../quadras/domain/quadra.dart';
 import '../domain/agendamento_erro.dart';
 import '../domain/reserva.dart';
@@ -120,8 +121,9 @@ class DadosSimulados {
     ),
   ];
 
-  /// Relógio usado pelas regras. Os testes trocam por uma data fixa.
-  static DateTime Function() agora = DateTime.now;
+  /// Relógio usado pelas regras, no horário de Brasília (P10). Os testes
+  /// trocam por uma data fixa.
+  static DateTime Function() agora = agoraEmBrasilia;
 
   /// Tempo de espera que imita a chamada ao banco. Os testes usam zero.
   static Duration atraso = const Duration(milliseconds: 400);
@@ -141,7 +143,7 @@ class DadosSimulados {
     quadras = List.of(_quadrasIniciais);
     _contador = 0;
     _contadorQuadras = 4;
-    agora = DateTime.now;
+    agora = agoraEmBrasilia;
     atraso = const Duration(milliseconds: 400);
     simularFalha = false;
   }
@@ -175,6 +177,18 @@ class DadosSimulados {
       if (quadra.id == id) return quadra;
     }
     return null;
+  }
+
+  /// Indica se já existe outra quadra com esse nome, sem diferenciar
+  /// maiúsculas nem espaços nas pontas. No banco o nome é único.
+  /// [ignorarId] é a quadra que está sendo editada.
+  static bool nomeEmUso(String nome, {String? ignorarId}) {
+    final procurado = nome.trim().toLowerCase();
+    return quadras.any(
+      (quadra) =>
+          quadra.id != ignorarId &&
+          quadra.nome.trim().toLowerCase() == procurado,
+    );
   }
 
   /// Cadastra uma quadra nova (T21). Começa ativa.
