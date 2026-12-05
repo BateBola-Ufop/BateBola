@@ -218,16 +218,14 @@ O proprietário se cadastra pelo site (`/proprietario/cadastro`, P7 revisada). P
 
 1. Rodar a migração `supabase/migrations/20261205200000_proprietario_cadastro.sql` (SQL Editor ou `supabase db push`).
 2. Em **Authentication > Sign In / Providers**, deixar **Allow new users to sign up** ligado.
-3. Para Minhas reservas (mudança #121), rodar, nesta ordem, `supabase/migrations/20261205220000_minhas_reservas.sql` e `20261206010000_minhas_reservas_so_telefone.sql` **antes** de publicar o app que as usa: o app espera o `codigo` no retorno de `agendar_horario` e busca as reservas com `consultar_reservas`.
-4. Para o convite (mudança #73), rodar depois `20261206020000_convite_reserva.sql` e `20261206030000_convidado_ve_reservas.sql`.
-5. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
 3. Para as fotos, rodar `supabase/migrations/20261205210000_quadras_foto.sql`.
 4. Para Minhas reservas (mudança #121), rodar `supabase/migrations/20261205220000_minhas_reservas.sql`, que acrescenta o código da reserva.
-5. Para adicionar endereço às quadras, rodar `supabase/migrations/20261205220939_enderecos_quadras.sql`. A migration é compatível com registros existentes porque todas as novas colunas são opcionais.
+5. Para adicionar endereço às quadras, rodar `supabase/migrations/20261205220939_enderecos_quadras.sql`. As colunas são opcionais e preservam os registros existentes.
 6. Para Minhas reservas, rodar `supabase/migrations/20261206010000_minhas_reservas_so_telefone.sql` antes de publicar a versão do app que consulta reservas pelo telefone.
-7. Para o convite (mudança #73), rodar depois `supabase/migrations/20261206020000_convite_reserva.sql`.
-8. Para bloquear quadras por data, rodar `supabase/migrations/20261206030000_bloqueios_data.sql` antes de publicar a versão do app que gerencia ou consulta esses bloqueios.
-9. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
+7. Para o convite (mudança #73), rodar `supabase/migrations/20261206020000_convite_reserva.sql`.
+8. A migration `20261206030000_convidado_ve_reservas.sql` cria `reservas_como_convidado(p_telefone)`, para o convidado encontrar em Minhas reservas os jogos em que confirmou presença. Ela depende da migration do convite.
+9. A migration `20261206030000_bloqueios_data.sql` cria os bloqueios por data e atualiza a consulta e a validação de horários. **Ela compartilha a versão `20261206030000` com `convidado_ve_reservas`; o Supabase exige versões únicas. Antes de aplicar migrations pendentes, confira o histórico remoto e atribua uma nova versão à migration ainda não aplicada. Não renomeie uma migration já aplicada.**
+10. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
 
 Uma conta criada à mão em **Authentication > Users** continua podendo virar proprietária:
 
