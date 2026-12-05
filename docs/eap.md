@@ -24,7 +24,7 @@ flowchart TD
 
     classDef raiz fill:#1b5e20,color:#fff,stroke:#1b5e20
     classDef entrega fill:#e8f5e9,stroke:#2e7d32,color:#1b1b1b
-    classDef pacote fill:#fff,stroke:#9e9e9e,color:#1b1b1b,text-align:left
+    classDef pacote fill:#fff,stroke:#9e9e9e,color:#1b1b1b
     class P raiz
     class E1,E2,E3,E4,E5,E6,E7 entrega
     class W1,W2,W3,W4,W5,W6,W7 pacote
