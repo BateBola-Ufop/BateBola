@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/layout/responsive_scaffold.dart';
 import '../../core/widgets/not_found_page.dart';
-import '../../core/widgets/placeholder_page.dart';
 import '../../features/agendamento/domain/reserva.dart';
 import '../../features/agendamento/presentation/pages/confirmacao_page.dart';
 import '../../features/agendamento/presentation/pages/horarios_page.dart';
@@ -11,8 +10,10 @@ import '../../features/agendamento/presentation/pages/lista_quadras_page.dart';
 import '../../features/agendamento/presentation/pages/reserva_page.dart';
 import '../../features/auth/data/autenticacao.dart';
 import '../../features/auth/presentation/pages/entrar_page.dart';
+import '../../features/painel/presentation/pages/agendamentos_page.dart';
 import '../../features/quadras/presentation/pages/formulario_quadra_page.dart';
 import '../../features/quadras/presentation/pages/painel_quadras_page.dart';
+import '../../features/relatorios/presentation/pages/relatorio_page.dart';
 import 'app_routes.dart';
 
 const _menuCliente = [
@@ -141,13 +142,11 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
           ),
           GoRoute(
             path: AppRoutes.proprietarioAgendamentos,
-            builder: (context, state) =>
-                const PlaceholderPage(title: 'Agendamentos', task: 'T31'),
+            builder: (context, state) => const AgendamentosPage(),
           ),
           GoRoute(
             path: AppRoutes.proprietarioRelatorios,
-            builder: (context, state) =>
-                const PlaceholderPage(title: 'Relatórios', task: 'T32'),
+            builder: (context, state) => const RelatorioPage(),
           ),
         ],
       ),
