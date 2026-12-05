@@ -30,7 +30,7 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
     final linhas = await _db
         .from('quadras')
         .select('id, nome, descricao, ativa')
-        .order('nome');
+        .order('nome', ascending: true);
     return [for (final linha in linhas) quadraDaLinha(linha)];
   }
 
