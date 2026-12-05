@@ -10,9 +10,9 @@ Quatro dos dez riscos do plano ocorreram até 03/12; o R08 (falha na publicaçã
 
 | Risco | O que aconteceu | Resposta e resultado |
 | --- | --- | --- |
-| R03 Estimativas otimistas | O M2 (17/11) passou sem código no repositório; o cronograma foi replanejado em 24/11 (T52) | Cortes de escopo propostos (T24, T33, T38 menor, T63 só cores e fonte) e tasks redistribuídas entre Jass, Guilherme e João |
-| R02 Atraso na integração Flutter + Supabase | Em 03/12 a aplicação ainda usa dados simulados; a camada de acesso ao banco (T58) não começou | Contingência funcionou: as telas do cliente e o painel foram feitos com `DadosSimulados`, com os pontos de troca marcados `TODO(back-end)` |
-| R06 Conflitos no Git | Os PRs #88 e #90 tiveram conflito; a resolução do #88 pelo editor do GitHub quebrou o CI duas vezes (chave a mais e falta de quebra de linha) | Conflitos resolvidos e testados localmente antes do merge; 62 testes passando na `main` |
+| R03 Estimativas otimistas | O M2 (17/11) passou sem código no repositório; o cronograma foi replanejado em 24/11 (T52) | Cortes de escopo propostos (T24, T33, T38 menor, T63 só cores e fonte) e tasks redistribuídas entre Jasmin Cordeiro, Guilherme e João Pedro |
+| R02 Atraso na integração Flutter + Supabase | A camada de acesso ao banco (T58) só começou em 04/12, no último dia da reserva de contingência | Contingência funcionou: as telas foram feitas com `DadosSimulados` e os pontos de troca marcados `TODO(back-end)`; a integração foi concluída em 04/12 (#98 a #102) |
+| R06 Conflitos no Git | Os PRs #88 e #90 tiveram conflito; a resolução do #88 pelo editor do GitHub quebrou o CI duas vezes (chave a mais e falta de quebra de linha) | Conflitos resolvidos e testados localmente antes do merge; 99 testes passando na `main` em 05/12 |
 | R10 Escopo fora do backlog | Regras novas entraram no código e no banco sem solicitação de mudança: 30 dias de antecedência, bloqueio de horário passado e nome com sobrenome | Registrar como premissas P10 a P13 no documento de visão (pendente) |
 
 ## Lições

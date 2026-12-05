@@ -194,7 +194,7 @@ Toda funcionalidade nova passou por solicitação de mudança, com impacto em ho
 
 ### 4.6 Acompanhamento semanal
 
-Cada semana fechou com uma ata: entregas, decisões, riscos revisados e ações por pessoa. A última, de 30/11 a 04/12, registra 13 PRs integrados ao main e 62 testes automatizados.
+Cada semana fechou com uma ata: entregas, decisões, riscos revisados e ações por pessoa. A última, de 30/11 a 04/12, registra 25 PRs integrados à `main`, a integração com o Supabase concluída e 99 testes automatizados.
 
 > **Ata:** [semana de 30/11 a 04/12 (T43)](atas/2026-11-30-a-12-04.md).
 
