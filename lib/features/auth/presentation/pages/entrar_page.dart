@@ -83,7 +83,7 @@ class _EntrarPageState extends State<EntrarPage> {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Entre com o e-mail e a senha cadastrados pela equipe.',
+                'Entre com o e-mail e a senha da sua conta.',
                 style: text.bodyLarge,
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -125,6 +125,12 @@ class _EntrarPageState extends State<EntrarPage> {
               AppPrimaryButton(
                 label: _entrando ? 'Entrando...' : 'Entrar',
                 onPressed: _entrando ? null : _entrar,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextButton(
+                key: const Key('ir-para-cadastro'),
+                onPressed: () => context.go(AppRoutes.proprietarioCadastro),
+                child: const Text('Ainda não tem conta? Cadastre seu espaço'),
               ),
             ],
           ),

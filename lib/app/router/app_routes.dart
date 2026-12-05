@@ -12,6 +12,7 @@ class AppRoutes {
 
   // Proprietário
   static const proprietarioEntrar = '/proprietario/entrar';
+  static const proprietarioCadastro = '/proprietario/cadastro';
   static const proprietarioQuadras = '/proprietario/quadras';
   static const proprietarioQuadraNova = '/proprietario/quadras/nova';
   static const proprietarioQuadraEditar =

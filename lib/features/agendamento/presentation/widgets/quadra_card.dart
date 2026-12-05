@@ -91,6 +91,12 @@ class QuadraCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(quadra.nome, style: text.titleLarge),
+                          if (quadra.nomeEspaco.isNotEmpty)
+                            Text(
+                              quadra.nomeEspaco,
+                              key: ValueKey('espaco-${quadra.id}'),
+                              style: text.bodySmall,
+                            ),
                           if (quadra.descricao.isNotEmpty)
                             Text(quadra.descricao, style: text.bodyLarge),
                         ],

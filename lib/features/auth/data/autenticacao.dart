@@ -15,6 +15,16 @@ class AutenticacaoException implements Exception {
   String toString() => 'AutenticacaoException: $mensagem';
 }
 
+/// Resultado do cadastro do proprietário (T67).
+enum ResultadoCadastro {
+  /// A conta foi criada e a pessoa já entrou.
+  logado,
+
+  /// A conta foi criada, mas o Supabase pede para confirmar o e-mail antes
+  /// de entrar.
+  confirmarEmail,
+}
+
 /// Login do proprietário (T18, T19). Avisa quem escuta (o roteador) quando a
 /// pessoa entra ou sai, para proteger a área restrita.
 abstract class Autenticacao extends ChangeNotifier {
@@ -29,11 +39,18 @@ abstract class Autenticacao extends ChangeNotifier {
   /// Entra com e-mail e senha ou lança [AutenticacaoException].
   Future<void> entrar({required String email, required String senha});
 
+  /// Cria a conta do proprietário (T67) ou lança [AutenticacaoException].
+  Future<ResultadoCadastro> cadastrar({
+    required String nomeEspaco,
+    required String email,
+    required String senha,
+  });
+
   Future<void> sair();
 }
 
-/// Login pelo Supabase Auth. A conta precisa estar na tabela `proprietarios`
-/// (P7: a equipe cria a conta do proprietário).
+/// Login pelo Supabase Auth. A conta precisa estar na tabela `proprietarios`;
+/// quem se cadastra pelo site entra nela pelo gatilho do banco (T66).
 class AutenticacaoSupabase extends Autenticacao {
   AutenticacaoSupabase() {
     _inscricao = _auth.onAuthStateChange.listen((_) => notifyListeners());
@@ -70,6 +87,64 @@ class AutenticacaoSupabase extends Autenticacao {
   }
 
   @override
+  Future<ResultadoCadastro> cadastrar({
+    required String nomeEspaco,
+    required String email,
+    required String senha,
+  }) async {
+    final AuthResponse resposta;
+    try {
+      resposta = await _auth.signUp(
+        email: email.trim(),
+        password: senha,
+        // Lidos pelo gatilho que cria a linha em `proprietarios`.
+        data: {'tipo': 'proprietario', 'nome_espaco': nomeEspaco.trim()},
+        emailRedirectTo: _enderecoDeEntrar(),
+      );
+    } on AuthException catch (erro) {
+      throw AutenticacaoException(_mensagemDoCadastro(erro));
+    } catch (_) {
+      throw const AutenticacaoException(
+        'Não foi possível criar a conta. Verifique a conexão e tente de novo.',
+      );
+    }
+
+    // Com a proteção contra enumeração de e-mails, um e-mail já usado volta
+    // como usuário sem identidades, em vez de erro.
+    if (resposta.user?.identities?.isEmpty ?? false) {
+      throw const AutenticacaoException(_emailEmUso);
+    }
+    return resposta.session != null
+        ? ResultadoCadastro.logado
+        : ResultadoCadastro.confirmarEmail;
+  }
+
+  static const _emailEmUso =
+      'Já existe uma conta com este e-mail. Entre com ela ou use outro e-mail.';
+
+  static String _mensagemDoCadastro(AuthException erro) {
+    final codigo = erro.code ?? '';
+    if (codigo == 'user_already_exists' || codigo == 'email_exists') {
+      return _emailEmUso;
+    }
+    if (codigo == 'weak_password') {
+      return 'Senha fraca. Use pelo menos 6 caracteres, com letras e números.';
+    }
+    if (codigo == 'signup_disabled') {
+      return 'O cadastro de novos proprietários está desativado no momento.';
+    }
+    if (codigo == 'over_email_send_rate_limit') {
+      return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.';
+    }
+    return 'Não foi possível criar a conta. Confira os dados e tente de novo.';
+  }
+
+  /// Volta para a tela de entrar depois de confirmar o e-mail. O endereço
+  /// precisa estar nas Redirect URLs do Supabase.
+  static String _enderecoDeEntrar() =>
+      '${Uri.base.origin}${Uri.base.path}#/proprietario/entrar';
+
+  @override
   Future<void> sair() => _auth.signOut();
 
   @override
@@ -98,6 +173,27 @@ class AutenticacaoSimulada extends Autenticacao {
     }
     _logado = true;
     notifyListeners();
+  }
+
+  /// E-mails já cadastrados nesta sessão de demonstração.
+  final _emails = <String>{};
+
+  @override
+  Future<ResultadoCadastro> cadastrar({
+    required String nomeEspaco,
+    required String email,
+    required String senha,
+  }) async {
+    final chave = email.trim().toLowerCase();
+    if (_emails.contains(chave)) {
+      throw const AutenticacaoException(
+        'Já existe uma conta com este e-mail. Entre com ela ou use outro e-mail.',
+      );
+    }
+    _emails.add(chave);
+    _logado = true;
+    notifyListeners();
+    return ResultadoCadastro.logado;
   }
 
   @override

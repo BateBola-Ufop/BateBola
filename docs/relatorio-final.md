@@ -179,6 +179,7 @@ Toda funcionalidade nova passou por solicitação de mudança, com impacto em ho
 | --- | --- | --- |
 | Link de convite para informar os jogadores (#73) | 11–12 h; muda R7 e traz parte das HU23 e HU27 | Em análise |
 | Pagamento simulado | 10–11 h; muda P6 e traz a HU17 | Em análise |
+| Cadastro do proprietário pelo site, com cada proprietário vendo só as próprias quadras e reservas (#112) | Muda P3 e P7, cria o RF12, migração no banco com RLS por dono; R07 (privacidade) tratado no banco | Aprovada pela PM em 05/12 e implementada (T66 a T69) |
 | Telas sociais do protótipo (perfil, seguidores, notificações) | Fora do escopo do enunciado | Adiadas para a versão 2 |
 
 ### 4.5 Comunicação e partes interessadas

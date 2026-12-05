@@ -23,6 +23,7 @@ class Quadra {
     required this.descricao,
     this.ativa = true,
     this.janelas = const [],
+    this.nomeEspaco = '',
   });
 
   final String id;
@@ -35,4 +36,8 @@ class Quadra {
   /// Horários de funcionamento por dia da semana. Só os horários dentro de
   /// uma dessas janelas podem ser reservados (T23).
   final List<JanelaFuncionamento> janelas;
+
+  /// Nome do espaço do proprietário, mostrado ao cliente para diferenciar
+  /// quadras de espaços diferentes (T68). Vazio quando não foi informado.
+  final String nomeEspaco;
 }
