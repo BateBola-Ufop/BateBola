@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/layout/responsive_scaffold.dart';
 import '../../core/widgets/not_found_page.dart';
+import '../../features/agendamento/data/agendamento_repositorio.dart';
 import '../../features/agendamento/domain/reserva.dart';
 import '../../features/agendamento/presentation/pages/confirmacao_page.dart';
 import '../../features/agendamento/presentation/pages/horarios_page.dart';
 import '../../features/agendamento/presentation/pages/lista_quadras_page.dart';
 import '../../features/agendamento/presentation/pages/reserva_page.dart';
+import '../../features/agendamento/presentation/widgets/modal_busca.dart';
 import '../../features/auth/data/autenticacao.dart';
 import '../../features/auth/presentation/pages/entrar_page.dart';
 import '../../features/painel/presentation/pages/agendamentos_page.dart';
@@ -50,6 +52,13 @@ const _menuProprietario = [
   ),
 ];
 
+/// Páginas do cliente montadas sobre a lista de quadras (com o rodapé dela).
+bool _temRodapeFigma(String caminho) =>
+    caminho == AppRoutes.quadras ||
+    caminho.startsWith('${AppRoutes.quadras}/') ||
+    caminho == AppRoutes.reserva ||
+    caminho == AppRoutes.confirmacao;
+
 /// Cria o roteador do app. A área do proprietário só abre com login (T19):
 /// sem login, qualquer rota de `/proprietario/` leva à tela de entrar e, depois
 /// do login, volta para a página pedida.
@@ -86,32 +95,95 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
           items: _menuCliente,
           currentPath: state.uri.path,
           homePath: AppRoutes.quadras,
+          dicaBusca: 'Buscar quadras...',
+          onAbrirBusca: () async {
+            final busca = await mostrarModalBusca(
+              context,
+              hoje: AgendamentoRepositorio.atual.hoje(),
+            );
+            if (busca == null || !context.mounted) return;
+            context.go(
+              AppRoutes.quadrasComBusca(busca.texto, data: busca.data),
+            );
+          },
+          // Na própria tela de entrar, o botão do topo sairia repetido.
+          acoes: [
+            if (state.uri.path != AppRoutes.proprietarioEntrar)
+              FilledButton(
+                key: const Key('entrar-topo'),
+                onPressed: () => context.go(AppRoutes.proprietarioEntrar),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  textStyle: Theme.of(context).textTheme.labelLarge,
+                ),
+                child: const Text('Entrar'),
+              ),
+          ],
+          // A home e as etapas da reserva têm o rodapé do Figma, que já
+          // mostra a versão.
+          mostrarVersao: !_temRodapeFigma(state.uri.path),
           child: child,
         ),
         routes: [
+          // As etapas da reserva abrem num painel ao lado da lista de quadras
+          // (Figma), sem animação de troca de página.
           GoRoute(
             path: AppRoutes.quadras,
-            builder: (context, state) => const ListaQuadrasPage(),
+            pageBuilder: (context, state) => NoTransitionPage(
+              child: ListaQuadrasPage(
+                buscaInicial: state.uri.queryParameters['busca'] ?? '',
+                dataInicial: AppRoutes.lerData(
+                  state.uri.queryParameters['data'],
+                ),
+              ),
+            ),
           ),
           GoRoute(
             path: AppRoutes.horarios,
-            builder: (context, state) =>
-                HorariosPage(quadraId: state.pathParameters['quadraId']!),
+            pageBuilder: (context, state) {
+              final quadraId = state.pathParameters['quadraId']!;
+              final query = state.uri.queryParameters;
+              return NoTransitionPage(
+                child: ListaQuadrasPage(
+                  quadraSelecionada: quadraId,
+                  painel: HorariosPage(
+                    key: ValueKey(state.uri.toString()),
+                    quadraId: quadraId,
+                    dataInicial: AppRoutes.lerData(query['data']),
+                    horaInicial: AppRoutes.lerHora(query['hora']),
+                  ),
+                ),
+              );
+            },
           ),
           GoRoute(
             path: AppRoutes.reserva,
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final extra = state.extra;
-              return ReservaPage(
-                horario: extra is HorarioEscolhido ? extra : null,
+              final horario = extra is HorarioEscolhido ? extra : null;
+              return NoTransitionPage(
+                child: ListaQuadrasPage(
+                  quadraSelecionada: horario?.quadra.id,
+                  painel: ReservaPage(horario: horario),
+                ),
               );
             },
           ),
           GoRoute(
             path: AppRoutes.confirmacao,
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final extra = state.extra;
-              return ConfirmacaoPage(reserva: extra is Reserva ? extra : null);
+              final reserva = extra is Reserva ? extra : null;
+              return NoTransitionPage(
+                child: ListaQuadrasPage(
+                  quadraSelecionada: reserva?.horario.quadra.id,
+                  painel: ConfirmacaoPage(reserva: reserva),
+                ),
+              );
             },
           ),
           GoRoute(

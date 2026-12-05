@@ -53,7 +53,7 @@ void main() {
     await tester.pumpWidget(const BateBolaApp());
     await tester.pumpAndSettle();
 
-    final context = tester.element(find.text('BateBola'));
+    final context = tester.element(find.byKey(const Key('logo')));
 
     expect(Localizations.localeOf(context), const Locale('pt', 'BR'));
     expect(MaterialLocalizations.of(context).cancelButtonLabel, 'Cancelar');

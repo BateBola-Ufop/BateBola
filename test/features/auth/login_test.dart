@@ -15,7 +15,7 @@ Future<void> _abrirApp(WidgetTester tester) async {
 }
 
 Future<void> _irPara(WidgetTester tester, String caminho) async {
-  final context = tester.element(find.text('BateBola'));
+  final context = tester.element(find.byKey(const Key('logo')));
   GoRouter.of(context).go(caminho);
   await tester.pumpAndSettle();
 }

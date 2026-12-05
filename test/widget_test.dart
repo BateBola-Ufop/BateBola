@@ -6,7 +6,7 @@ void main() {
     await tester.pumpWidget(const BateBolaApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('BateBola'), findsOneWidget);
-    expect(find.text('Reserve uma quadra de tênis'), findsOneWidget);
+    expect(find.bySemanticsLabel('BateBola'), findsOneWidget);
+    expect(find.text('Reserve uma quadra'), findsOneWidget);
   });
 }

@@ -2,7 +2,7 @@ name: batebola
 description: "Agendamento de quadras de tênis"
 publish_to: 'none'
 
-version: 1.3.0+4
+version: 1.8.0+9
 
 environment:
   sdk: ^3.14.0
@@ -26,6 +26,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Capa dos cartões de quadra (Figma).
+  assets:
+    - assets/images/capa-quadra.jpg
 
   # Fontes do guia visual (T63). Licença em assets/fonts/OFL.txt.
   fonts:

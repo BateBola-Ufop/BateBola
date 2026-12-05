@@ -1,0 +1,127 @@
+import 'package:batebola/app/app.dart';
+import 'package:batebola/features/agendamento/data/dados_simulados.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+Future<void> _abrirApp(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1440, 1200);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(const BateBolaApp());
+  await tester.pumpAndSettle();
+}
+
+String _endereco(WidgetTester tester) =>
+    GoRouter.of(tester.element(find.byKey(const Key('logo'))))
+        .routerDelegate
+        .currentConfiguration
+        .uri
+        .toString();
+
+void main() {
+  setUp(() {
+    DadosSimulados.reiniciar();
+    DadosSimulados.atraso = Duration.zero;
+    // Terça-feira, 9h.
+    DadosSimulados.agora = () => DateTime(2026, 12, 1, 9);
+  });
+
+  tearDown(DadosSimulados.reiniciar);
+
+  testWidgets('a home mostra saudação, filtros e o rodapé com a versão', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+
+    expect(find.text('Hoje é um ótimo dia para jogar tênis!'), findsOneWidget);
+    expect(find.text('Reserve uma quadra'), findsOneWidget);
+    expect(find.byKey(const Key('busca-quadras')), findsOneWidget);
+    expect(find.text('Hoje'), findsOneWidget);
+    expect(find.text('Amanhã'), findsOneWidget);
+    expect(find.text('Qui 03/12'), findsOneWidget);
+    expect(find.byKey(const Key('rodape-versao')), findsOneWidget);
+  });
+
+  testWidgets('"Amanhã" leva a data escolhida para a tela de horários', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+
+    await tester.tap(find.text('Amanhã'));
+    await tester.pumpAndSettle();
+    expect(find.text('02/12/2026'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ver-horarios-1')));
+    await tester.pumpAndSettle();
+
+    expect(_endereco(tester), '/quadras/1/horarios?data=2026-12-02');
+  });
+
+  testWidgets('a busca do topo abre o modal e filtra a lista de quadras', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+
+    await tester.tap(find.byKey(const Key('busca-topo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('modal-busca')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('busca-modal')), 'Quadra 3');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('modal-busca')), findsNothing);
+    expect(_endereco(tester), '/quadras?busca=Quadra+3');
+    expect(find.byKey(const ValueKey('ver-horarios-3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ver-horarios-1')), findsNothing);
+  });
+
+  testWidgets('a data escolhida no modal chega à lista e aos horários', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+
+    await tester.tap(find.byKey(const Key('busca-topo')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('modal-busca')),
+        matching: find.text('Amanhã'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('buscar-modal')));
+    await tester.pumpAndSettle();
+
+    expect(_endereco(tester), '/quadras?data=2026-12-02');
+    expect(find.text('02/12/2026'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ver-horarios-1')));
+    await tester.pumpAndSettle();
+    expect(_endereco(tester), '/quadras/1/horarios?data=2026-12-02');
+  });
+
+  testWidgets('fechar o modal sem buscar não muda a página', (tester) async {
+    await _abrirApp(tester);
+
+    await tester.tap(find.byKey(const Key('busca-topo')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 1100));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('modal-busca')), findsNothing);
+    expect(_endereco(tester), '/quadras');
+  });
+
+  testWidgets('data fora do período na URL é ignorada', (tester) async {
+    await _abrirApp(tester);
+
+    GoRouter.of(tester.element(find.byKey(const Key('logo'))))
+        .go('/quadras/1/horarios?data=2020-01-01');
+    await tester.pumpAndSettle();
+
+    expect(find.text('01/01/2020'), findsNothing);
+  });
+}
