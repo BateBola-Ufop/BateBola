@@ -21,6 +21,10 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | P7 | A conta do proprietário é criada pela equipe; não há cadastro aberto de proprietários |
 | P8 | O acesso à internet é responsabilidade dos usuários |
 | P9 | 5 integrantes, 4 horas por dia útil cada |
+| P10 | Não se reserva horário que já começou; a hora de referência é a de Brasília, não a do computador de quem acessa |
+| P11 | A reserva pode ser feita com até 30 dias de antecedência |
+| P12 | O nome do cliente tem nome e sobrenome (ao menos um espaço, de 5 a 120 caracteres) |
+| P13 | Quadra com histórico de reservas não é excluída, só desativada; desativada, some da lista do cliente |
 
 ## Restrições
 
