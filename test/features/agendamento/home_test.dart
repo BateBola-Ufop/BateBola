@@ -59,16 +59,60 @@ void main() {
     expect(_endereco(tester), '/quadras/1/horarios?data=2026-12-02');
   });
 
-  testWidgets('a busca do topo filtra a lista de quadras', (tester) async {
+  testWidgets('a busca do topo abre o modal e filtra a lista de quadras', (
+    tester,
+  ) async {
     await _abrirApp(tester);
 
-    await tester.enterText(find.byKey(const Key('busca-topo')), 'Quadra 3');
+    await tester.tap(find.byKey(const Key('busca-topo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('modal-busca')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('busca-modal')), 'Quadra 3');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const Key('modal-busca')), findsNothing);
     expect(_endereco(tester), '/quadras?busca=Quadra+3');
     expect(find.byKey(const ValueKey('ver-horarios-3')), findsOneWidget);
     expect(find.byKey(const ValueKey('ver-horarios-1')), findsNothing);
+  });
+
+  testWidgets('a data escolhida no modal chega à lista e aos horários', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+
+    await tester.tap(find.byKey(const Key('busca-topo')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('modal-busca')),
+        matching: find.text('Amanhã'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('buscar-modal')));
+    await tester.pumpAndSettle();
+
+    expect(_endereco(tester), '/quadras?data=2026-12-02');
+    expect(find.text('02/12/2026'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ver-horarios-1')));
+    await tester.pumpAndSettle();
+    expect(_endereco(tester), '/quadras/1/horarios?data=2026-12-02');
+  });
+
+  testWidgets('fechar o modal sem buscar não muda a página', (tester) async {
+    await _abrirApp(tester);
+
+    await tester.tap(find.byKey(const Key('busca-topo')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 1100));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('modal-busca')), findsNothing);
+    expect(_endereco(tester), '/quadras');
   });
 
   testWidgets('data fora do período na URL é ignorada', (tester) async {

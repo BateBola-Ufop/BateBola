@@ -2,8 +2,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/app_routes.dart';
-import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_phone_field.dart';
@@ -12,10 +12,16 @@ import '../../../../core/widgets/state_views.dart';
 import '../../data/agendamento_repositorio.dart';
 import '../../domain/agendamento_erro.dart';
 import '../../domain/reserva.dart';
+import '../widgets/caixa_destaque.dart';
 import '../widgets/erro_reserva.dart';
-import '../widgets/resumo_horario.dart';
+import '../widgets/etapas_reserva.dart';
 
-/// Formulário de reserva: o cliente informa nome completo e telefone.
+/// Etapas "Adicionar responsável" e "Resumo da reserva" do Figma (07, 08 e
+/// 09), no painel ao lado da lista de quadras.
+///
+/// O cliente informa nome completo e telefone, revisa e conclui. Não há
+/// e-mail nem verificação por WhatsApp: a reserva é só com nome e telefone
+/// (R5).
 class ReservaPage extends StatefulWidget {
   const ReservaPage({super.key, required this.horario});
 
@@ -31,8 +37,9 @@ class _ReservaPageState extends State<ReservaPage> {
   final _nome = TextEditingController();
   final _telefone = TextEditingController();
 
+  /// `true` na etapa de resumo.
+  bool _revisando = false;
   bool _enviando = false;
-  AgendamentoException? _erro;
 
   @override
   void dispose() {
@@ -41,14 +48,39 @@ class _ReservaPageState extends State<ReservaPage> {
     super.dispose();
   }
 
-  Future<void> _confirmar(HorarioEscolhido horario) async {
-    if (!_formKey.currentState!.validate()) return;
+  void _editarHorario(HorarioEscolhido horario) => context.go(
+    AppRoutes.horariosDaQuadra(
+      horario.quadra.id,
+      data: horario.data,
+      hora: horario.hora,
+    ),
+  );
 
-    setState(() {
-      _enviando = true;
-      _erro = null;
+  void _escolherOutro(HorarioEscolhido horario) => context.go(
+    AppRoutes.horariosDaQuadra(horario.quadra.id, data: horario.data),
+  );
+
+  /// Troca entre formulário e resumo e mostra o topo da nova etapa.
+  void _trocarEtapa({required bool revisando}) {
+    setState(() => _revisando = revisando);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
     });
+  }
 
+  void _revisar() {
+    if (!_formKey.currentState!.validate()) return;
+    _trocarEtapa(revisando: true);
+  }
+
+  Future<void> _concluir(HorarioEscolhido horario) async {
+    setState(() => _enviando = true);
+
+    AgendamentoException erro;
     try {
       final reserva = await AgendamentoRepositorio.atual.agendar(
         horario: horario,
@@ -57,23 +89,31 @@ class _ReservaPageState extends State<ReservaPage> {
       );
       if (!mounted) return;
       context.go(AppRoutes.confirmacao, extra: reserva);
-    } on AgendamentoException catch (erro) {
-      if (!mounted) return;
-      setState(() {
-        _erro = erro;
-        _enviando = false;
-      });
+      return;
+    } on AgendamentoException catch (e) {
+      erro = e;
     } catch (_) {
       // Falha de rede ou erro inesperado do banco.
-      if (!mounted) return;
-      setState(() {
-        _erro = const AgendamentoException(
-          CodigoErroAgendamento.semConexao,
-          'Não foi possível concluir a reserva. Verifique a conexão e tente '
-          'de novo.',
-        );
-        _enviando = false;
-      });
+      erro = const AgendamentoException(
+        CodigoErroAgendamento.semConexao,
+        'Não foi possível concluir a reserva. Verifique a conexão e tente '
+        'de novo.',
+      );
+    }
+
+    if (!mounted) return;
+    setState(() => _enviando = false);
+    final acao = await mostrarErroReserva(context, erro);
+    if (!mounted) return;
+    switch (acao) {
+      case AcaoErroReserva.escolherOutro:
+        _escolherOutro(horario);
+      case AcaoErroReserva.editarDados:
+        _trocarEtapa(revisando: false);
+      case AcaoErroReserva.tentarDeNovo:
+        await _concluir(horario);
+      case AcaoErroReserva.nada:
+        break;
     }
   }
 
@@ -92,70 +132,116 @@ class _ReservaPageState extends State<ReservaPage> {
       );
     }
 
-    final text = Theme.of(context).textTheme;
-    final erro = _erro;
+    return _revisando
+        ? _resumo(context, horario)
+        : _formulario(context, horario);
+  }
 
-    return PageBody(
+  Widget _formulario(BuildContext context, HorarioEscolhido horario) {
+    final text = Theme.of(context).textTheme;
+    final quadra = horario.quadra;
+
+    return Form(
+      key: _formKey,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextButton.icon(
-            onPressed: () =>
-                context.go(AppRoutes.horariosDaQuadra(horario.quadra.id)),
-            icon: const Icon(Icons.arrow_back),
-            label: const Text('Voltar aos horários'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Confirme sua reserva',
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          EtapasReserva(
+            etapas: [
+              ('Quadra e horário', () => _editarHorario(horario)),
+              ('Adicionar responsável', null),
+            ],
           ),
           const SizedBox(height: AppSpacing.md),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ResumoHorario(horario: horario),
-                const SizedBox(height: AppSpacing.lg),
-                Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppTextField(
-                        label: 'Nome completo',
-                        hint: 'Seu nome',
-                        controller: _nome,
-                        validator: Validators.nomeCompleto,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      AppPhoneField(
-                        controller: _telefone,
-                        textInputAction: TextInputAction.done,
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      if (erro != null) ...[
-                        ErroReserva(
-                          erro: erro,
-                          onEscolherOutro: () => context.go(
-                            AppRoutes.horariosDaQuadra(horario.quadra.id),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      AppPrimaryButton(
-                        label: _enviando ? 'Enviando...' : 'Confirmar reserva',
-                        onPressed: _enviando ? null : () => _confirmar(horario),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          Text(quadra.nome, style: text.titleLarge),
+          if (quadra.descricao.isNotEmpty)
+            Text(quadra.descricao, style: text.bodyLarge),
+          const SizedBox(height: AppSpacing.lg),
+          Text('Adicionar responsável', style: text.titleLarge),
+          const SizedBox(height: AppSpacing.md),
+          CaixaDestaque(
+            titulo: 'Seu horário',
+            texto: '${textoHorario(horario)} · ${quadra.nome}',
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          AppTextField(
+            label: 'Nome completo',
+            hint: 'Digite seu nome',
+            controller: _nome,
+            validator: Validators.nomeCompleto,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppPhoneField(
+            label: 'Telefone de contato',
+            controller: _telefone,
+            textInputAction: TextInputAction.done,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          FilledButton(
+            key: const Key('revisar'),
+            onPressed: _revisar,
+            child: const Text('Revisar reserva'),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _resumo(BuildContext context, HorarioEscolhido horario) {
+    final text = Theme.of(context).textTheme;
+    final quadra = horario.quadra;
+    final telefone = Formatters.phone(Validators.onlyDigits(_telefone.text));
+    void editarResponsavel() => _trocarEtapa(revisando: false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        EtapasReserva(
+          etapas: [
+            ('Quadra e horário', () => _editarHorario(horario)),
+            ('Responsável', editarResponsavel),
+            ('Resumo', null),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text('Resumo da reserva', style: text.headlineMedium),
+        const SizedBox(height: AppSpacing.md),
+        Text(quadra.nome, style: text.titleLarge),
+        const SizedBox(height: AppSpacing.xs),
+        Text(textoHorario(horario), style: text.bodyMedium),
+        if (quadra.descricao.isNotEmpty)
+          Text(quadra.descricao, style: text.bodyMedium),
+        const SizedBox(height: AppSpacing.md),
+        CaixaDestaque(
+          titulo: 'Responsável',
+          texto: '${_nome.text.trim()} · $telefone',
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            OutlinedButton(
+              key: const Key('editar-horario'),
+              style: estiloContornoCompacto,
+              onPressed: _enviando ? null : () => _editarHorario(horario),
+              child: const Text('Editar horário'),
+            ),
+            OutlinedButton(
+              key: const Key('editar-responsavel'),
+              style: estiloContornoCompacto,
+              onPressed: _enviando ? null : editarResponsavel,
+              child: const Text('Editar responsável'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        FilledButton(
+          key: const Key('concluir'),
+          onPressed: _enviando ? null : () => _concluir(horario),
+          child: Text(_enviando ? 'Enviando...' : 'Concluir reserva'),
+        ),
+      ],
     );
   }
 }

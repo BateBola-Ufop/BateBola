@@ -32,6 +32,17 @@ do arquivo **Bate Bola** no Figma.
 | `EmptyView` | `state_views.dart` | Estado vazio, com ação opcional |
 | `PageBody` | `lib/core/layout/page_body.dart` | Corpo de página com largura máxima e rolagem |
 
+## Janelas do Figma
+
+| Componente | Onde fica | Para quê |
+| --- | --- | --- |
+| Alert Box | `core/widgets/app_alert_box.dart` (`mostrarAlerta`) | Aviso com ícone, título, mensagem, botão principal e "Fechar". Usado nos erros da reserva |
+| Modal Sheet | `core/widgets/app_modal_sheet.dart` (`mostrarModalSheet`) | Janela com título, conteúdo e dois botões. Usada no convite da reserva confirmada |
+| Modal de busca | `features/agendamento/presentation/widgets/modal_busca.dart` | Abre ao tocar na busca do topo: nome, data e atalhos Hoje/Amanhã |
+
+As etapas da reserva (horários, responsável, resumo e confirmada) abrem num
+painel ao lado da lista de quadras; no celular, o painel aparece sozinho.
+
 ## Validadores e formatação
 
 - `Validators.required`, `Validators.phone` e `Validators.onlyDigits` em `lib/core/utils/validators.dart`.

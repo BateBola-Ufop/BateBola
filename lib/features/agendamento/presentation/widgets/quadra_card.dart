@@ -21,7 +21,7 @@ Future<void> copiarLinkQuadra(BuildContext context, String link) async {
 
 /// Link público dos horários da quadra, para compartilhar.
 String linkDaQuadra(String quadraId) =>
-    Uri.base.replace(fragment: AppRoutes.horariosDaQuadra(quadraId)).toString();
+    AppRoutes.linkPublico(AppRoutes.horariosDaQuadra(quadraId));
 
 /// Cartão de uma quadra na lista do cliente (Figma: capa, nome, descrição,
 /// compartilhar e rodapé com informação da reserva). Tocar abre os horários.

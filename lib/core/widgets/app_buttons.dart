@@ -31,3 +31,10 @@ class AppSecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) =>
       OutlinedButton(onPressed: onPressed, child: Text(label));
 }
+
+/// Estilo do botão de contorno do tamanho do texto, para ficar lado a lado com
+/// outros (os do tema ocupam a largura toda).
+final estiloContornoCompacto = OutlinedButton.styleFrom(
+  minimumSize: const Size(0, 40),
+  padding: const EdgeInsets.symmetric(horizontal: 16),
+);

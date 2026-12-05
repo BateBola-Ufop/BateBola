@@ -33,6 +33,18 @@ Future<void> _escolherPrimeiroHorario(
   await _reservar(tester);
 }
 
+/// "Revisar reserva" e, no resumo, "Concluir reserva".
+Future<void> _revisarEConcluir(WidgetTester tester) async {
+  await _tocar(tester, const Key('revisar'));
+  await _tocar(tester, const Key('concluir'));
+}
+
+Future<void> _tocar(WidgetTester tester, Key key) async {
+  await tester.ensureVisible(find.byKey(key));
+  await tester.tap(find.byKey(key));
+  await tester.pumpAndSettle();
+}
+
 /// Toca em "Reservar quadra", no fim do painel de horários.
 Future<void> _reservar(WidgetTester tester) async {
   await tester.ensureVisible(find.byKey(const Key('reservar')));
@@ -63,14 +75,14 @@ void main() {
     await _abrirApp(tester);
 
     await _escolherPrimeiroHorario(tester, '1');
-    expect(find.text('Confirme sua reserva'), findsOneWidget);
+    expect(find.text('Adicionar responsável'), findsWidgets);
+    expect(find.text('Seu horário'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Maria da Silva');
     await tester.enterText(find.byType(TextFormField).at(1), '31999998888');
-    await tester.tap(find.text('Confirmar reserva'));
-    await tester.pumpAndSettle();
+    await _revisarEConcluir(tester);
 
-    expect(find.text('Reserva confirmada'), findsOneWidget);
+    expect(find.text('Reserva confirmada!'), findsOneWidget);
     expect(find.textContaining('Maria da Silva'), findsOneWidget);
     expect(find.byKey(const Key('google-agenda')), findsOneWidget);
   });
@@ -96,16 +108,22 @@ void main() {
         'Maria da Silva',
       );
       await tester.enterText(find.byType(TextFormField).at(1), '31999998888');
-      await tester.tap(find.text('Confirmar reserva'));
-      await tester.pumpAndSettle();
+      await _revisarEConcluir(tester);
 
-      expect(find.text('Reserva confirmada'), findsOneWidget);
-      expect(find.text('Quadra 1'), findsOneWidget);
-      expect(find.text('Data: 20/11/2026'), findsOneWidget);
-      expect(find.text('Horário: 10:00 às 11:00'), findsOneWidget);
+      expect(find.text('Reserva confirmada!'), findsOneWidget);
+      final painel = find.byKey(const Key('painel'));
+      expect(
+        find.descendant(of: painel, matching: find.text('Quadra 1')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Sexta-feira, 20 de novembro · 10h–11h'),
+        findsOneWidget,
+      );
 
       // O horário ocupado some da lista para outro cliente.
-      await tester.tap(find.text('Voltar às quadras'));
+      await tester.ensureVisible(find.byKey(const Key('voltar-quadras')));
+      await tester.tap(find.byKey(const Key('voltar-quadras')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('ver-horarios-1')));
       await tester.pumpAndSettle();
@@ -118,12 +136,11 @@ void main() {
     await _abrirApp(tester);
 
     await _escolherPrimeiroHorario(tester, '3');
-    await tester.tap(find.text('Confirmar reserva'));
-    await tester.pumpAndSettle();
+    await _tocar(tester, const Key('revisar'));
 
     expect(find.text('Informe seu nome completo'), findsOneWidget);
     expect(find.text('Informe o telefone'), findsOneWidget);
-    expect(find.text('Reserva confirmada'), findsNothing);
+    expect(find.text('Reserva confirmada!'), findsNothing);
   });
 
   testWidgets('mostra "Limite diário atingido" no terceiro horário do dia', (
@@ -152,11 +169,10 @@ void main() {
       'Carlos Eduardo Dias',
     );
     await tester.enterText(find.byType(TextFormField).at(1), '31999990000');
-    await tester.tap(find.text('Confirmar reserva'));
-    await tester.pumpAndSettle();
+    await _revisarEConcluir(tester);
 
     expect(find.text('Limite diário atingido'), findsOneWidget);
     expect(find.text('Escolher outra data'), findsOneWidget);
-    expect(find.text('Reserva confirmada'), findsNothing);
+    expect(find.text('Reserva confirmada!'), findsNothing);
   });
 }
