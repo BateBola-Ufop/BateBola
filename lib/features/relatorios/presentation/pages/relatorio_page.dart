@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+
 import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/arquivo/baixar_arquivo.dart';
 import '../../../../core/utils/data_hora.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_date_field.dart';
@@ -10,6 +12,7 @@ import '../../../../core/widgets/state_views.dart';
 import '../../../agendamento/domain/reserva.dart';
 import '../../../painel/data/agendamentos_proprietario.dart';
 import '../../../painel/presentation/widgets/tabela_reservas.dart';
+import '../../domain/relatorio_csv.dart';
 
 /// Relatório de locações por período, com os clientes e o total
 /// (T32, RF11, CT08).
@@ -33,6 +36,11 @@ class _RelatorioPageState extends State<RelatorioPage> {
   String? _erroPeriodo;
   Future<List<Reserva>>? _reservas;
 
+  /// Período da última geração: é o que vai no nome do CSV, mesmo que
+  /// as datas tenham sido trocadas depois sem gerar de novo.
+  late DateTime _deGerado = _de;
+  late DateTime _ateGerado = _ate;
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +54,8 @@ class _RelatorioPageState extends State<RelatorioPage> {
       return;
     }
     _erroPeriodo = null;
+    _deGerado = _de;
+    _ateGerado = _ate;
     _reservas = AgendamentosProprietario.atual.buscarReservas(
       de: _de,
       ate: _ate,
@@ -129,7 +139,14 @@ class _RelatorioPageState extends State<RelatorioPage> {
                     onRetry: () => setState(_gerar),
                   );
                 }
-                return _Resultado(reservas: snapshot.data ?? const []);
+                return _Resultado(
+                  reservas: snapshot.data ?? const [],
+                  onBaixar: (reservas) => baixarArquivo(
+                    nome: nomeArquivoRelatorio(_deGerado, _ateGerado),
+                    bytes: relatorioCsvBytes(reservas),
+                    tipo: 'text/csv;charset=utf-8',
+                  ),
+                );
               },
             ),
         ],
@@ -139,9 +156,10 @@ class _RelatorioPageState extends State<RelatorioPage> {
 }
 
 class _Resultado extends StatelessWidget {
-  const _Resultado({required this.reservas});
+  const _Resultado({required this.reservas, required this.onBaixar});
 
   final List<Reserva> reservas;
+  final void Function(List<Reserva> reservas) onBaixar;
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +185,15 @@ class _Resultado extends StatelessWidget {
           Text(
             [for (final nome in nomes) '$nome: ${porQuadra[nome]}'].join(' · '),
             style: text.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            width: 200,
+            child: AppSecondaryButton(
+              key: const Key('baixar-csv'),
+              label: 'Baixar CSV',
+              onPressed: () => onBaixar(reservas),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           TabelaReservas(reservas: reservas),
