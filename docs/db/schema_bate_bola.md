@@ -183,6 +183,10 @@ Confirma presença. Recusa, pelo `details` do erro: `DADOS_OBRIGATORIOS` (nome c
 
 Para Minhas reservas: nome completo de quem confirmou em cada reserva do telefone, de hoje em diante (o mesmo filtro de `consultar_reservas`).
 
+### `reservas_como_convidado(p_telefone text)` (RF14, CT13)
+
+Para Minhas reservas, do lado do convidado: os jogos de hoje em diante em que o telefone confirmou presença. Devolve `agendamento_id`, `codigo` (para abrir o convite), `quadra_id`, `quadra_nome`, `nome_espaco`, `data`, `hora_inicio` e `responsavel` (só o primeiro nome de quem reservou, como no link do convite).
+
 ### Funções auxiliares
 
 - `is_proprietario()`: devolve se o usuário logado está em `proprietarios`. É usada pelas policies.
@@ -214,6 +218,9 @@ O proprietário se cadastra pelo site (`/proprietario/cadastro`, P7 revisada). P
 
 1. Rodar a migração `supabase/migrations/20261205200000_proprietario_cadastro.sql` (SQL Editor ou `supabase db push`).
 2. Em **Authentication > Sign In / Providers**, deixar **Allow new users to sign up** ligado.
+3. Para Minhas reservas (mudança #121), rodar, nesta ordem, `supabase/migrations/20261205220000_minhas_reservas.sql` e `20261206010000_minhas_reservas_so_telefone.sql` **antes** de publicar o app que as usa: o app espera o `codigo` no retorno de `agendar_horario` e busca as reservas com `consultar_reservas`.
+4. Para o convite (mudança #73), rodar depois `20261206020000_convite_reserva.sql` e `20261206030000_convidado_ve_reservas.sql`.
+5. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
 3. Para as fotos, rodar `supabase/migrations/20261205210000_quadras_foto.sql`.
 4. Para Minhas reservas (mudança #121), rodar `supabase/migrations/20261205220000_minhas_reservas.sql`, que acrescenta o código da reserva.
 5. Para adicionar endereço às quadras, rodar `supabase/migrations/20261205220939_enderecos_quadras.sql`. A migration é compatível com registros existentes porque todas as novas colunas são opcionais.
@@ -274,4 +281,4 @@ order by a.data, a.hora_inicio, q.nome;
 | RF11 Relatório de locações | Consulta da seção 8 |
 | RF12 Cadastro do proprietário | Gatilho `proprietarios_criar_no_cadastro`, `quadras.proprietario_id` e policies por dono |
 | RF13 Minhas reservas | `consultar_reservas()` |
-| RF14 Convite da reserva | `convidados`, `ver_convite()`, `entrar_no_convite()` e `convidados_do_telefone()` |
+| RF14 Convite da reserva | `convidados`, `ver_convite()`, `entrar_no_convite()`, `convidados_do_telefone()` e `reservas_como_convidado()` |

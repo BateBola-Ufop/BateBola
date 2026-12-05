@@ -279,6 +279,19 @@ class _FaixaDiasState extends State<_FaixaDias> {
   /// Quantos dias cabem na faixa (calculado no último build).
   int _visiveis = 10;
 
+  /// Pede para a faixa mostrar o dia escolhido no próximo build. Vale ao
+  /// abrir e quando o dia muda (toque num dia ou no calendário); as setas não
+  /// mexem nele, para a faixa poder andar sem voltar para o dia escolhido.
+  bool _irParaEscolhido = true;
+
+  @override
+  void didUpdateWidget(_FaixaDias antigo) {
+    super.didUpdateWidget(antigo);
+    if (!DateUtils.isSameDay(antigo.data, widget.data)) {
+      _irParaEscolhido = true;
+    }
+  }
+
   DateTime _somar(DateTime dia, int dias) =>
       DateTime(dia.year, dia.month, dia.day + dias);
 
@@ -317,11 +330,19 @@ class _FaixaDiasState extends State<_FaixaDias> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        _visiveis = math.max(
+        final visiveis = math.max(
           5,
           math.min(10, (constraints.maxWidth / 52).floor()),
         );
-        _mostrarEscolhido();
+        if (visiveis != _visiveis) {
+          // A largura mudou: a faixa continua dentro do período.
+          _visiveis = visiveis;
+          _inicio = _limitar(_inicio);
+        }
+        if (_irParaEscolhido) {
+          _irParaEscolhido = false;
+          _mostrarEscolhido();
+        }
         final podeVoltar = _inicio.isAfter(widget.primeiro);
         final podeAvancar = _inicio.isBefore(_inicioMaximo);
 

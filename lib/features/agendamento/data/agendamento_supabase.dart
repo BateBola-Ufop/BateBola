@@ -189,7 +189,27 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
     }
     return porReserva;
   }
+
+  @override
+  Future<List<Reserva>> reservasComoConvidado(String telefone) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'reservas_como_convidado',
+      params: {'p_telefone': somenteDigitos(telefone)},
+    );
+    return [
+      for (final item in linhas)
+        reservaComoConvidado(item as Map<String, dynamic>, telefone),
+    ];
+  }
 }
+
+/// Converte uma linha de `reservas_como_convidado`: o nome é o de quem
+/// reservou (só o primeiro) e o telefone é o do convidado.
+Reserva reservaComoConvidado(Map<String, dynamic> linha, String telefone) =>
+    reservaDaConsulta({
+      ...linha,
+      'nome_cliente': linha['responsavel'],
+    }, telefone);
 
 /// Converte uma linha de `ver_convite`.
 Convite conviteDaLinha(Map<String, dynamic> linha) {

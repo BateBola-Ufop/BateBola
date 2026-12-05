@@ -157,7 +157,8 @@ class _ConvitePageState extends State<ConvitePage> {
         const SizedBox(height: AppSpacing.lg),
         if (_confirmado)
           Text(
-            'Presença confirmada! Até o jogo.',
+            'Presença confirmada! Até o jogo. Para ver este jogo depois, '
+            'abra Minhas reservas e informe o seu telefone.',
             key: const Key('presenca-confirmada'),
             style: text.titleMedium?.copyWith(color: AppColors.success),
           )

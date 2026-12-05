@@ -58,4 +58,9 @@ abstract class AgendamentoRepositorio {
   /// Nome completo de quem confirmou presença em cada reserva do telefone,
   /// de hoje em diante (Minhas reservas). A chave é o id da reserva.
   Future<Map<String, List<String>>> convidadosDoTelefone(String telefone);
+
+  /// Jogos de hoje em diante em que o telefone confirmou presença como
+  /// convidado (Minhas reservas). Em cada [Reserva], `nomeCliente` é só o
+  /// primeiro nome de quem reservou e `codigo` abre o convite.
+  Future<List<Reserva>> reservasComoConvidado(String telefone);
 }

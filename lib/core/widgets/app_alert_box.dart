@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'animacao_modal.dart';
 
 /// Aviso centralizado do Figma ("Alert Box"): ícone num círculo, título,
 /// mensagem, botão principal e um botão de texto para fechar.
@@ -16,8 +17,8 @@ Future<bool> mostrarAlerta(
   bool erro = false,
   String rotuloFechar = 'Fechar',
 }) async {
-  final escolha = await showDialog<bool>(
-    context: context,
+  final escolha = await mostrarModalAnimado<bool>(
+    context,
     builder: (context) => AppAlertBox(
       titulo: titulo,
       mensagem: mensagem,

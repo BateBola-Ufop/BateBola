@@ -5,6 +5,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/animacao_modal.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../data/quadras_repositorio.dart';
@@ -288,8 +289,8 @@ class _PrimeiroAnuncio extends StatelessWidget {
 /// "Desativar esta quadra?" (Figma P16). Devolve `true` se a pessoa
 /// confirmar.
 Future<bool> confirmarDesativacao(BuildContext context, String nome) async {
-  final confirmou = await showDialog<bool>(
-    context: context,
+  final confirmou = await mostrarModalAnimado<bool>(
+    context,
     builder: (context) {
       final text = Theme.of(context).textTheme;
       return Dialog(
