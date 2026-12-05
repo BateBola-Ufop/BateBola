@@ -97,16 +97,30 @@ Amigos que confirmaram presença pelo link do convite. Como o cliente, não têm
 
 A restrição `convidados_telefone_unico` sobre `(agendamento_id, telefone)` impede o mesmo telefone duas vezes no mesmo jogo.
 
+### 2.6 `bloqueios_quadras` (RF09)
+
+Exceções de funcionamento para um dia inteiro, gerenciadas pelo proprietário.
+
+| Coluna | Tipo | Observação |
+| --- | --- | --- |
+| `quadra_id` | uuid | FK para `quadras` (`on delete cascade`) |
+| `data` | date | Dia sem novas reservas |
+| `created_at` | timestamptz | |
+
+A chave primária `(quadra_id, data)` impede bloqueios duplicados. O bloqueio não cancela nem altera as reservas existentes.
+
 ## 3. Regras de negócio no banco
 
 As regras valem para qualquer caminho de escrita, porque ficam no trigger `agendamentos_validar` (função `validar_agendamento`), e não só no app. Na ordem em que são verificadas:
 
 1. Bloqueio por telefone e data (`pg_advisory_xact_lock`), para que dois pedidos simultâneos não passem juntos do limite de 2 (RF04).
 2. A quadra precisa estar ativa e não removida.
-3. O horário precisa estar dentro de uma janela de `disponibilidades` da quadra, no dia da semana da data.
-4. O horário não pode já ter passado (fuso America/Sao_Paulo).
-5. A data não pode passar de 30 dias à frente. Esse horizonte impede que um script anônimo lote a agenda de meses. O número está no trigger e pode ser ajustado.
-6. No máximo 2 horários por dia para o mesmo telefone (RF04, CT04).
+3. Bloqueio por quadra e data (`pg_advisory_xact_lock`): se o proprietário bloquear o dia em paralelo a uma reserva, uma das operações aguarda a outra.
+4. A quadra não pode estar bloqueada na data. O bloqueio impede novas reservas e não cancela as existentes.
+5. O horário precisa estar dentro de uma janela de `disponibilidades` da quadra, no dia da semana da data.
+6. O horário não pode já ter passado (fuso America/Sao_Paulo).
+7. A data não pode passar de 30 dias à frente. Esse horizonte impede que um script anônimo lote a agenda de meses. O número está no trigger e pode ser ajustado.
+8. No máximo 2 horários por dia para o mesmo telefone (RF04, CT04).
 
 Quando uma regra é violada, o erro é do tipo `P0001`, com a mensagem em português e o **código da regra em `details`** (`PostgrestException.details` no Flutter):
 
@@ -114,6 +128,7 @@ Quando uma regra é violada, o erro é do tipo `P0001`, com a mensagem em portug
 | --- | --- | --- |
 | `DADOS_OBRIGATORIOS` | Informe o nome completo e o telefone. / Informe um telefone válido, com DDD. | `agendar_horario` |
 | `QUADRA_INDISPONIVEL` | Esta quadra não está disponível para agendamento. | trigger |
+| `QUADRA_BLOQUEADA_DATA` | Esta quadra está bloqueada para novas reservas nesta data. | trigger |
 | `FORA_DA_DISPONIBILIDADE` | Este horário está fora do período de funcionamento da quadra. | trigger |
 | `HORARIO_PASSADO` | Não é possível agendar um horário que já passou. | trigger |
 | `HORIZONTE_EXCEDIDO` | Só é possível agendar com até 30 dias de antecedência. | trigger |
@@ -122,11 +137,15 @@ Quando uma regra é violada, o erro é do tipo `P0001`, com a mensagem em portug
 
 ## 4. Funções expostas ao cliente (sem login)
 
-O cliente nunca lê a tabela `agendamentos` (RNF07): ele só usa estas três funções, que rodam com `security definer`.
+O cliente nunca lê a tabela `agendamentos` (RNF07): para reservas, usa as funções abaixo, que rodam com `security definer`. A filtragem pública de bloqueios só retorna IDs de quadras já visíveis.
 
 ### `horarios_disponiveis(p_quadra_id uuid, p_data date)` (RF02, CT01)
 
-Devolve `hora_inicio` e `hora_fim` dos horários livres da quadra na data. Considera só quadras ativas, usa as janelas de `disponibilidades` do dia da semana, exclui horários já agendados e, para a data de hoje, exclui horas que já passaram.
+Devolve `hora_inicio` e `hora_fim` dos horários livres da quadra na data. Considera só quadras ativas, usa as janelas de `disponibilidades` do dia da semana, exclui horários já agendados e datas bloqueadas e, para a data de hoje, exclui horas que já passaram.
+
+### `quadras_bloqueadas_na_data(p_data date)`
+
+Retorna os IDs das quadras ativas e não removidas bloqueadas na data. É uma função pública limitada à filtragem das quadras já visíveis ao cliente; o acesso à tabela de bloqueios continua restrito ao proprietário.
 
 ### `agendar_horario(p_quadra_id uuid, p_data date, p_hora_inicio smallint, p_nome text, p_telefone text)` (RF03, RF06, CT02 a CT05)
 
@@ -165,10 +184,10 @@ Para Minhas reservas: nome completo de quem confirmou em cada reserva do telefon
 
 Projetos novos do Supabase não expõem tabelas do schema `public` à Data API automaticamente, então o schema faz **GRANTs explícitos**. O RLS continua filtrando as linhas.
 
-| Papel | `quadras` | `disponibilidades` | `agendamentos` | `proprietarios` |
+| Papel | `quadras` | `disponibilidades` | `agendamentos` | `bloqueios_quadras` | `proprietarios` |
 | --- | --- | --- | --- | --- |
-| Anônimo | Lê só as ativas e não removidas | Nada | Nada | Lê `user_id` e `nome_espaco` |
-| Proprietário | Tudo nas **próprias** quadras; lê as ativas dos outros como o público | Tudo nas próprias quadras | Lê e apaga os das próprias quadras | Lê `user_id` e `nome_espaco` |
+| Anônimo | Lê só as ativas e não removidas | Nada | Nada | Nada; consulta apenas os IDs pela função `quadras_bloqueadas_na_data` | Lê `user_id` e `nome_espaco` |
+| Proprietário | Tudo nas **próprias** quadras; lê as ativas dos outros como o público | Tudo nas próprias quadras | Lê e apaga os das próprias quadras | Lê, insere e apaga os bloqueios das próprias quadras | Lê `user_id` e `nome_espaco` |
 
 No Storage, o bucket `quadras` é público para leitura; enviar, trocar e apagar a foto exige ser o dono da quadra.
 
@@ -185,7 +204,8 @@ O proprietário se cadastra pelo site (`/proprietario/cadastro`, P7 revisada). P
 2. Em **Authentication > Sign In / Providers**, deixar **Allow new users to sign up** ligado.
 3. Para Minhas reservas (mudança #121), rodar, nesta ordem, `supabase/migrations/20261205220000_minhas_reservas.sql` e `20261206010000_minhas_reservas_so_telefone.sql` **antes** de publicar o app que as usa: o app espera o `codigo` no retorno de `agendar_horario` e busca as reservas com `consultar_reservas`.
 4. Para o convite (mudança #73), rodar depois `20261206020000_convite_reserva.sql`.
-5. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
+5. Para bloquear quadras por data, rodar `supabase/migrations/20261206030000_bloqueios_data.sql` antes de publicar a versão do app que gerencia ou consulta esses bloqueios.
+6. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
 
 Uma conta criada à mão em **Authentication > Users** continua podendo virar proprietária:
 
@@ -200,6 +220,7 @@ on conflict (user_id) do nothing;
 Para constar no relatório:
 
 - Desativar ou remover uma quadra, ou reduzir sua disponibilidade, **não cancela** agendamentos já feitos. A tela do proprietário deve avisar dos agendamentos futuros.
+- Bloquear uma data inteira **não cancela** reservas já feitas. A quadra deixa de aparecer para novas reservas nessa data, e o banco recusa qualquer nova tentativa.
 - O proprietário enxerga quadras com `excluida_em` preenchido. O app deve filtrar `excluida_em is null` nas listas do dia a dia.
 - O telefone não é verificado (P4): qualquer pessoa pode usar o número de outra e consumir a cota diária dela. É uma limitação aceita no protótipo.
 - LGPD (R7, RNF07): o banco só restringe o acesso. Faltam, no app, o aviso de consentimento no formulário e uma política de retenção, por exemplo:
@@ -233,7 +254,7 @@ order by a.data, a.hora_inicio, q.nome;
 | RF06 Confirmar agendamento | Retorno de `agendar_horario()` |
 | RF07 Login do proprietário | Supabase Auth e `proprietarios` |
 | RF08 Gerenciar quadras | `quadras` (remoção lógica) e policy do proprietário |
-| RF09 Disponibilizar quadras | `disponibilidades` e `quadras.ativa` |
+| RF09 Disponibilizar quadras | `disponibilidades`, `quadras.ativa` e `bloqueios_quadras` |
 | RF10 Consultar agendamentos | `agendamentos` (leitura pelo proprietário) e seus índices |
 | RF11 Relatório de locações | Consulta da seção 8 |
 | RF12 Cadastro do proprietário | Gatilho `proprietarios_criar_no_cadastro`, `quadras.proprietario_id` e policies por dono |

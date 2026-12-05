@@ -1,4 +1,6 @@
 import 'package:batebola/app/app.dart';
+import 'package:batebola/core/utils/data_hora.dart';
+import 'package:batebola/core/utils/datas.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
 import 'package:batebola/features/auth/data/autenticacao.dart';
 import 'package:batebola/features/quadras/presentation/widgets/editor_janelas.dart';
@@ -264,6 +266,46 @@ void main() {
     for (final janela in janelas) {
       expect((janela.horaInicio, janela.horaFim), (8, 18));
     }
+  });
+
+  testWidgets('proprietário bloqueia e libera uma data sem apagar reservas', (
+    tester,
+  ) async {
+    final hoje = hojeEmBrasilia();
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras/1/horarios');
+
+    await _tocar(tester, find.byKey(const Key('bloquear-data')));
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmar-bloqueio-data')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(ValueKey('data-bloqueada:${Datas.iso(hoje)}')),
+      findsOneWidget,
+    );
+    expect(
+      DadosSimulados.todasAsReservas().where(
+        (reserva) => reserva.horario.quadra.id == '1',
+      ),
+      isNotEmpty,
+    );
+
+    await _tocar(
+      tester,
+      find.byKey(ValueKey('liberar-data:${Datas.iso(hoje)}')),
+    );
+    await tester.tap(
+      find.byKey(ValueKey('confirmar-liberacao-data:${Datas.iso(hoje)}')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(ValueKey('data-bloqueada:${Datas.iso(hoje)}')),
+      findsNothing,
+    );
+    expect(DadosSimulados.dataBloqueada('1', hoje), isFalse);
   });
 
   test('horário que fecha antes de abrir é recusado', () {

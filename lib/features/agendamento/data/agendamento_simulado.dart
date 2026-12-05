@@ -13,8 +13,8 @@ class AgendamentoSimulado implements AgendamentoRepositorio {
   DateTime hoje() => DadosSimulados.hoje();
 
   @override
-  Future<List<Quadra>> buscarQuadrasAtivas() =>
-      DadosSimulados.buscarQuadrasAtivas();
+  Future<List<Quadra>> buscarQuadrasAtivas({DateTime? data}) =>
+      DadosSimulados.buscarQuadrasAtivas(data: data);
 
   @override
   Future<Quadra?> buscarQuadra(String id) async {

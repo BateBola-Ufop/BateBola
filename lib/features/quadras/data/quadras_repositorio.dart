@@ -55,6 +55,18 @@ abstract class QuadrasRepositorio {
   /// Quantidade de agendamentos de hoje em diante nesta quadra.
   Future<int> contarReservasFuturas({required String id});
 
+  /// Datas bloqueadas para novas reservas nesta quadra.
+  Future<List<DateTime>> datasBloqueadas(String quadraId);
+
+  /// Bloqueia o dia inteiro sem cancelar reservas já existentes.
+  Future<void> bloquearData({required String quadraId, required DateTime data});
+
+  /// Remove o bloqueio do dia para permitir novas reservas.
+  Future<void> desbloquearData({
+    required String quadraId,
+    required DateTime data,
+  });
+
   /// Ativa ou desativa (T22). Desativada, some da lista do cliente.
   Future<void> alterarSituacao({required String id, required bool ativa});
 }
@@ -116,6 +128,26 @@ class QuadrasSimuladas implements QuadrasRepositorio {
   @override
   Future<int> contarReservasFuturas({required String id}) async =>
       DadosSimulados.contarReservasFuturas(id);
+
+  @override
+  Future<List<DateTime>> datasBloqueadas(String quadraId) async =>
+      DadosSimulados.datasBloqueadas(quadraId);
+
+  @override
+  Future<void> bloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    DadosSimulados.bloquearData(id: quadraId, data: data);
+  }
+
+  @override
+  Future<void> desbloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    DadosSimulados.desbloquearData(id: quadraId, data: data);
+  }
 
   @override
   Future<void> alterarSituacao({
@@ -265,6 +297,41 @@ class QuadrasSupabase implements QuadrasRepositorio {
       .count()
       .eq('quadra_id', id)
       .gte('data', dataDoBanco(hojeEmBrasilia()));
+
+  @override
+  Future<List<DateTime>> datasBloqueadas(String quadraId) async {
+    final linhas = await _db
+        .from('bloqueios_quadras')
+        .select('data')
+        .eq('quadra_id', quadraId)
+        .order('data');
+    return [
+      for (final linha in linhas) DateTime.parse(linha['data'] as String),
+    ];
+  }
+
+  @override
+  Future<void> bloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    await _db.from('bloqueios_quadras').insert({
+      'quadra_id': quadraId,
+      'data': dataDoBanco(data),
+    });
+  }
+
+  @override
+  Future<void> desbloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    await _db
+        .from('bloqueios_quadras')
+        .delete()
+        .eq('quadra_id', quadraId)
+        .eq('data', dataDoBanco(data));
+  }
 
   @override
   Future<void> alterarSituacao({required String id, required bool ativa}) =>

@@ -136,6 +136,7 @@ class DadosSimulados {
 
   static final List<Reserva> _reservas = [];
   static final List<Reserva> _reservasArquivadas = [];
+  static final Map<String, Set<DateTime>> _datasBloqueadas = {};
   static int _contador = 0;
 
   /// Próximo id de quadra cadastrada no painel (as do seed vão até 4).
@@ -145,6 +146,7 @@ class DadosSimulados {
   static void reiniciar() {
     _reservas.clear();
     _reservasArquivadas.clear();
+    _datasBloqueadas.clear();
     _convidados.clear();
     quadras = List.of(_quadrasIniciais);
     _contador = 0;
@@ -161,21 +163,22 @@ class DadosSimulados {
   static List<Quadra> todasQuadras() => List.unmodifiable(quadras);
 
   /// Só as quadras ativas aparecem para o cliente.
-  static List<Quadra> quadrasAtivas() => [
+  static List<Quadra> quadrasAtivas({DateTime? data}) => [
     for (final quadra in quadras)
-      if (quadra.ativa) quadra,
+      if (quadra.ativa && (data == null || !dataBloqueada(quadra.id, data)))
+        quadra,
   ];
 
   /// Versão assíncrona de [quadrasAtivas], como será a leitura no banco: demora
   /// um pouco e pode falhar.
-  static Future<List<Quadra>> buscarQuadrasAtivas() async {
+  static Future<List<Quadra>> buscarQuadrasAtivas({DateTime? data}) async {
     if (atraso != Duration.zero) {
       await Future<void>.delayed(atraso);
     }
     if (simularFalha) {
       throw Exception('Falha simulada ao buscar as quadras.');
     }
-    return quadrasAtivas();
+    return quadrasAtivas(data: data);
   }
 
   static Quadra? quadraPorId(String id) {
@@ -276,9 +279,26 @@ class DadosSimulados {
         .length;
   }
 
+  /// Datas em que a quadra está fechada para novas reservas.
+  static List<DateTime> datasBloqueadas(String id) =>
+      [...(_datasBloqueadas[id] ?? const <DateTime>{})]..sort();
+
+  /// Bloqueia o dia inteiro sem cancelar reservas já feitas.
+  static void bloquearData({required String id, required DateTime data}) {
+    _datasBloqueadas.putIfAbsent(id, () => <DateTime>{}).add(_soData(data));
+  }
+
+  /// Reabre a quadra para novas reservas nessa data.
+  static void desbloquearData({required String id, required DateTime data}) {
+    _datasBloqueadas[id]?.remove(_soData(data));
+  }
+
+  static bool dataBloqueada(String id, DateTime data) =>
+      _datasBloqueadas[id]?.contains(_soData(data)) ?? false;
+
   /// Horas livres (início de cada horário de 1 hora) da quadra na data.
   static List<int> horariosLivres(Quadra quadra, DateTime data) {
-    if (!quadra.ativa) return const [];
+    if (!quadra.ativa || dataBloqueada(quadra.id, data)) return const [];
     final dia = _soData(data);
     return [
       for (final hora in _horasDeFuncionamento(quadra, dia))
@@ -351,6 +371,12 @@ class DadosSimulados {
       throw const AgendamentoException(
         CodigoErroAgendamento.quadraIndisponivel,
         'Esta quadra não está disponível para agendamento.',
+      );
+    }
+    if (dataBloqueada(quadra.id, dia)) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.quadraBloqueadaData,
+        'Esta quadra está bloqueada para novas reservas nesta data.',
       );
     }
     if (!_horasDeFuncionamento(quadra, dia).contains(hora)) {
