@@ -1,6 +1,7 @@
 import 'package:batebola/app/app.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
 import 'package:batebola/features/agendamento/domain/reserva.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,5 +108,53 @@ void main() {
 
     expect(_endereco(tester), '/quadras/1/horarios?data=2026-12-02');
     expect(find.byKey(const ValueKey('hora-10')), findsNothing);
+  });
+
+  testWidgets('confirmada: mostra o responsável e o convite para copiar', (
+    tester,
+  ) async {
+    await _irAoResumo(tester);
+    await _tocar(tester, const Key('concluir'));
+
+    expect(find.text('Reserva confirmada!'), findsOneWidget);
+    expect(find.text('Marina Costa · (31) 90000-1200'), findsOneWidget);
+    expect(find.byKey(const Key('google-agenda')), findsOneWidget);
+
+    await _tocar(tester, const Key('convidar'));
+
+    expect(find.byKey(const Key('modal-sheet')), findsOneWidget);
+    final convite = tester.widget<SelectableText>(
+      find.byKey(const Key('texto-convite')),
+    );
+    expect(
+      convite.data,
+      contains('Quadra 1 no BateBola: Quarta-feira, 2 de dezembro · 10h–11h'),
+    );
+
+    // A área de transferência é do sistema: no teste, só confirma a chamada.
+    String? copiado;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (chamada) async {
+        if (chamada.method == 'Clipboard.setData') {
+          copiado = (chamada.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await _tocar(tester, const Key('modal-principal'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(copiado, convite.data);
+
+    expect(find.byKey(const Key('modal-sheet')), findsNothing);
+    expect(find.text('Convite copiado'), findsOneWidget);
   });
 }

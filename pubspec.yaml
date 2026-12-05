@@ -2,7 +2,7 @@ name: batebola
 description: "Agendamento de quadras de tênis"
 publish_to: 'none'
 
-version: 1.6.0+7
+version: 1.8.0+9
 
 environment:
   sdk: ^3.14.0

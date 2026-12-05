@@ -32,12 +32,6 @@ class ReservaPage extends StatefulWidget {
   State<ReservaPage> createState() => _ReservaPageState();
 }
 
-/// Botão de contorno do tamanho do texto (os do tema ocupam a largura toda).
-final _botaoCompacto = OutlinedButton.styleFrom(
-  minimumSize: const Size(0, 40),
-  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-);
-
 class _ReservaPageState extends State<ReservaPage> {
   final _formKey = GlobalKey<FormState>();
   final _nome = TextEditingController();
@@ -66,9 +60,21 @@ class _ReservaPageState extends State<ReservaPage> {
     AppRoutes.horariosDaQuadra(horario.quadra.id, data: horario.data),
   );
 
+  /// Troca entre formulário e resumo e mostra o topo da nova etapa.
+  void _trocarEtapa({required bool revisando}) {
+    setState(() => _revisando = revisando);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+  }
+
   void _revisar() {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _revisando = true);
+    _trocarEtapa(revisando: true);
   }
 
   Future<void> _concluir(HorarioEscolhido horario) async {
@@ -103,7 +109,7 @@ class _ReservaPageState extends State<ReservaPage> {
       case AcaoErroReserva.escolherOutro:
         _escolherOutro(horario);
       case AcaoErroReserva.editarDados:
-        setState(() => _revisando = false);
+        _trocarEtapa(revisando: false);
       case AcaoErroReserva.tentarDeNovo:
         await _concluir(horario);
       case AcaoErroReserva.nada:
@@ -185,7 +191,7 @@ class _ReservaPageState extends State<ReservaPage> {
     final text = Theme.of(context).textTheme;
     final quadra = horario.quadra;
     final telefone = Formatters.phone(Validators.onlyDigits(_telefone.text));
-    void editarResponsavel() => setState(() => _revisando = false);
+    void editarResponsavel() => _trocarEtapa(revisando: false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -217,13 +223,13 @@ class _ReservaPageState extends State<ReservaPage> {
           children: [
             OutlinedButton(
               key: const Key('editar-horario'),
-              style: _botaoCompacto,
+              style: estiloContornoCompacto,
               onPressed: _enviando ? null : () => _editarHorario(horario),
               child: const Text('Editar horário'),
             ),
             OutlinedButton(
               key: const Key('editar-responsavel'),
-              style: _botaoCompacto,
+              style: estiloContornoCompacto,
               onPressed: _enviando ? null : editarResponsavel,
               child: const Text('Editar responsável'),
             ),
