@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Janela de funcionamento de uma quadra em um dia da semana.
 class JanelaFuncionamento {
   const JanelaFuncionamento({
@@ -24,6 +26,7 @@ class Quadra {
     this.ativa = true,
     this.janelas = const [],
     this.nomeEspaco = '',
+    this.fotoUrl,
   });
 
   final String id;
@@ -40,4 +43,42 @@ class Quadra {
   /// Nome do espaço do proprietário, mostrado ao cliente para diferenciar
   /// quadras de espaços diferentes (T68). Vazio quando não foi informado.
   final String nomeEspaco;
+
+  /// Endereço da foto enviada pelo proprietário; `null` usa a foto padrão.
+  final String? fotoUrl;
+}
+
+/// Foto nova escolhida no formulário, ainda não enviada.
+class FotoQuadra {
+  const FotoQuadra({required this.bytes, required this.tipo});
+
+  final Uint8List bytes;
+
+  /// Tipo MIME, por exemplo `image/jpeg`.
+  final String tipo;
+
+  /// Tipos aceitos (os mesmos do bucket no Supabase).
+  static const tiposAceitos = ['image/jpeg', 'image/png', 'image/webp'];
+
+  /// Tamanho máximo: 5 MB.
+  static const tamanhoMaximo = 5 * 1024 * 1024;
+
+  /// Extensão do arquivo no Storage.
+  String get extensao => switch (tipo) {
+    'image/png' => 'png',
+    'image/webp' => 'webp',
+    _ => 'jpg',
+  };
+
+  /// A foto como `data:` URL (usada pelos dados simulados).
+  String get dataUrl => UriData.fromBytes(bytes, mimeType: tipo).toString();
+
+  /// Mensagem de erro se o arquivo não puder ser usado; `null` se estiver ok.
+  static String? validar({required String tipo, required int tamanho}) {
+    if (!tiposAceitos.contains(tipo)) {
+      return 'Use uma imagem JPG, PNG ou WebP.';
+    }
+    if (tamanho > tamanhoMaximo) return 'A imagem deve ter até 5 MB.';
+    return null;
+  }
 }

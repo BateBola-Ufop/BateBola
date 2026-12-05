@@ -196,23 +196,28 @@ class DadosSimulados {
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
+    String? fotoUrl,
   }) {
     final quadra = Quadra(
       id: '${++_contadorQuadras}',
       nome: nome,
       descricao: descricao,
       janelas: janelas,
+      fotoUrl: fotoUrl,
     );
     quadras.add(quadra);
     return quadra;
   }
 
-  /// Edita nome, descrição e horários de uma quadra existente (T21, T23).
+  /// Edita nome, descrição, horários e foto de uma quadra existente (T21,
+  /// T23). Sem [fotoUrl], mantém a foto atual; com [removerFoto], tira a foto.
   static Quadra editarQuadra({
     required String id,
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
+    String? fotoUrl,
+    bool removerFoto = false,
   }) {
     final indice = quadras.indexWhere((quadra) => quadra.id == id);
     final atual = quadras[indice];
@@ -222,6 +227,7 @@ class DadosSimulados {
       descricao: descricao,
       ativa: atual.ativa,
       janelas: janelas,
+      fotoUrl: fotoUrl ?? (removerFoto ? null : atual.fotoUrl),
     );
     quadras[indice] = editada;
     return editada;
@@ -238,6 +244,7 @@ class DadosSimulados {
       descricao: atual.descricao,
       ativa: ativa,
       janelas: atual.janelas,
+      fotoUrl: atual.fotoUrl,
     );
     quadras[indice] = alterada;
     return alterada;

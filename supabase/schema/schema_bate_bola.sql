@@ -23,6 +23,8 @@ create table public.quadras (
   descricao   text check (char_length(descricao) <= 500),
   ativa       boolean not null default true,
   excluida_em timestamptz,
+  -- Foto no bucket "quadras" do Storage (migration 20261205210000_quadras_foto).
+  foto_url    text check (char_length(foto_url) <= 1000),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
