@@ -146,6 +146,7 @@ void main() {
       // Liga segunda a sexta (dias 1 a 5); domingo e sábado ficam fechados.
       // O padrão ao ligar um dia é 08:00 às 18:00.
       for (var dia = 1; dia <= 5; dia++) {
+        await tester.ensureVisible(find.byKey(ValueKey('dia-$dia')));
         await tester.tap(find.byKey(ValueKey('dia-$dia')));
         await tester.pump();
       }

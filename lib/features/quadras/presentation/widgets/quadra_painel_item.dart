@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/foto_quadra.dart';
 import '../../domain/quadra.dart';
 
-/// Linha de uma quadra no painel do proprietário: nome, descrição,
+/// Linha de uma quadra no painel do proprietário: foto, nome, descrição,
 /// situação (ativa ou inativa) (T20) e ação para ativar/desativar (T22).
 class QuadraPainelItem extends StatelessWidget {
   const QuadraPainelItem({
@@ -34,6 +35,15 @@ class QuadraPainelItem extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            child: SizedBox(
+              width: 80,
+              height: 58,
+              child: FotoDaQuadra(url: quadra.fotoUrl),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,7 +69,7 @@ class QuadraPainelItem extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.md),
           SizedBox(
-            width: 120,
+            width: 136,
             child: AppSecondaryButton(
               key: ValueKey('editar-quadra-${quadra.id}'),
               label: 'Editar',
@@ -68,7 +78,7 @@ class QuadraPainelItem extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
           SizedBox(
-            width: 120,
+            width: 136,
             child: AppSecondaryButton(
               key: ValueKey('alterar-situacao-quadra-${quadra.id}'),
               label: quadra.ativa ? 'Desativar' : 'Ativar',

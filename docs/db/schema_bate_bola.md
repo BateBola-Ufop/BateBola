@@ -39,9 +39,12 @@ A linha é criada pelo gatilho `proprietarios_criar_no_cadastro` quando a conta 
 | `ativa` | boolean | Disponível ou indisponível para agendamento (RF09) |
 | `proprietario_id` | uuid | Dono da quadra, FK para `proprietarios`; padrão `auth.uid()` (RF12) |
 | `excluida_em` | timestamptz | Remoção lógica (RF08): preserva o histórico dos relatórios |
+| `foto_url` | text | Endereço público da foto no Storage; `null` usa a foto padrão do app |
 | `created_at`, `updated_at` | timestamptz | `updated_at` é mantido por trigger |
 
 O nome da quadra é único entre as quadras não removidas **do mesmo proprietário**, sem diferenciar maiúsculas de minúsculas (índice `quadras_nome_unico`).
+
+**Foto da quadra** (migration `20261205210000_quadras_foto.sql`): o arquivo vai para o bucket público `quadras` do Storage, em `<id da quadra>/<data>.<jpg|png|webp>`, com até 5 MB. Qualquer pessoa vê a foto pelo link; só o dono da quadra envia, troca ou apaga (`e_dono_da_foto()`, que usa `e_dono_da_quadra()`). Ao remover a foto no app, `foto_url` volta a `null` (o arquivo antigo continua no bucket).
 
 ### 2.3 `disponibilidades` (RF09, CT07)
 
@@ -131,6 +134,8 @@ Projetos novos do Supabase não expõem tabelas do schema `public` à Data API a
 | --- | --- | --- | --- | --- |
 | Anônimo | Lê só as ativas e não removidas | Nada | Nada | Lê `user_id` e `nome_espaco` |
 | Proprietário | Tudo nas **próprias** quadras; lê as ativas dos outros como o público | Tudo nas próprias quadras | Lê e apaga os das próprias quadras | Lê `user_id` e `nome_espaco` |
+
+No Storage, o bucket `quadras` é público para leitura; enviar, trocar e apagar a foto exige ser o dono da quadra.
 
 - Ninguém insere em `agendamentos` pela API direta: o cliente usa `agendar_horario()`.
 - `proprietarios` só expõe `user_id` e `nome_espaco`; ninguém grava nela pela API, só o gatilho do cadastro.

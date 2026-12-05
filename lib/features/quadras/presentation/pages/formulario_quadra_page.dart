@@ -5,9 +5,11 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/arquivo/escolher_imagem.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/foto_quadra.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../data/quadras_repositorio.dart';
 import '../../domain/quadra.dart';
@@ -20,6 +22,10 @@ class FormularioQuadraPage extends StatefulWidget {
 
   /// `null` para cadastrar uma quadra nova.
   final String? quadraId;
+
+  /// Abre o seletor de imagem do aparelho. Os testes podem trocar.
+  @visibleForTesting
+  static Future<ImagemEscolhida?> Function() escolherFoto = escolherImagem;
 
   @override
   State<FormularioQuadraPage> createState() => _FormularioQuadraPageState();
@@ -37,6 +43,19 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
   String? _erroNome;
   String? _erroSalvar;
   bool _salvando = false;
+
+  /// Foto já gravada na quadra em edição.
+  String? _fotoAtual;
+
+  /// Foto escolhida agora, ainda não enviada.
+  FotoQuadra? _fotoNova;
+
+  /// A pessoa tirou a foto atual (volta à foto padrão ao salvar).
+  bool _removerFoto = false;
+  String? _erroFoto;
+
+  bool get _temFoto =>
+      _fotoNova != null || (_fotoAtual != null && !_removerFoto);
 
   /// Quadra em edição; `null` ao cadastrar uma nova.
   late final Future<Quadra?> _abertura;
@@ -58,6 +77,7 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
 
     _nome.text = quadra.nome;
     _descricao.text = quadra.descricao;
+    _fotoAtual = quadra.fotoUrl;
     for (final janela in quadra.janelas) {
       _janelas[janela.diaSemana] = (janela.horaInicio, janela.horaFim);
     }
@@ -70,6 +90,28 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
     _descricao.dispose();
     super.dispose();
   }
+
+  Future<void> _escolherFoto() async {
+    final imagem = await FormularioQuadraPage.escolherFoto();
+    if (imagem == null || !mounted) return;
+    final erro = FotoQuadra.validar(
+      tipo: imagem.tipo,
+      tamanho: imagem.bytes.length,
+    );
+    setState(() {
+      _erroFoto = erro;
+      if (erro == null) {
+        _fotoNova = FotoQuadra(bytes: imagem.bytes, tipo: imagem.tipo);
+        _removerFoto = false;
+      }
+    });
+  }
+
+  void _tirarFoto() => setState(() {
+    _fotoNova = null;
+    _removerFoto = true;
+    _erroFoto = null;
+  });
 
   Future<void> _salvar() async {
     _erroNome = null;
@@ -109,12 +151,15 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
           nome: _nome.text.trim(),
           descricao: _descricao.text.trim(),
           janelas: janelas,
+          foto: _fotoNova,
+          removerFoto: _removerFoto,
         );
       } else {
         await repositorio.cadastrar(
           nome: _nome.text.trim(),
           descricao: _descricao.text.trim(),
           janelas: janelas,
+          foto: _fotoNova,
         );
       }
     } on NomeQuadraEmUsoException catch (erro) {
@@ -211,6 +256,8 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
                     textInputAction: TextInputAction.done,
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  _secaoFoto(context),
+                  const SizedBox(height: AppSpacing.lg),
                   Text(
                     'Horários de funcionamento',
                     style: text.titleMedium?.copyWith(
@@ -253,6 +300,77 @@ class _FormularioQuadraPageState extends State<FormularioQuadraPage> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _secaoFoto(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final fotoNova = _fotoNova;
+    final erro = _erroFoto;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Foto da quadra',
+          style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Aparece para os clientes no cartão e no painel de horários. '
+          'JPG, PNG ou WebP, até 5 MB.',
+          style: text.bodyMedium,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        SizedBox(
+          width: 278,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppSpacing.radius),
+            child: AspectRatio(
+              aspectRatio: 278 / 200,
+              child: fotoNova != null
+                  ? Image.memory(
+                      fotoNova.bytes,
+                      key: const Key('previa-foto-nova'),
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                    )
+                  : FotoDaQuadra(url: _removerFoto ? null : _fotoAtual),
+            ),
+          ),
+        ),
+        if (!_temFoto) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Sem foto: os clientes veem a foto padrão.',
+            style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            OutlinedButton.icon(
+              key: const Key('escolher-foto'),
+              style: estiloContornoCompacto,
+              onPressed: _salvando ? null : _escolherFoto,
+              icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+              label: Text(_temFoto ? 'Trocar foto' : 'Escolher foto'),
+            ),
+            if (_temFoto)
+              TextButton(
+                key: const Key('remover-foto'),
+                onPressed: _salvando ? null : _tirarFoto,
+                child: const Text('Remover foto'),
+              ),
+          ],
+        ),
+        if (erro != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(erro, style: const TextStyle(color: AppColors.required)),
+        ],
+      ],
     );
   }
 }

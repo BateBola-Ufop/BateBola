@@ -22,35 +22,40 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
   /// é uma chamada ao banco, então a busca para antes do horizonte de 30 dias.
   static const _diasParaProcurar = 7;
 
-  /// Colunas lidas pelo cliente, com o nome do espaço do proprietário.
-  static const _colunasPublicas =
-      'id, nome, descricao, ativa, proprietarios(nome_espaco)';
+  /// Colunas lidas pelo cliente, com o nome do espaço do proprietário e,
+  /// se o banco já tiver a coluna, a foto ([comFotoSeExistir]).
+  static String _colunasPublicas(String foto) =>
+      'id, nome, descricao, ativa$foto, proprietarios(nome_espaco)';
 
   @override
   DateTime hoje() => hojeEmBrasilia();
 
   @override
   Future<List<Quadra>> buscarQuadrasAtivas() async {
-    final linhas = await _db
-        .from('quadras')
-        .select(_colunasPublicas)
-        // Filtra aqui também: logado como proprietário, o RLS devolve
-        // também as quadras desativadas dele.
-        .eq('ativa', true)
-        .isFilter('excluida_em', null)
-        .order('nome', ascending: true);
+    final linhas = await comFotoSeExistir(
+      (foto) => _db
+          .from('quadras')
+          .select(_colunasPublicas(foto))
+          // Filtra aqui também: logado como proprietário, o RLS devolve
+          // também as quadras desativadas dele.
+          .eq('ativa', true)
+          .isFilter('excluida_em', null)
+          .order('nome', ascending: true),
+    );
     return [for (final linha in linhas) quadraDaLinha(linha)];
   }
 
   @override
   Future<Quadra?> buscarQuadra(String id) async {
-    final linha = await _db
-        .from('quadras')
-        .select(_colunasPublicas)
-        .eq('id', id)
-        .eq('ativa', true)
-        .isFilter('excluida_em', null)
-        .maybeSingle();
+    final linha = await comFotoSeExistir(
+      (foto) => _db
+          .from('quadras')
+          .select(_colunasPublicas(foto))
+          .eq('id', id)
+          .eq('ativa', true)
+          .isFilter('excluida_em', null)
+          .maybeSingle(),
+    );
     return linha == null ? null : quadraDaLinha(linha);
   }
 
@@ -117,11 +122,25 @@ Quadra quadraDaLinha(Map<String, dynamic> linha) => Quadra(
   descricao: (linha['descricao'] as String?) ?? '',
   ativa: (linha['ativa'] as bool?) ?? true,
   nomeEspaco: _nomeEspaco(linha['proprietarios']),
+  fotoUrl: linha['foto_url'] as String?,
 );
 
 String _nomeEspaco(Object? proprietario) => proprietario is Map
     ? ((proprietario['nome_espaco'] as String?) ?? '').trim()
     : '';
+
+/// Faz a consulta pedindo também `foto_url`; se o banco ainda não tiver essa
+/// coluna (migration `20261205210000_quadras_foto.sql` não aplicada), repete
+/// sem ela e as quadras ficam com a foto padrão.
+Future<T> comFotoSeExistir<T>(Future<T> Function(String foto) consulta) async {
+  try {
+    return await consulta(', foto_url');
+  } on PostgrestException catch (erro) {
+    // 42703 = coluna inexistente.
+    if (erro.code != '42703') rethrow;
+    return consulta('');
+  }
+}
 
 /// Data no formato do Postgres (`2026-12-05`).
 String dataDoBanco(DateTime data) =>
