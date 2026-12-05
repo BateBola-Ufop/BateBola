@@ -10,7 +10,7 @@ Nesta versão o cliente não tem conta nem tabela própria (R5): o **nome e o te
 
 ## 1. Antes de aplicar
 
-1. Em **Authentication**, desligue a opção **Allow new users to sign up** (premissa P7: a conta do proprietário é criada pela equipe).
+1. Em **Authentication > Sign In / Providers**, deixe **Allow new users to sign up** **ligado**: o proprietário cria a própria conta pelo site (P7 revisada, mudança #112). Com essa opção desligada, o cadastro mostra "O cadastro de novos proprietários está desativado no momento". A versão anterior desta instrução mandava desligar, porque a conta era criada pela equipe.
 2. **Não** desative o provedor de e-mail: o proprietário entra com e-mail e senha.
 3. O schema deve ficar como migration versionada em `supabase/migrations/<timestamp>_schema_inicial.sql`.
 4. Se o projeto já tem estas tabelas (por exemplo, veio de `supabase db pull`), **não rode o arquivo `schema_quadras_tenis.sql` de novo**. Nunca edite uma migration já aplicada: mudanças de schema entram em migrations novas.

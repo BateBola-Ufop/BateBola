@@ -70,8 +70,10 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | HU08 | proprietário | definir os dias e horários de cada quadra | controlar quando ela pode ser reservada | #39 |
 | HU09 | proprietário | consultar as reservas realizadas | organizar o uso das quadras | #49 |
 | HU10 | proprietário | gerar um relatório das locações de um período | saber quem alugou cada quadra | #50 |
+| HU41 | proprietário | criar minha conta pelo site, informando o nome do meu espaço | começar a usar o sistema sem depender da equipe | #114 |
+| HU42 | proprietário | ver e gerenciar só as minhas quadras e reservas | proteger os dados dos meus clientes | #113, #115 |
 
-Os critérios de aceitação de cada história estão nas issues. As histórias HU11 a HU40 (administrador, pagamento, convites, avaliações, limpeza, manutenção e check-in) estão fora do escopo e ficam registradas na issue #71.
+Os critérios de aceitação de cada história estão nas issues. As histórias HU11 a HU40 (administrador, pagamento, convites, avaliações, limpeza, manutenção e check-in) estão fora do escopo e ficam registradas na issue #71. HU41 e HU42 entraram pela mudança #112 (cadastro do proprietário).
 
 ## Cenários de teste
 
@@ -85,6 +87,8 @@ Os critérios de aceitação de cada história estão nas issues. As histórias 
 | CT06 | Login com senha certa entra; com senha errada mostra erro | HU06 |
 | CT07 | Quadra nova com horário de funcionamento aparece para o cliente | HU07, HU08 |
 | CT08 | Relatório do período lista as locações e o total, sem reservas de fora | HU10 |
+| CT09 | Cadastro com nome do espaço, e-mail e senha cria a conta e abre o painel; e-mail já usado é recusado | HU41 |
+| CT10 | Um proprietário não vê as quadras nem as reservas de outro; o cliente vê as quadras dos dois, com o nome do espaço | HU42 |
 
 O texto completo de cada cenário (Dado/Quando/Então) está nas issues das histórias.
 
