@@ -118,8 +118,10 @@ class _HorariosPageState extends State<HorariosPage> {
             quadra.nome,
             style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(quadra.descricao, style: text.bodyLarge),
+          if (quadra.descricao.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(quadra.descricao, style: text.bodyLarge),
+          ],
           const SizedBox(height: AppSpacing.lg),
           SizedBox(
             width: 320,

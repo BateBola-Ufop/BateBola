@@ -30,6 +30,10 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
     final linhas = await _db
         .from('quadras')
         .select('id, nome, descricao, ativa')
+        // Filtra aqui também: logado como proprietário, o RLS devolve
+        // todas as quadras, inclusive as desativadas.
+        .eq('ativa', true)
+        .isFilter('excluida_em', null)
         .order('nome', ascending: true);
     return [for (final linha in linhas) quadraDaLinha(linha)];
   }
@@ -40,6 +44,8 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
         .from('quadras')
         .select('id, nome, descricao, ativa')
         .eq('id', id)
+        .eq('ativa', true)
+        .isFilter('excluida_em', null)
         .maybeSingle();
     return linha == null ? null : quadraDaLinha(linha);
   }

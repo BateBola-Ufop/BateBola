@@ -35,8 +35,10 @@ class QuadraCard extends StatelessWidget {
             quadra.nome,
             style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(quadra.descricao, style: text.bodyMedium),
+          if (quadra.descricao.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(quadra.descricao, style: text.bodyMedium),
+          ],
           const SizedBox(height: AppSpacing.md),
           SizedBox(
             width: 200,
