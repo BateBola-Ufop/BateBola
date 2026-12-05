@@ -9,7 +9,7 @@ import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_phone_field.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/state_views.dart';
-import '../../data/dados_simulados.dart';
+import '../../data/agendamento_repositorio.dart';
 import '../../domain/agendamento_erro.dart';
 import '../../domain/reserva.dart';
 import '../widgets/erro_reserva.dart';
@@ -50,10 +50,7 @@ class _ReservaPageState extends State<ReservaPage> {
     });
 
     try {
-      // TODO(back-end): trocar por agendar_horario(...) do Supabase
-      // (docs/db/schema_bate_bola.md, seção 4). O banco devolve o código da
-      // regra violada em `details`; use CodigoErroAgendamento.doBanco.
-      final reserva = await DadosSimulados.agendar(
+      final reserva = await AgendamentoRepositorio.atual.agendar(
         horario: horario,
         nome: _nome.text,
         telefone: _telefone.text,
@@ -64,6 +61,17 @@ class _ReservaPageState extends State<ReservaPage> {
       if (!mounted) return;
       setState(() {
         _erro = erro;
+        _enviando = false;
+      });
+    } catch (_) {
+      // Falha de rede ou erro inesperado do banco.
+      if (!mounted) return;
+      setState(() {
+        _erro = const AgendamentoException(
+          CodigoErroAgendamento.semConexao,
+          'Não foi possível concluir a reserva. Verifique a conexão e tente '
+          'de novo.',
+        );
         _enviando = false;
       });
     }

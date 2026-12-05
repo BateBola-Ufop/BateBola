@@ -56,6 +56,8 @@ void main() {
     await tester.pumpWidget(_pagina(data: _sabadoDoSeed));
     expect(find.text('Carregando horários...'), findsOneWidget);
 
+    // Primeiro carrega a quadra, depois os horários da data.
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
 
