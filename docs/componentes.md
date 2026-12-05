@@ -32,6 +32,7 @@ do arquivo **Bate Bola** no Figma.
 | `EmptyView` | `state_views.dart` | Estado vazio, com ação opcional |
 | `PageBody` | `lib/core/layout/page_body.dart` | Corpo de página com largura máxima e rolagem |
 | `TituloPagina`, `CaixaInfo`, `CartaoContorno`, `EtiquetaSituacao`, `RotuloValor`, `DuasColunas` | `painel_widgets.dart` | Peças das telas do proprietário (Figma P00–P24): título com subtítulo, caixa azul de aviso, cartão com borda, etiqueta "Publicada"/"Desativada", rótulo e valor, duas colunas que empilham em tela estreita |
+| `Paginacao` | `core/widgets/paginacao.dart` | Setas e números de página do Figma (atual em azul, "..." entre as distantes). Usada na busca de quadras (8 por página) e no relatório de locações (10 por página) |
 | `MenuAvatar` | `lib/core/layout/menu_avatar.dart` | Avatar do topo do proprietário: nome e e-mail da conta, atalhos do painel e "Sair da conta" |
 | `EditorJanelas` | `features/quadras/presentation/widgets/editor_janelas.dart` | Dias e horários de funcionamento, com "Todos os dias" (abre ou fecha a semana) e "Usar horário em todos os dias abertos" |
 
