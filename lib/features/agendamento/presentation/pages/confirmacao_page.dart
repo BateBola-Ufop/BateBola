@@ -15,12 +15,20 @@ import '../../domain/reserva.dart';
 import '../widgets/caixa_destaque.dart';
 import '../widgets/etapas_reserva.dart';
 
-/// Texto do convite para quem vai jogar junto.
+/// Texto do convite para quem vai jogar junto. Com o código da reserva, o
+/// link leva ao convite, onde o amigo confirma presença.
 String textoConvite(Reserva reserva) {
   final horario = reserva.horario;
-  final link = AppRoutes.linkPublico(AppRoutes.quadras);
-  return 'Bora jogar tênis? Reservei a ${horario.quadra.nome} no BateBola: '
-      '${textoHorario(horario)}. $link';
+  final inicio =
+      'Bora jogar tênis? Reservei a ${horario.quadra.nome} no BateBola: '
+      '${textoHorario(horario)}.';
+  if (reserva.codigo.isEmpty) {
+    return '$inicio ${AppRoutes.linkPublico(AppRoutes.quadras)}';
+  }
+  final link = AppRoutes.linkPublico(
+    AppRoutes.conviteDaReserva(reserva.codigo),
+  );
+  return '$inicio Confirme sua presença: $link';
 }
 
 /// Etapa final do Figma ("10 · Reserva confirmada"), no painel ao lado da
@@ -36,7 +44,9 @@ class ConfirmacaoPage extends StatelessWidget {
     final copiar = await mostrarModalSheet(
       context,
       titulo: 'Convidar jogadores',
-      subtitulo: 'Copie o convite e envie para quem vai jogar com você.',
+      subtitulo:
+          'Copie o convite e envie para quem vai jogar com você. Quem '
+          'confirmar aparece em Minhas reservas.',
       rotuloPrincipal: 'Copiar convite',
       conteudo: Container(
         padding: const EdgeInsets.all(AppSpacing.md),

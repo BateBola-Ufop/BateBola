@@ -11,6 +11,12 @@ enum CodigoErroAgendamento {
   limiteDiario('LIMITE_DIARIO'),
   horarioOcupado('HORARIO_OCUPADO'),
 
+  // Convite da reserva (`entrar_no_convite`).
+  conviteInvalido('CONVITE_INVALIDO'),
+  conviteEncerrado('CONVITE_ENCERRADO'),
+  conviteLotado('CONVITE_LOTADO'),
+  jaConfirmado('JA_CONFIRMADO'),
+
   /// Falha de rede ou erro inesperado: não vem do banco, é do aplicativo.
   semConexao('SEM_CONEXAO');
 

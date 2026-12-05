@@ -1,4 +1,5 @@
 import '../../quadras/domain/quadra.dart';
+import '../domain/convite.dart';
 import '../domain/reserva.dart';
 import 'agendamento_repositorio.dart';
 import 'dados_simulados.dart';
@@ -42,4 +43,24 @@ class AgendamentoSimulado implements AgendamentoRepositorio {
   @override
   Future<List<Reserva>> consultarReservas({required String telefone}) async =>
       DadosSimulados.consultarReservas(telefone: telefone);
+
+  @override
+  Future<Convite?> verConvite(String codigo) async =>
+      DadosSimulados.verConvite(codigo);
+
+  @override
+  Future<void> entrarNoConvite({
+    required String codigo,
+    required String nome,
+    required String telefone,
+  }) => DadosSimulados.entrarNoConvite(
+    codigo: codigo,
+    nome: nome,
+    telefone: telefone,
+  );
+
+  @override
+  Future<Map<String, List<String>>> convidadosDoTelefone(
+    String telefone,
+  ) async => DadosSimulados.convidadosDoTelefone(telefone);
 }
