@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/layout/breakpoints.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/animacao_modal.dart';
 import 'filtros_data.dart';
 
 /// Busca escolhida no modal: texto e data (opcional).
@@ -18,12 +19,12 @@ Future<BuscaQuadras?> mostrarModalBusca(
   BuildContext context, {
   required DateTime hoje,
 }) {
-  return showGeneralDialog<BuscaQuadras>(
-    context: context,
-    barrierDismissible: true,
+  return mostrarModalAnimado<BuscaQuadras>(
+    context,
+    entrada: EntradaModal.topo,
     barrierLabel: 'Fechar busca',
     barrierColor: Colors.black26,
-    pageBuilder: (context, _, _) => _ModalBusca(hoje: hoje),
+    builder: (context) => _ModalBusca(hoje: hoje),
   );
 }
 
