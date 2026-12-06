@@ -8,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/foto_quadra.dart';
 import '../../../agendamento/data/agendamento_repositorio.dart';
 import '../../../agendamento/data/reservas_do_aparelho.dart';
@@ -77,7 +78,6 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
 
   List<JogoDoHistorico>? _jogos;
   bool _erroJogos = false;
-  bool _salvo = false;
 
   bool get _jogador => widget.tipo == TipoPerfil.jogador;
   bool get _alterado => _nome.text.trim() != widget.nome.trim();
@@ -85,7 +85,7 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
   @override
   void initState() {
     super.initState();
-    _nome.addListener(() => setState(() => _salvo = false));
+    _nome.addListener(() => setState(() {}));
     final telefone = widget.telefone;
     if (_jogador && telefone != null) _carregarJogos(telefone);
   }
@@ -153,7 +153,12 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
   void _salvar() {
     if (!_formulario.currentState!.validate()) return;
     widget.onSalvarNome?.call(_nome.text.trim());
-    setState(() => _salvo = true);
+    mostrarToast(
+      context,
+      key: const Key('perfil-salvo'),
+      titulo: 'Dados salvos',
+      mensagem: 'Seu nome foi atualizado.',
+    );
   }
 
   @override
@@ -270,17 +275,6 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                if (_salvo)
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.md),
-                    child: Text(
-                      'Dados salvos',
-                      key: const Key('perfil-salvo'),
-                      style: estilos.bodyMedium?.copyWith(
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
                 FilledButton(
                   key: const Key('perfil-salvar'),
                   onPressed: _alterado ? _salvar : null,
