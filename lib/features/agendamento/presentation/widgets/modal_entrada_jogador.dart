@@ -9,11 +9,36 @@ import '../../../../core/widgets/app_text_field.dart';
 
 typedef DadosJogador = ({String nome, String telefone});
 
-Future<DadosJogador?> mostrarEntradaJogador(BuildContext context) =>
-    mostrarModalAnimado(context, builder: (_) => const _ModalEntradaJogador());
+/// Escolha "Entrar como proprietário", devolvida pelo modal.
+enum _Opcao { proprietario }
+
+/// Modal "Entrar" (Figma): o jogador informa nome e celular; embaixo,
+/// "Gerencie suas quadras!" leva ao acesso do proprietário.
+///
+/// Devolve os dados do jogador, ou nulo se ele fechar o modal. Ao tocar em
+/// "Entrar como proprietário", o modal fecha e chama [onEntrarProprietario]
+/// (que abre o modal de acesso do proprietário).
+Future<DadosJogador?> mostrarEntradaJogador(
+  BuildContext context, {
+  Future<void> Function()? onEntrarProprietario,
+}) async {
+  final resultado = await mostrarModalAnimado<Object>(
+    context,
+    builder: (_) =>
+        _ModalEntradaJogador(comProprietario: onEntrarProprietario != null),
+  );
+  if (resultado == _Opcao.proprietario) {
+    await onEntrarProprietario?.call();
+    return null;
+  }
+  return resultado is DadosJogador ? resultado : null;
+}
 
 class _ModalEntradaJogador extends StatefulWidget {
-  const _ModalEntradaJogador();
+  const _ModalEntradaJogador({required this.comProprietario});
+
+  /// Mostra a seção "Gerencie suas quadras!".
+  final bool comProprietario;
 
   @override
   State<_ModalEntradaJogador> createState() => _ModalEntradaJogadorState();
@@ -42,6 +67,9 @@ class _ModalEntradaJogadorState extends State<_ModalEntradaJogador> {
   @override
   Widget build(BuildContext context) {
     final texto = Theme.of(context).textTheme;
+    final estiloTitulo = texto.headlineMedium?.copyWith(
+      fontWeight: FontWeight.w400,
+    );
     return Dialog(
       key: const Key('modal-entrada-jogador'),
       insetPadding: const EdgeInsets.all(AppSpacing.md),
@@ -71,9 +99,7 @@ class _ModalEntradaJogadorState extends State<_ModalEntradaJogador> {
                     ],
                   ),
                   textAlign: TextAlign.center,
-                  style: texto.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w400,
-                  ),
+                  style: estiloTitulo,
                 ),
                 Text(
                   'É só informar seu nome completo e seu celular para continuar.',
@@ -107,6 +133,38 @@ class _ModalEntradaJogadorState extends State<_ModalEntradaJogador> {
                     child: const Text('Entrar'),
                   ),
                 ),
+                if (widget.comProprietario) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  Text.rich(
+                    const TextSpan(
+                      text: 'Gerencie ',
+                      children: [
+                        TextSpan(
+                          text: 'suas quadras!',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    textAlign: TextAlign.center,
+                    style: estiloTitulo,
+                  ),
+                  Text(
+                    'Entre com seu e-mail e sua senha para acessar a área do '
+                    'proprietário.',
+                    textAlign: TextAlign.center,
+                    style: texto.bodyLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton(
+                      key: const Key('entrar-como-proprietario'),
+                      onPressed: () =>
+                          Navigator.of(context).pop(_Opcao.proprietario),
+                      child: const Text('Entrar como proprietário'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

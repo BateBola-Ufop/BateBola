@@ -120,7 +120,18 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
   final jogador = ValueNotifier<DadosJogador?>(null);
 
   Future<void> entrarJogador(BuildContext context) async {
-    final dados = await mostrarEntradaJogador(context);
+    final dados = await mostrarEntradaJogador(
+      context,
+      // "Entrar como proprietário" abre o acesso do proprietário e, com o
+      // login feito, segue para a área dele.
+      onEntrarProprietario: () async {
+        if (!context.mounted) return;
+        final entrou = await mostrarAcessoProprietario(context);
+        if (entrou && context.mounted) {
+          context.go(AppRoutes.proprietarioQuadras);
+        }
+      },
+    );
     if (dados == null || !context.mounted) return;
     jogador.value = dados;
     context.go(AppRoutes.minhasReservas);
