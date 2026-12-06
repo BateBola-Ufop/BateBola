@@ -6,6 +6,16 @@ import '../../agendamento/data/agendamento_supabase.dart';
 import '../../agendamento/data/dados_simulados.dart';
 import '../domain/quadra.dart';
 
+/// O endereço foi preenchido, mas o banco ainda não tem as colunas dele
+/// (migration de endereço não aplicada).
+class EnderecoQuadraSchemaAusenteException implements Exception {
+  const EnderecoQuadraSchemaAusenteException();
+
+  String get mensagem =>
+      'Aplique a migration 20261206050000_enderecos_quadras.sql para salvar '
+      'o endereço da quadra.';
+}
+
 /// Nome de quadra que já existe (no banco o nome é único).
 class NomeQuadraEmUsoException implements Exception {
   const NomeQuadraEmUsoException();
@@ -265,7 +275,8 @@ class QuadrasSupabase implements QuadrasRepositorio {
 
   /// Grava [dados]; se o banco ainda não tiver as colunas do endereço
   /// (migration `20261206050000_enderecos_quadras.sql` não aplicada), grava
-  /// de novo sem elas.
+  /// de novo sem elas. Se algum campo do endereço foi preenchido, avisa com
+  /// [EnderecoQuadraSchemaAusenteException] em vez de perdê-lo sem aviso.
   static Future<T> _semEnderecoSeFaltar<T>(
     Map<String, dynamic> dados,
     Future<T> Function(Map<String, dynamic> dados) gravar,
@@ -275,6 +286,10 @@ class QuadrasSupabase implements QuadrasRepositorio {
     } on PostgrestException catch (erro) {
       final temEndereco = Endereco.colunas.any(dados.containsKey);
       if (erro.code != '42703' || !temEndereco) rethrow;
+      final preenchido = Endereco.colunas.any(
+        (coluna) => dados[coluna] != null,
+      );
+      if (preenchido) throw const EnderecoQuadraSchemaAusenteException();
       return gravar(
         {...dados}
           ..removeWhere((coluna, _) => Endereco.colunas.contains(coluna)),

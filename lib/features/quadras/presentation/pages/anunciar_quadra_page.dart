@@ -142,6 +142,12 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _formKey.currentState?.validate(),
       );
+    } on EnderecoQuadraSchemaAusenteException catch (erro) {
+      if (!mounted) return;
+      setState(() {
+        _publicando = false;
+        _erroPublicar = erro.mensagem;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() {

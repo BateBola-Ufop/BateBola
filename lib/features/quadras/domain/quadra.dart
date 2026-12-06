@@ -60,6 +60,13 @@ class Quadra {
   String get cidade => endereco.cidade;
   String get uf => endereco.uf;
 
+  /// Atalhos para as outras partes do endereço.
+  String get rua => endereco.rua;
+  String get numero => endereco.numero;
+  String get complemento => endereco.complemento;
+  String get bairro => endereco.bairro;
+  String get cep => endereco.cep;
+
   /// "João Monlevade - MG", só a cidade ou só a UF; vazio sem nenhum dos dois.
   String get localidade => endereco.localidade;
 

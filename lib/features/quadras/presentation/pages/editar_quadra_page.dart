@@ -89,6 +89,13 @@ class _FormularioState extends State<_Formulario> {
       });
       _formKey.currentState!.validate();
       return;
+    } on EnderecoQuadraSchemaAusenteException catch (erro) {
+      if (!mounted) return;
+      setState(() {
+        _erroSalvar = erro.mensagem;
+        _salvando = false;
+      });
+      return;
     } catch (_) {
       if (!mounted) return;
       setState(() {
