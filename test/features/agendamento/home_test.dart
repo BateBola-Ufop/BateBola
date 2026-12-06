@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/busca_do_topo.dart';
+
 Future<void> _abrirApp(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1440, 1200);
   tester.view.devicePixelRatio = 1.0;
@@ -177,6 +179,7 @@ void main() {
   ) async {
     await _abrirApp(tester);
 
+    await rolarAteABuscaDoTopo(tester);
     await tester.tap(find.byKey(const Key('busca-topo')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('modal-busca')), findsOneWidget);
@@ -196,6 +199,7 @@ void main() {
   ) async {
     await _abrirApp(tester);
 
+    await rolarAteABuscaDoTopo(tester);
     await tester.tap(find.byKey(const Key('busca-topo')));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -244,6 +248,7 @@ void main() {
   testWidgets('a cidade escolhida no modal chega à lista', (tester) async {
     await _abrirApp(tester);
 
+    await rolarAteABuscaDoTopo(tester);
     await tester.tap(find.byKey(const Key('busca-topo')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('local-modal')), 'Ouro Preto');
@@ -341,6 +346,7 @@ void main() {
   testWidgets('fechar o modal sem buscar não muda a página', (tester) async {
     await _abrirApp(tester);
 
+    await rolarAteABuscaDoTopo(tester);
     await tester.tap(find.byKey(const Key('busca-topo')));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(20, 1100));

@@ -9,6 +9,7 @@ import '../theme/app_typography.dart';
 import '../versao.dart';
 import '../widgets/app_logo.dart';
 import 'breakpoints.dart';
+import 'estado_topo.dart';
 
 const _alturaTopo = 72.0;
 
@@ -37,6 +38,7 @@ class ResponsiveScaffold extends StatelessWidget {
     this.acoesCompactas,
     this.onNavegar,
     this.mostrarVersao = true,
+    this.buscaComecaOculta = false,
   });
 
   final List<NavItem> items;
@@ -62,6 +64,10 @@ class ResponsiveScaffold extends StatelessWidget {
   /// que já mostra a versão.
   final bool mostrarVersao;
 
+  /// A página tem filtros de quadras no conteúdo: a busca do topo começa
+  /// oculta e só aparece quando eles saem de vista ([EstadoTopo]).
+  final bool buscaComecaOculta;
+
   bool _isSelected(NavItem item) =>
       currentPath == item.path || currentPath.startsWith('${item.path}/');
 
@@ -70,137 +76,168 @@ class ResponsiveScaffold extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= Breakpoints.desktop;
-        void abrirInicio() => context.go(homePath);
+        return ListenableBuilder(
+          listenable: Listenable.merge([
+            EstadoTopo.filtrosVisiveis,
+            EstadoTopo.fundoEscuro,
+          ]),
+          builder: (context, _) => _estrutura(context, isDesktop),
+        );
+      },
+    );
+  }
 
-        return Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            excludeHeaderSemantics: true,
-            toolbarHeight: _alturaTopo,
-            titleSpacing: isDesktop ? AppSpacing.xl : 0,
-            title: CustomMultiChildLayout(
-              delegate: _LayoutTopo(),
-              children: [
-                LayoutId(
-                  id: _ParteTopo.logo,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!isDesktop)
-                        SizedBox(
-                          width: kToolbarHeight,
-                          child: Builder(
-                            builder: (menuContext) => IconButton(
-                              key: const Key('menu-button'),
-                              icon: const Icon(Icons.menu),
-                              tooltip: 'Menu',
-                              onPressed: () =>
-                                  Scaffold.of(menuContext).openDrawer(),
-                            ),
-                          ),
-                        ),
-                      Semantics(
-                        container: true,
-                        label: 'BateBola',
-                        button: true,
-                        onTap: abrirInicio,
-                        excludeSemantics: true,
-                        child: InkWell(
-                          key: const Key('logo'),
-                          customBorder: const StadiumBorder(),
-                          onTap: abrirInicio,
-                          child: AppLogo(
-                            size: isDesktop ? 46 : 40,
-                            bolaInclinada: true,
+  Widget _estrutura(BuildContext context, bool isDesktop) {
+    final filtrosVisiveis =
+        EstadoTopo.filtrosVisiveis.valor ?? buscaComecaOculta;
+    final abrirBuscaTopo = filtrosVisiveis ? null : onAbrirBusca;
+    final escuro = EstadoTopo.fundoEscuro.valor ?? false;
+    final tema = Theme.of(context);
+    // Sobre a seção azul-escura: contorno e ícones em branco.
+    final temaTopo = escuro
+        ? tema.copyWith(
+            iconTheme: tema.iconTheme.copyWith(color: AppColors.onPrimary),
+            outlinedButtonTheme: OutlinedButtonThemeData(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.onPrimary,
+                side: const BorderSide(color: AppColors.onPrimary),
+              ).merge(tema.outlinedButtonTheme.style),
+            ),
+          )
+        : tema;
+    void abrirInicio() => context.go(homePath);
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: escuro ? AppColors.navy : null,
+        foregroundColor: escuro ? AppColors.onPrimary : null,
+        automaticallyImplyLeading: false,
+        excludeHeaderSemantics: true,
+        toolbarHeight: _alturaTopo,
+        titleSpacing: isDesktop ? AppSpacing.xl : 0,
+        title: Theme(
+          data: temaTopo,
+          child: CustomMultiChildLayout(
+            delegate: _LayoutTopo(),
+            children: [
+              LayoutId(
+                id: _ParteTopo.logo,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!isDesktop)
+                      SizedBox(
+                        width: kToolbarHeight,
+                        child: Builder(
+                          builder: (menuContext) => IconButton(
+                            key: const Key('menu-button'),
+                            icon: const Icon(Icons.menu),
+                            tooltip: 'Menu',
+                            onPressed: () =>
+                                Scaffold.of(menuContext).openDrawer(),
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                if (onAbrirBusca case final abrirBusca?)
-                  LayoutId(
-                    id: _ParteTopo.busca,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) =>
-                          constraints.maxWidth == 0
-                          ? const SizedBox.shrink()
-                          : _BuscaTopo(dica: dicaBusca, onTap: abrirBusca),
+                    Semantics(
+                      container: true,
+                      label: 'BateBola',
+                      button: true,
+                      onTap: abrirInicio,
+                      excludeSemantics: true,
+                      child: InkWell(
+                        key: const Key('logo'),
+                        customBorder: const StadiumBorder(),
+                        onTap: abrirInicio,
+                        child: AppLogo(
+                          size: isDesktop ? 46 : 40,
+                          bolaInclinada: true,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
+                ),
+              ),
+              if (abrirBuscaTopo case final abrirBusca?)
                 LayoutId(
-                  id: _ParteTopo.acoes,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!isDesktop)
-                        ...?acoesCompactas
-                      else if (acoes case final acoes?) ...[
-                        for (var i = 0; i < acoes.length; i++) ...[
-                          if (i > 0) const SizedBox(width: AppSpacing.sm),
-                          acoes[i],
-                        ],
-                      ] else ...[
-                        for (final item in items)
-                          _TopNavButton(
-                            item: item,
-                            selected: _isSelected(item),
-                            onPressed: () => context.go(item.path),
-                          ),
-                        if (onSair != null)
-                          TextButton.icon(
-                            key: const Key('sair'),
-                            onPressed: onSair,
-                            icon: const Icon(Icons.logout),
-                            label: const Text('Sair'),
-                          ),
+                  id: _ParteTopo.busca,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => constraints.maxWidth == 0
+                        ? const SizedBox.shrink()
+                        : _BuscaTopo(dica: dicaBusca, onTap: abrirBusca),
+                  ),
+                ),
+              LayoutId(
+                id: _ParteTopo.acoes,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!isDesktop)
+                      ...?acoesCompactas
+                    else if (acoes case final acoes?) ...[
+                      for (var i = 0; i < acoes.length; i++) ...[
+                        if (i > 0) const SizedBox(width: AppSpacing.sm),
+                        acoes[i],
                       ],
+                    ] else ...[
+                      for (final item in items)
+                        _TopNavButton(
+                          item: item,
+                          selected: _isSelected(item),
+                          onPressed: () => context.go(item.path),
+                        ),
+                      if (onSair != null)
+                        TextButton.icon(
+                          key: const Key('sair'),
+                          onPressed: onSair,
+                          icon: const Icon(Icons.logout),
+                          label: const Text('Sair'),
+                        ),
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          drawer: isDesktop
-              ? null
-              : Drawer(
-                  child: SafeArea(
-                    child: ListView(
-                      children: [
-                        for (final item in items)
-                          ListTile(
-                            key: ValueKey('drawer:${item.path}'),
-                            leading: Icon(item.icon),
-                            title: Text(item.label),
-                            selected: _isSelected(item),
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              final navegar = onNavegar;
-                              if (navegar == null) {
-                                context.go(item.path);
-                              } else {
-                                navegar(item.path);
-                              }
-                            },
-                          ),
-                        if (onSair != null)
-                          ListTile(
-                            key: const Key('drawer:sair'),
-                            leading: const Icon(Icons.logout),
-                            title: const Text('Sair'),
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              onSair!();
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
+        ),
+      ),
+      drawer: isDesktop
+          ? null
+          : Drawer(
+              child: SafeArea(
+                child: ListView(
+                  children: [
+                    for (final item in items)
+                      ListTile(
+                        key: ValueKey('drawer:${item.path}'),
+                        leading: Icon(item.icon),
+                        title: Text(item.label),
+                        selected: _isSelected(item),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          final navegar = onNavegar;
+                          if (navegar == null) {
+                            context.go(item.path);
+                          } else {
+                            navegar(item.path);
+                          }
+                        },
+                      ),
+                    if (onSair != null)
+                      ListTile(
+                        key: const Key('drawer:sair'),
+                        leading: const Icon(Icons.logout),
+                        title: const Text('Sair'),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onSair!();
+                        },
+                      ),
+                  ],
                 ),
-          body: child,
-          bottomNavigationBar: mostrarVersao ? const _RodapeVersao() : null,
-        );
-      },
+              ),
+            ),
+      body: child,
+      bottomNavigationBar: mostrarVersao ? const _RodapeVersao() : null,
     );
   }
 }
