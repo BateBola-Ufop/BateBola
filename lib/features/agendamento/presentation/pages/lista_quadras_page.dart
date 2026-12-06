@@ -18,6 +18,7 @@ import '../widgets/busca_local.dart';
 import '../widgets/filtros_data.dart';
 import '../widgets/quadra_animada_home.dart';
 import '../widgets/quadra_card.dart';
+import '../widgets/secoes_home.dart';
 
 /// Porta de entrada do cliente (Figma "Home pública"): saudação, busca por
 /// nome, escolha da data e a grade de quadras ativas, com paginação.
@@ -191,7 +192,11 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     final painel = widget.painel;
 
     return PageBody(
-      footer: const AppFooter(),
+      // Na abertura, as seções "Sobre", "Passos" e a chamada final (Figma)
+      // vêm antes do rodapé; o fundo azul da chamada emenda com ele.
+      footer: painel == null
+          ? const Column(children: [SecoesHome(), AppFooter()])
+          : const AppFooter(),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final ladoALado =
