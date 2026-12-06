@@ -14,7 +14,7 @@ import '../../../../core/widgets/painel_widgets.dart';
 import '../../data/quadras_repositorio.dart';
 import '../../domain/quadra.dart';
 import '../widgets/campo_foto.dart';
-import '../widgets/campos_localizacao.dart';
+import '../widgets/campos_endereco.dart';
 import '../widgets/editor_janelas.dart';
 import '../widgets/quadra_carregada.dart';
 
@@ -46,8 +46,15 @@ class _FormularioState extends State<_Formulario> {
   final _formKey = GlobalKey<FormState>();
   late final _nome = TextEditingController(text: widget.quadra.nome);
   late final _descricao = TextEditingController(text: widget.quadra.descricao);
+  late final _rua = TextEditingController(text: widget.quadra.rua);
+  late final _numero = TextEditingController(text: widget.quadra.numero);
+  late final _complemento = TextEditingController(
+    text: widget.quadra.complemento,
+  );
+  late final _bairro = TextEditingController(text: widget.quadra.bairro);
   late final _cidade = TextEditingController(text: widget.quadra.cidade);
   late final _uf = TextEditingController(text: widget.quadra.uf);
+  late final _cep = TextEditingController(text: widget.quadra.cep);
   late final _foto = EstadoFoto(atual: widget.quadra.fotoUrl);
   late final List<(int, int)?> _janelas = janelasDaQuadra(widget.quadra);
 
@@ -60,8 +67,13 @@ class _FormularioState extends State<_Formulario> {
   void dispose() {
     _nome.dispose();
     _descricao.dispose();
+    _rua.dispose();
+    _numero.dispose();
+    _complemento.dispose();
+    _bairro.dispose();
     _cidade.dispose();
     _uf.dispose();
+    _cep.dispose();
     super.dispose();
   }
 
@@ -81,8 +93,13 @@ class _FormularioState extends State<_Formulario> {
         janelas: janelasDoEditor(_janelas),
         foto: _foto.nova,
         removerFoto: _foto.remover,
+        rua: _rua.text,
+        numero: _numero.text,
+        complemento: _complemento.text,
+        bairro: _bairro.text,
         cidade: _cidade.text,
         uf: _uf.text,
+        cep: _cep.text,
       );
     } on NomeQuadraEmUsoException catch (erro) {
       if (!mounted) return;
@@ -91,6 +108,13 @@ class _FormularioState extends State<_Formulario> {
         _salvando = false;
       });
       _formKey.currentState!.validate();
+      return;
+    } on EnderecoQuadraSchemaAusenteException catch (erro) {
+      if (!mounted) return;
+      setState(() {
+        _erroSalvar = erro.mensagem;
+        _salvando = false;
+      });
       return;
     } catch (_) {
       if (!mounted) return;
@@ -141,7 +165,15 @@ class _FormularioState extends State<_Formulario> {
             textInputAction: TextInputAction.newline,
           ),
           const SizedBox(height: AppSpacing.md),
-          CamposLocalizacao(cidade: _cidade, uf: _uf),
+          CamposEndereco(
+            rua: _rua,
+            numero: _numero,
+            complemento: _complemento,
+            bairro: _bairro,
+            cidade: _cidade,
+            uf: _uf,
+            cep: _cep,
+          ),
         ],
       ),
     );

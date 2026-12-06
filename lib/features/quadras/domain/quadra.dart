@@ -27,8 +27,13 @@ class Quadra {
     this.janelas = const [],
     this.nomeEspaco = '',
     this.fotoUrl,
+    this.rua = '',
+    this.numero = '',
+    this.complemento = '',
+    this.bairro = '',
     this.cidade = '',
     this.uf = '',
+    this.cep = '',
   });
 
   final String id;
@@ -49,10 +54,17 @@ class Quadra {
   /// Endereço da foto enviada pelo proprietário; `null` usa a foto padrão.
   final String? fotoUrl;
 
+  /// Endereço informado pelo proprietário. Vazio quando não foi informado.
+  final String rua;
+  final String numero;
+  final String complemento;
+  final String bairro;
+
   /// Cidade e estado (sigla) da quadra, usados na busca por localização.
   /// Vazios quando o proprietário não informou.
   final String cidade;
   final String uf;
+  final String cep;
 
   /// "João Monlevade - MG", só a cidade ou só a UF; vazio sem nenhum dos dois.
   String get localidade => [
@@ -80,8 +92,13 @@ class Quadra {
     List<JanelaFuncionamento>? janelas,
     String? fotoUrl,
     bool removerFoto = false,
+    String? rua,
+    String? numero,
+    String? complemento,
+    String? bairro,
     String? cidade,
     String? uf,
+    String? cep,
   }) => Quadra(
     id: id,
     nome: nome ?? this.nome,
@@ -90,8 +107,13 @@ class Quadra {
     janelas: janelas ?? this.janelas,
     nomeEspaco: nomeEspaco,
     fotoUrl: fotoUrl ?? (removerFoto ? null : this.fotoUrl),
+    rua: rua ?? this.rua,
+    numero: numero ?? this.numero,
+    complemento: complemento ?? this.complemento,
+    bairro: bairro ?? this.bairro,
     cidade: cidade ?? this.cidade,
     uf: uf ?? this.uf,
+    cep: cep ?? this.cep,
   );
 }
 
