@@ -55,10 +55,6 @@ class _ReservaPageState extends State<ReservaPage> {
   /// desligado.
   DadosJogador? _meusDados;
 
-  /// O que estava digitado antes de ligar o toggle, para voltar ao desligar.
-  String _nomeDigitado = '';
-  String _telefoneDigitado = '';
-
   @override
   void initState() {
     super.initState();
@@ -92,17 +88,14 @@ class _ReservaPageState extends State<ReservaPage> {
   void _usarMeusDados(bool ligar) {
     final conta = widget.jogador?.value;
     if (ligar && conta != null) {
-      _nomeDigitado = _nome.text;
-      _telefoneDigitado = _telefone.text;
       // Preenche antes de marcar como ligado: a conferência dos campos só
       // vale depois que os dois estiverem com os dados do login.
       _nome.text = conta.nome;
       _telefone.text = Formatters.phone(conta.telefone);
       _meusDados = conta;
-    } else if (_meusDados != null) {
+    } else {
+      // Desligado, os campos ficam como estão para serem ajustados à mão.
       _meusDados = null;
-      _nome.text = _nomeDigitado;
-      _telefone.text = _telefoneDigitado;
     }
     setState(() {});
   }
@@ -258,7 +251,7 @@ class _ReservaPageState extends State<ReservaPage> {
           FilledButton(
             key: const Key('revisar'),
             onPressed: _revisar,
-            child: const Text('Revisar reserva'),
+            child: const Text('Continuar'),
           ),
         ],
       ),
