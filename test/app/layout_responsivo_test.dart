@@ -71,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('drawer:/quadras')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('drawer:/minhas-reservas')));
+    await tester.tap(find.byKey(const ValueKey('drawer:/perfil')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('modal-entrada-jogador')), findsOneWidget);
   });

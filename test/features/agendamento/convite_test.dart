@@ -53,6 +53,11 @@ Future<void> _abrirJogos(
   await tester.enterText(_campo('entrada-jogador-telefone'), telefone);
   await tester.tap(find.byKey(const Key('confirmar-entrada-jogador')));
   await tester.pumpAndSettle();
+  // As reservas e os convites ficam no "Meu perfil".
+  await tester.tap(find.byKey(const Key('avatar')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('perfil-avatar')));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -247,22 +252,21 @@ void main() {
     expect(find.byKey(const Key('presenca-confirmada')), findsOneWidget);
     expect(find.text('Pedro'), findsOneWidget);
 
-    // Quem reservou vê o amigo em Minhas reservas.
+    // Quem reservou vê o amigo no "Meu perfil".
     await _abrirJogos(tester, 'Maria Oliveira', '31999990001');
 
-    expect(find.textContaining('Confirmados: Pedro Alves'), findsOneWidget);
+    expect(find.text('1 amigo tenista participou'), findsOneWidget);
+    expect(find.text('P'), findsOneWidget);
   });
 
-  testWidgets('CT13: o convidado vê o jogo em Minhas reservas', (tester) async {
+  testWidgets('CT13: o convidado vê o jogo no "Meu perfil"', (tester) async {
     // Fora do relógio falso do teste de tela: a confirmação tem um atraso.
     await tester.runAsync(() => _entrar('Pedro Alves', '31988880001'));
     await _abrirConvite(tester, _codigoMaria);
 
     await _abrirJogos(tester, 'Pedro Alves', '31988880001');
 
-    expect(find.byKey(const Key('nenhuma-encontrada')), findsNothing);
-    expect(find.text('Jogos em que você foi convidado'), findsOneWidget);
-    expect(find.textContaining('Convite de Maria'), findsOneWidget);
+    expect(find.text('Você foi pelo convite de Maria'), findsOneWidget);
 
     // "Ver quem vai jogar" abre o convite, com o convidado na lista.
     final verConvite = find.byWidgetPredicate((widget) {

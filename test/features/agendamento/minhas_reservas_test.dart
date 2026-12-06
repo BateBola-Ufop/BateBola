@@ -27,10 +27,12 @@ Future<void> _tocar(WidgetTester tester, Finder alvo) async {
   await tester.pumpAndSettle();
 }
 
-Finder _campoTelefone() => find.descendant(
-  of: find.byKey(const Key('busca-telefone')),
-  matching: find.byType(TextFormField),
-);
+String _caminho(WidgetTester tester) =>
+    GoRouter.of(tester.element(find.byKey(const Key('logo'))))
+        .routerDelegate
+        .currentConfiguration
+        .uri
+        .path;
 
 Reserva _reservaExemplo({String id = 'r1'}) => Reserva(
   id: id,
@@ -145,7 +147,7 @@ void main() {
     });
   });
 
-  testWidgets('CT11: reserva feita aparece em Minhas reservas', (tester) async {
+  testWidgets('CT11: reserva feita aparece em "Meu perfil"', (tester) async {
     await _abrirApp(tester);
 
     await _tocar(tester, find.byKey(const ValueKey('ver-horarios-1')));
@@ -167,9 +169,10 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), '31999998888');
     await _tocar(tester, find.byKey(const Key('confirmar-entrada-jogador')));
 
-    expect(find.byKey(const Key('sem-reservas')), findsNothing);
-    expect(find.textContaining('Maria da Silva'), findsWidgets);
+    // Depois do login, a pessoa continua na página em que estava.
+    expect(_caminho(tester), '/confirmacao');
     expect(find.byKey(const Key('entrar-topo')), findsNothing);
+
     await _tocar(tester, find.byKey(const Key('avatar')));
     expect(
       find.descendant(
@@ -178,24 +181,38 @@ void main() {
       ),
       findsOneWidget,
     );
+    await _tocar(tester, find.byKey(const Key('perfil-avatar')));
+    expect(_caminho(tester), '/perfil');
+    expect(
+      find.byWidgetPredicate((widget) {
+        final key = widget.key;
+        return key is ValueKey<String> && key.value.startsWith('jogo-');
+      }),
+      findsWidgets,
+    );
+
+    await _tocar(tester, find.byKey(const Key('avatar')));
     await _tocar(tester, find.byKey(const Key('sair')));
     expect(find.byKey(const Key('entrar-topo')), findsOneWidget);
   });
 
-  testWidgets('busca pelo telefone e avisa quando não acha', (tester) async {
+  testWidgets('o endereço antigo /minhas-reservas leva ao "Meu perfil"', (
+    tester,
+  ) async {
     await _abrirApp(tester);
-    GoRouter.of(tester.element(find.byKey(const Key('logo'))))
-        .go('/minhas-reservas');
+    final rotas = GoRouter.of(tester.element(find.byKey(const Key('logo'))));
+
+    // Sem conta, o perfil volta para a lista de quadras.
+    rotas.go('/minhas-reservas');
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('sem-reservas')), findsOneWidget);
+    expect(_caminho(tester), '/quadras');
 
-    await tester.enterText(_campoTelefone(), '31911112222');
-    await _tocar(tester, find.byKey(const Key('buscar-reserva')));
-    expect(find.byKey(const Key('nenhuma-encontrada')), findsOneWidget);
-
-    await tester.enterText(_campoTelefone(), '31999990000');
-    await _tocar(tester, find.byKey(const Key('buscar-reserva')));
-    expect(find.byKey(const Key('nenhuma-encontrada')), findsNothing);
-    expect(find.textContaining('Carlos Eduardo Dias'), findsNWidgets(2));
+    await _tocar(tester, find.byKey(const Key('entrar-topo')));
+    await tester.enterText(find.byType(TextFormField).at(0), 'Maria da Silva');
+    await tester.enterText(find.byType(TextFormField).at(1), '31999998888');
+    await _tocar(tester, find.byKey(const Key('confirmar-entrada-jogador')));
+    rotas.go('/minhas-reservas');
+    await tester.pumpAndSettle();
+    expect(_caminho(tester), '/perfil');
   });
 }
