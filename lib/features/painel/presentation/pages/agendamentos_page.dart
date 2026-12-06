@@ -128,9 +128,11 @@ class _AgendamentosPageState extends State<AgendamentosPage> {
               onChanged: (data) => setState(() => _dataEscolhida = data),
             ),
           ),
+          // Figma: seletor de 352 px, com busca por nome.
           SizedBox(
-            width: 360,
+            width: 352,
             child: FiltroQuadra(
+              pesquisavel: true,
               quadras: _quadras,
               valor: _quadraEscolhida,
               onChanged: (id) => setState(() => _quadraEscolhida = id),
