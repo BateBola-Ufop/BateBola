@@ -19,7 +19,9 @@ import 'confirmacao_page.dart';
 /// busca pelo telefone, que funciona em qualquer aparelho, sem login. A busca
 /// mostra só as reservas de hoje em diante.
 class MinhasReservasPage extends StatefulWidget {
-  const MinhasReservasPage({super.key});
+  const MinhasReservasPage({super.key, this.telefoneInicial});
+
+  final String? telefoneInicial;
 
   @override
   State<MinhasReservasPage> createState() => _MinhasReservasPageState();
@@ -29,7 +31,7 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
   final _form = GlobalKey<FormState>();
   final _telefone = TextEditingController();
 
-  final List<Reserva> _doAparelho = ReservasDoAparelho.listar();
+  late final List<Reserva> _doAparelho;
 
   /// Quem confirmou presença em cada reserva (id → nomes).
   final Map<String, List<String>> _convidados = {};
@@ -46,6 +48,15 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
   @override
   void initState() {
     super.initState();
+    final telefoneInicial = widget.telefoneInicial;
+    final reservas = ReservasDoAparelho.listar();
+    _doAparelho = telefoneInicial == null
+        ? reservas
+        : reservas.where((r) => r.telefone == telefoneInicial).toList();
+    if (telefoneInicial != null) {
+      _consultar(telefoneInicial);
+      return;
+    }
     final hoje = AgendamentoRepositorio.atual.hoje();
     final telefones = {
       for (final r in _doAparelho)
@@ -75,7 +86,10 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
 
   Future<void> _buscar() async {
     if (!(_form.currentState?.validate() ?? false)) return;
-    final telefone = Validators.onlyDigits(_telefone.text);
+    await _consultar(Validators.onlyDigits(_telefone.text));
+  }
+
+  Future<void> _consultar(String telefone) async {
     setState(() {
       _buscando = true;
       _erro = null;
@@ -105,6 +119,7 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final telefoneInicial = widget.telefoneInicial;
     final hoje = AgendamentoRepositorio.atual.hoje();
     final proximas = [
       for (final r in _doAparelho)
@@ -121,41 +136,55 @@ class _MinhasReservasPageState extends State<MinhasReservasPage> {
       children: [
         Text('Minhas reservas', style: text.headlineMedium),
         const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Informe o seu telefone para ver, em qualquer aparelho, as suas '
-          'reservas e os jogos em que você confirmou presença por convite, '
-          'de hoje em diante.',
-          style: text.bodyMedium,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Form(
-          key: _form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppPhoneField(
-                key: const Key('busca-telefone'),
-                label: 'Seu telefone',
-                controller: _telefone,
-                textInputAction: TextInputAction.done,
-              ),
-              if (_erro != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  _erro!,
-                  key: const Key('erro-busca'),
-                  style: text.bodyMedium?.copyWith(color: AppColors.required),
+        if (telefoneInicial == null) ...[
+          Text(
+            'Informe o seu telefone para ver, em qualquer aparelho, as suas '
+            'reservas e os jogos em que você confirmou presença por convite, '
+            'de hoje em diante.',
+            style: text.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppPhoneField(
+                  key: const Key('busca-telefone'),
+                  label: 'Seu telefone',
+                  controller: _telefone,
+                  textInputAction: TextInputAction.done,
+                ),
+                if (_erro != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    _erro!,
+                    key: const Key('erro-busca'),
+                    style: text.bodyMedium?.copyWith(color: AppColors.required),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.lg),
+                FilledButton(
+                  key: const Key('buscar-reserva'),
+                  onPressed: _buscando ? null : _buscar,
+                  child: Text(
+                    _buscando ? 'Buscando...' : 'Ver minhas reservas',
+                  ),
                 ),
               ],
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                key: const Key('buscar-reserva'),
-                onPressed: _buscando ? null : _buscar,
-                child: Text(_buscando ? 'Buscando...' : 'Ver minhas reservas'),
-              ),
-            ],
+            ),
           ),
-        ),
+        ] else if (_buscando) ...[
+          const SizedBox(height: AppSpacing.lg),
+          const Text('Buscando seus jogos...'),
+        ] else if (_erro != null) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text(_erro!, key: const Key('erro-busca')),
+          OutlinedButton(
+            onPressed: () => _consultar(telefoneInicial),
+            child: const Text('Tentar novamente'),
+          ),
+        ],
         if (encontradas != null) ...[
           const SizedBox(height: AppSpacing.xl),
           Text(

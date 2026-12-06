@@ -98,10 +98,9 @@ void main() {
     await _irPara(tester, '/proprietario/quadras');
 
     await _tocar(tester, find.byKey(const Key('avatar')));
-    expect(find.text('Minhas quadras'), findsWidgets);
     expect(find.text('Sair da conta'), findsOneWidget);
-    // Itens do Figma sem tela no app ficam de fora.
-    expect(find.text('Meus jogos'), findsNothing);
+    await _tocar(tester, find.byKey(const Key('perfil-avatar')));
+    expect(find.text('Minhas quadras'), findsWidgets);
 
     await _tocar(tester, find.text('Relatórios'));
     expect(find.text('Relatório de locações'), findsOneWidget);

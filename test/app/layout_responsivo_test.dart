@@ -28,6 +28,39 @@ void main() {
     expect(find.byKey(const Key('menu-button')), findsNothing);
   });
 
+  testWidgets('a busca fica no centro e encolhe entre os controles', (
+    tester,
+  ) async {
+    await _abrirApp(tester, const Size(1920, 900));
+    final busca = find.byKey(const Key('busca-topo'));
+    expect(tester.getSize(busca).width, 675);
+    expect(tester.getCenter(busca).dx, 960);
+
+    tester.view.physicalSize = const Size(1280, 900);
+    await tester.pumpAndSettle();
+    final buscaMenor = tester.getRect(busca);
+    expect(buscaMenor.width, lessThan(675));
+    expect(buscaMenor.center.dx, 640);
+    expect(
+      buscaMenor.left,
+      greaterThan(tester.getTopRight(find.byKey(const Key('logo'))).dx),
+    );
+    expect(
+      buscaMenor.right,
+      lessThan(tester.getTopLeft(find.byKey(const Key('anunciar-topo'))).dx),
+    );
+
+    tester.view.physicalSize = const Size(600, 800);
+    await tester.pumpAndSettle();
+    final larguraCompacta = tester.getSize(busca).width;
+    expect(tester.getCenter(busca).dx, 300);
+
+    tester.view.physicalSize = const Size(520, 800);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(busca).dx, 260);
+    expect(tester.getSize(busca).width, lessThan(larguraCompacta));
+  });
+
   testWidgets('celular (360 px): menu vira gaveta', (tester) async {
     await _abrirApp(tester, const Size(360, 800));
 
@@ -38,5 +71,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('drawer:/quadras')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('drawer:/minhas-reservas')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('modal-entrada-jogador')), findsOneWidget);
+  });
+
+  testWidgets('o avatar de visitante abre Fale conosco', (tester) async {
+    await _abrirApp(tester, const Size(1440, 900));
+    await tester.tap(find.byKey(const Key('avatar')));
+    await tester.pumpAndSettle();
+    expect(find.text('Acesse sua conta'), findsOneWidget);
+    final entrar = tester.getSize(find.byKey(const Key('entrar-avatar')));
+    final contato = tester.getSize(find.byKey(const Key('contato-avatar')));
+    expect(entrar.height, 34);
+    expect(contato, entrar);
+    expect(find.text('Política de privacidade'), findsNothing);
+    await tester.tap(find.text('Fale conosco'));
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir canal do projeto'), findsOneWidget);
   });
 }

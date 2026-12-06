@@ -15,12 +15,16 @@ class AppPhoneField extends StatefulWidget {
     this.label = 'Telefone',
     this.validator = Validators.phone,
     this.textInputAction = TextInputAction.next,
+    this.suffixIcon,
+    this.isRequired = true,
   });
 
   final TextEditingController? controller;
   final String label;
   final String? Function(String?)? validator;
   final TextInputAction textInputAction;
+  final Widget? suffixIcon;
+  final bool isRequired;
 
   @override
   State<AppPhoneField> createState() => _AppPhoneFieldState();
@@ -42,6 +46,8 @@ class _AppPhoneFieldState extends State<AppPhoneField> {
       keyboardType: TextInputType.phone,
       inputFormatters: [_mask],
       textInputAction: widget.textInputAction,
+      suffixIcon: widget.suffixIcon,
+      isRequired: widget.isRequired,
     );
   }
 }

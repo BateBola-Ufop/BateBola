@@ -10,6 +10,7 @@ class AppRoutes {
   static const reserva = '/reserva';
   static const confirmacao = '/confirmacao';
   static const minhasReservas = '/minhas-reservas';
+  static const faleConosco = '/fale-conosco';
   static const convite = '/convite/:codigo';
 
   // Proprietário

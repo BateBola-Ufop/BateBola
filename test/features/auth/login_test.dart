@@ -26,7 +26,7 @@ Future<void> _entrar(WidgetTester tester, {required String senha}) async {
     'dona@batebola.test',
   );
   await tester.enterText(find.byType(TextFormField).at(1), senha);
-  await tester.tap(find.text('Entrar'));
+  await tester.tap(find.byKey(const Key('entrar')));
   await tester.pumpAndSettle();
 }
 
@@ -48,7 +48,7 @@ void main() {
     await _irPara(tester, '/proprietario/agendamentos');
 
     expect(find.text('Entre para gerenciar suas quadras'), findsOneWidget);
-    expect(find.text('Entrar'), findsOneWidget);
+    expect(find.byKey(const Key('entrar')), findsOneWidget);
     expect(find.text('Agendamentos'), findsNothing);
   });
 
@@ -93,6 +93,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(Autenticacao.atual.logado, isFalse);
-    expect(find.text('Entrar'), findsOneWidget);
+    expect(find.byKey(const Key('entrar')), findsOneWidget);
   });
 }

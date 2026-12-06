@@ -42,6 +42,19 @@ Finder _campo(String chave) => find.descendant(
   matching: find.byType(TextFormField),
 );
 
+Future<void> _abrirJogos(
+  WidgetTester tester,
+  String nome,
+  String telefone,
+) async {
+  await tester.tap(find.byKey(const Key('entrar-topo')));
+  await tester.pumpAndSettle();
+  await tester.enterText(_campo('entrada-jogador-nome'), nome);
+  await tester.enterText(_campo('entrada-jogador-telefone'), telefone);
+  await tester.tap(find.byKey(const Key('confirmar-entrada-jogador')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() {
     DadosSimulados.reiniciar();
@@ -235,12 +248,7 @@ void main() {
     expect(find.text('Pedro'), findsOneWidget);
 
     // Quem reservou vê o amigo em Minhas reservas.
-    await tester.tap(find.byKey(const Key('minhas-reservas-topo')));
-    await tester.pumpAndSettle();
-    await tester.enterText(_campo('busca-telefone'), '31999990001');
-    await tester.ensureVisible(find.byKey(const Key('buscar-reserva')));
-    await tester.tap(find.byKey(const Key('buscar-reserva')));
-    await tester.pumpAndSettle();
+    await _abrirJogos(tester, 'Maria Oliveira', '31999990001');
 
     expect(find.textContaining('Confirmados: Pedro Alves'), findsOneWidget);
   });
@@ -250,12 +258,7 @@ void main() {
     await tester.runAsync(() => _entrar('Pedro Alves', '31988880001'));
     await _abrirConvite(tester, _codigoMaria);
 
-    await tester.tap(find.byKey(const Key('minhas-reservas-topo')));
-    await tester.pumpAndSettle();
-    await tester.enterText(_campo('busca-telefone'), '31988880001');
-    await tester.ensureVisible(find.byKey(const Key('buscar-reserva')));
-    await tester.tap(find.byKey(const Key('buscar-reserva')));
-    await tester.pumpAndSettle();
+    await _abrirJogos(tester, 'Pedro Alves', '31988880001');
 
     expect(find.byKey(const Key('nenhuma-encontrada')), findsNothing);
     expect(find.text('Jogos em que você foi convidado'), findsOneWidget);

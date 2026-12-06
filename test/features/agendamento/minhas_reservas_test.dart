@@ -6,6 +6,7 @@ import 'package:batebola/features/agendamento/data/reservas_do_aparelho.dart';
 import 'package:batebola/features/agendamento/domain/reserva.dart';
 import 'package:batebola/features/quadras/domain/quadra.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Terça-feira, 9h. As reservas do seed ficam na semana seguinte.
@@ -160,15 +161,32 @@ void main() {
     await _tocar(tester, find.byKey(const Key('concluir')));
     expect(find.text('Reserva confirmada!'), findsOneWidget);
 
-    await _tocar(tester, find.byKey(const Key('minhas-reservas-topo')));
+    await _tocar(tester, find.byKey(const Key('avatar')));
+    await _tocar(tester, find.byKey(const Key('entrar-avatar')));
+    await tester.enterText(find.byType(TextFormField).at(0), 'Maria da Silva');
+    await tester.enterText(find.byType(TextFormField).at(1), '31999998888');
+    await _tocar(tester, find.byKey(const Key('confirmar-entrada-jogador')));
 
     expect(find.byKey(const Key('sem-reservas')), findsNothing);
-    expect(find.textContaining('Maria da Silva'), findsOneWidget);
+    expect(find.textContaining('Maria da Silva'), findsWidgets);
+    expect(find.byKey(const Key('entrar-topo')), findsNothing);
+    await _tocar(tester, find.byKey(const Key('avatar')));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('menu-avatar')),
+        matching: find.text('Maria da Silva'),
+      ),
+      findsOneWidget,
+    );
+    await _tocar(tester, find.byKey(const Key('sair')));
+    expect(find.byKey(const Key('entrar-topo')), findsOneWidget);
   });
 
   testWidgets('busca pelo telefone e avisa quando não acha', (tester) async {
     await _abrirApp(tester);
-    await _tocar(tester, find.byKey(const Key('minhas-reservas-topo')));
+    GoRouter.of(tester.element(find.byKey(const Key('logo'))))
+        .go('/minhas-reservas');
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('sem-reservas')), findsOneWidget);
 
     await tester.enterText(_campoTelefone(), '31911112222');
