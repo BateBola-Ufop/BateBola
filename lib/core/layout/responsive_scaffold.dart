@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,8 @@ import '../theme/app_typography.dart';
 import '../versao.dart';
 import '../widgets/app_logo.dart';
 import 'breakpoints.dart';
+
+const _alturaTopo = 72.0;
 
 /// Item do menu de navegação.
 class NavItem {
@@ -30,6 +34,8 @@ class ResponsiveScaffold extends StatelessWidget {
     this.onAbrirBusca,
     this.dicaBusca = 'Buscar quadras...',
     this.acoes,
+    this.acoesCompactas,
+    this.onNavegar,
     this.mostrarVersao = true,
   });
 
@@ -42,14 +48,15 @@ class ResponsiveScaffold extends StatelessWidget {
   /// [acoes], também no topo do desktop (área do proprietário).
   final VoidCallback? onSair;
 
-  /// Quando informado, mostra o campo de busca no centro do topo (desktop);
-  /// tocar nele abre a busca (Figma: "Modal de busca").
+  /// Abre a busca ao tocar no campo central, quando há espaço no cabeçalho.
   final VoidCallback? onAbrirBusca;
   final String dicaBusca;
 
   /// Botões do topo no desktop, no lugar dos links do menu (o menu continua
   /// na gaveta do celular).
   final List<Widget>? acoes;
+  final List<Widget>? acoesCompactas;
+  final ValueChanged<String>? onNavegar;
 
   /// Mostra a versão embaixo da tela. Desligue nas páginas com [AppFooter],
   /// que já mostra a versão.
@@ -67,67 +74,83 @@ class ResponsiveScaffold extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: false,
-            toolbarHeight: 72,
+            toolbarHeight: _alturaTopo,
             titleSpacing: isDesktop ? AppSpacing.xl : 0,
-            leading: isDesktop
-                ? null
-                : Builder(
-                    builder: (menuContext) => IconButton(
-                      key: const Key('menu-button'),
-                      icon: const Icon(Icons.menu),
-                      tooltip: 'Menu',
-                      onPressed: () => Scaffold.of(menuContext).openDrawer(),
-                    ),
-                  ),
-            title: Row(
+            title: CustomMultiChildLayout(
+              delegate: _LayoutTopo(),
               children: [
-                InkWell(
-                  key: const Key('logo'),
-                  customBorder: const StadiumBorder(),
-                  onTap: () => context.go(homePath),
-                  child: const AppLogo(size: 40),
-                ),
-                if (isDesktop && onAbrirBusca != null) ...[
-                  const SizedBox(width: AppSpacing.lg),
-                  Expanded(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 675),
-                        child: _BuscaTopo(
-                          dica: dicaBusca,
-                          onTap: onAbrirBusca!,
+                LayoutId(
+                  id: _ParteTopo.logo,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!isDesktop)
+                        SizedBox(
+                          width: kToolbarHeight,
+                          child: Builder(
+                            builder: (menuContext) => IconButton(
+                              key: const Key('menu-button'),
+                              icon: const Icon(Icons.menu),
+                              tooltip: 'Menu',
+                              onPressed: () =>
+                                  Scaffold.of(menuContext).openDrawer(),
+                            ),
+                          ),
+                        ),
+                      InkWell(
+                        key: const Key('logo'),
+                        customBorder: const StadiumBorder(),
+                        onTap: () => context.go(homePath),
+                        child: AppLogo(
+                          size: isDesktop ? 46 : 40,
+                          bolaInclinada: true,
                         ),
                       ),
+                    ],
+                  ),
+                ),
+                if (onAbrirBusca case final abrirBusca?)
+                  LayoutId(
+                    id: _ParteTopo.busca,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) =>
+                          constraints.maxWidth == 0
+                          ? const SizedBox.shrink()
+                          : _BuscaTopo(dica: dicaBusca, onTap: abrirBusca),
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.lg),
-                ],
+                LayoutId(
+                  id: _ParteTopo.acoes,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!isDesktop)
+                        ...?acoesCompactas
+                      else if (acoes case final acoes?) ...[
+                        for (var i = 0; i < acoes.length; i++) ...[
+                          if (i > 0) const SizedBox(width: AppSpacing.sm),
+                          acoes[i],
+                        ],
+                      ] else ...[
+                        for (final item in items)
+                          _TopNavButton(
+                            item: item,
+                            selected: _isSelected(item),
+                            onPressed: () => context.go(item.path),
+                          ),
+                        if (onSair != null)
+                          TextButton.icon(
+                            key: const Key('sair'),
+                            onPressed: onSair,
+                            icon: const Icon(Icons.logout),
+                            label: const Text('Sair'),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
-            actions: isDesktop
-                ? [
-                    if (acoes != null) ...[
-                      for (final acao in acoes!) ...[
-                        acao,
-                        const SizedBox(width: AppSpacing.sm),
-                      ],
-                    ] else
-                      for (final item in items)
-                        _TopNavButton(
-                          item: item,
-                          selected: _isSelected(item),
-                          onPressed: () => context.go(item.path),
-                        ),
-                    if (onSair != null && acoes == null)
-                      TextButton.icon(
-                        key: const Key('sair'),
-                        onPressed: onSair,
-                        icon: const Icon(Icons.logout),
-                        label: const Text('Sair'),
-                      ),
-                    const SizedBox(width: AppSpacing.md),
-                  ]
-                : null,
           ),
           drawer: isDesktop
               ? null
@@ -143,7 +166,12 @@ class ResponsiveScaffold extends StatelessWidget {
                             selected: _isSelected(item),
                             onTap: () {
                               Navigator.of(context).pop();
-                              context.go(item.path);
+                              final navegar = onNavegar;
+                              if (navegar == null) {
+                                context.go(item.path);
+                              } else {
+                                navegar(item.path);
+                              }
                             },
                           ),
                         if (onSair != null)
@@ -166,6 +194,52 @@ class ResponsiveScaffold extends StatelessWidget {
       },
     );
   }
+}
+
+enum _ParteTopo { logo, busca, acoes }
+
+class _LayoutTopo extends MultiChildLayoutDelegate {
+  static const _larguraBusca = 675.0;
+  static const _larguraMinimaBusca = 112.0;
+
+  @override
+  Size getSize(BoxConstraints constraints) =>
+      Size(constraints.maxWidth, _alturaTopo);
+
+  @override
+  void performLayout(Size size) {
+    final limites = BoxConstraints.loose(size);
+    final logo = layoutChild(_ParteTopo.logo, limites);
+    final acoes = layoutChild(_ParteTopo.acoes, limites);
+    positionChild(_ParteTopo.logo, Offset(0, (size.height - logo.height) / 2));
+    positionChild(
+      _ParteTopo.acoes,
+      Offset(size.width - acoes.width, (size.height - acoes.height) / 2),
+    );
+
+    if (hasChild(_ParteTopo.busca)) {
+      // Reserva o mesmo espaço nos dois lados para manter o centro fixo.
+      final margem = math.max(logo.width, acoes.width) + AppSpacing.sm;
+      final livre = size.width - margem * 2;
+      final largura = livre < _larguraMinimaBusca
+          ? 0.0
+          : math.min(_larguraBusca, livre);
+      final busca = layoutChild(
+        _ParteTopo.busca,
+        BoxConstraints.tightFor(width: largura).enforce(limites),
+      );
+      positionChild(
+        _ParteTopo.busca,
+        Offset(
+          (size.width - busca.width) / 2,
+          (size.height - busca.height) / 2,
+        ),
+      );
+    }
+  }
+
+  @override
+  bool shouldRelayout(_LayoutTopo oldDelegate) => false;
 }
 
 /// Campo de busca do topo (Figma: "Buscar por quadras ou pessoas..."). Tem

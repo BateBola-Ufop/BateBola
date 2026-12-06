@@ -5,10 +5,11 @@ import '../theme/app_typography.dart';
 
 /// Logo do BateBola: duas bolinhas de tênis com "Bate" e "Bola" (Figma).
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 46});
+  const AppLogo({super.key, this.size = 46, this.bolaInclinada = false});
 
   /// Diâmetro de cada bolinha.
   final double size;
+  final bool bolaInclinada;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +35,9 @@ class AppLogo extends StatelessWidget {
           bola('Bate'),
           Transform.translate(
             offset: Offset(-size * 0.04, 0),
-            child: bola('Bola'),
+            child: bolaInclinada
+                ? Transform.rotate(angle: 0.261799, child: bola('Bola'))
+                : bola('Bola'),
           ),
         ],
       ),

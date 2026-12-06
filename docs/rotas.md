@@ -17,6 +17,7 @@ Ao criar uma tela nova: registre a rota nos dois arquivos, troque o
 | `/reserva` | Painel "Adicionar responsável" (nome e telefone) e "Resumo da reserva" (Figma) | T62, T28 | Simulada |
 | `/confirmacao` | Painel "Reserva confirmada!" (Figma): Google Agenda e convite para os jogadores | T62, T30 | Simulada |
 | `/minhas-reservas` | Minhas reservas: as reservas feitas neste aparelho e a busca pelo telefone (reservas de hoje em diante), com quem confirmou pelo convite e os jogos em que o telefone é convidado, sem login | T72, #73 | Pronta |
+| `/fale-conosco` | Página de contato com acesso ao canal público do projeto | | Pronta |
 | `/convite/:codigo` | Convite da reserva: quadra, horário e confirmados; o amigo confirma presença com nome e telefone | #73 | Pronta |
 | `/proprietario/entrar` | Login do proprietário | T18 | Pronta |
 | `/proprietario/cadastro` | Cadastro do proprietário (nome do espaço, e-mail e senha) | T67 | Pronta |
@@ -29,9 +30,15 @@ As telas `/reserva` e `/confirmacao` recebem os dados pela navegação interna;
 se forem abertas direto pelo endereço (ou a página for recarregada), mostram
 uma mensagem e um botão para voltar às quadras.
 
+O botão **Entrar** no cabeçalho e no menu do avatar abre o modal com nome e
+celular. Ele identifica o jogador na sessão atual e abre **Minhas reservas**
+com a busca pelo telefone já iniciada. **Anunciar minha quadra** dá acesso ao
+fluxo do proprietário, que usa e-mail e senha.
+
 ## Proprietário
 
-A proteção por login ainda não existe (`TODO(back-end)` em `app_router.dart`).
+As telas desta área exigem a sessão do proprietário. O roteador encaminha
+quem ainda precisa entrar para `/proprietario/entrar`.
 
 | Endereço | Tela | Task | Situação |
 | --- | --- | --- | --- |
