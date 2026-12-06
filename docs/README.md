@@ -14,6 +14,7 @@
 | [Atas de acompanhamento](atas/) | Entregas, decisões, riscos e ações de cada semana |
 | [Lições aprendidas](licoes-aprendidas.md) | Riscos que ocorreram, lições e horas estimadas × reais |
 | [Primeira execução](primeira-execucao.md) | Instalar o Flutter, rodar a aplicação, testar PRs e problemas comuns |
+| [Registro de testes manuais](testes-manuais.md) | Roteiro vazio para CT01–CT13, compatibilidade e teste com usuários |
 | [Como contribuir](../CONTRIBUTING.md) | Branches, commits, pull requests e Definition of Done |
 
 Esta pasta reúne a documentação do projeto. Os arquivos originais (Word, Excel e GanttProject) ficam na pasta do grupo no Drive.

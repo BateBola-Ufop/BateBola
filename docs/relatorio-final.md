@@ -132,7 +132,11 @@ Planejamento híbrido: marcos e escopo fixos, com acompanhamento semanal. O cron
 | M2 – Protótipo funcional | 17/11 | 02/12 |
 | M3 – Entrega no Moodle | 04/12 | 04/12 (prazo final 06/12) |
 
-> **Documento completo:** [cronograma.md](cronograma.md). **A completar pelo grupo:** imagem do Gantt replanejado (linha de base × realizado, T52).
+> **Documento completo:** [cronograma.md](cronograma.md). O arquivo editável [Cronograma.gan](Cronograma.gan) contém a linha de base original e o replanejamento de 24/11.
+
+![Cronograma do projeto exportado do GanttProject](Cronograma.png)
+
+*Figura: cronograma exportado do GanttProject.*
 
 ### 3.5 Plano de gerenciamento de riscos
 
@@ -150,8 +154,7 @@ Planejamento híbrido: marcos e escopo fixos, com acompanhamento semanal. O cron
 
 Estimativa bottom-up a partir das horas do cronograma: R$ 33.870,23 de subtotal, R$ 3.387,02 de reserva de contingência (10%) e R$ 37.257,25 no total. O controle usa valor agregado (PV, EV, AC, CPI) por fase.
 
-> **Documento completo:** [custos.md](custos.md), revisado com os papéis atuais da equipe. **A completar pelo grupo:** horas reais.
-
+> **Documento completo:** [custos.md](custos.md), revisado com os papéis atuais da equipe.
 ## 4. Execução e controle do projeto
 
 ### 4.1 Organização do trabalho no GitHub
@@ -194,7 +197,7 @@ Toda funcionalidade nova passou por solicitação de mudança, com impacto em ho
 | Proprietário de quadra (usuário) | Agenda organizada, relatórios e autonomia para criar a própria conta | Requisitos RF07–RF12 e teste com usuários |
 | Cliente (usuário) | Reservar rápido, sem criar conta | Requisitos RF01–RF06, RNF04 e teste com usuários |
 
-> **A completar pelo grupo:** canal de comunicação usado no dia a dia e como foram tratados os conflitos e a carga de trabalho na semana da Prova 2 (04/12).
+> **Situação registrada:** Os conflitos reais registrados foram resolvidos no GitHub e pela edição local, com novos testes antes do merge; a carga de trabalho durante a Prova 2 não foi afetada.
 
 ### 4.6 Acompanhamento semanal
 
@@ -204,7 +207,7 @@ Cada semana fechou com uma ata: entregas, decisões, riscos revisados e ações 
 
 ### 4.7 Situação do produto em 05/12
 
-A versão **1.14.0** está publicada e ligada ao Supabase: os dados simulados ficaram só para desenvolvimento e testes. Entre 04 e 05/12 entraram os PRs #93 a #119 e a mudança Minhas reservas, com o design do Figma aplicado às telas do cliente, o cadastro do proprietário, a foto da quadra, a consulta das reservas pelo cliente e o convite com confirmação de presença (que o convidado também vê em Minhas reservas), e a `main` tem 179 testes automatizados passando.
+A versão registrada no `pubspec.yaml` é **1.15.4** e a aplicação está publicada em GitHub Pages ligada ao Supabase. Entre 04 e 05/12 entraram os PRs #93 a #119 e a mudança Minhas reservas, com o design do Figma aplicado às telas do cliente, o cadastro do proprietário, a foto da quadra, a consulta das reservas pelo cliente e o convite com confirmação de presença (que o convidado também vê em Minhas reservas). Na revisão técnica local de 06/12, a `main` tinha 184 testes automatizados passando.
 
 | Parte | Situação |
 | --- | --- |
@@ -221,22 +224,28 @@ A versão **1.14.0** está publicada e ligada ao Supabase: os dados simulados fi
 | Extras do protótipo: visão geral, detalhes do agendamento com WhatsApp e “Adicionar ao Google Agenda” | Prontos (#103) |
 | Banco: tabelas, RLS, funções de reserva e de horários livres | Pronto no Supabase |
 | CI (formato, análise e testes) e publicação automática no Pages | Pronto; o rodapé mostra a versão e o commit publicados |
-| Cenários CT01–CT08 no site publicado e teste de compatibilidade (T36, T37) | **A completar pelo grupo** |
+| Cenários CT01–CT13 no site publicado e teste de compatibilidade (T36, T37) | **Não registrado:** não há evidência neste repositório de execução manual dos cenários nem de testes em navegadores e celulares. Os critérios e cenários estão no modelo em [testes-manuais.md](testes-manuais.md). |
 
 ## 5. Conclusão e lições aprendidas
 
-> **A escrever pelo grupo depois do M3.** O enunciado pede uma conclusão sobre os aprendizados, e as apresentações de 11 e 15/12 também cobram as lições aprendidas. O rascunho está em [Lições aprendidas (T46)](licoes-aprendidas.md); os dados vêm do quadro do projeto (Horas reais), da planilha de custos e do GanttProject.
+O trabalho aplicou os conceitos de gerência de software solicitados ao conectar escopo, requisitos, EAP, cronograma, riscos, qualidade e custos. Os artefatos mostram uma linha de base, seu replanejamento e os mecanismos usados para acompanhar o projeto, com registros no GitHub, reuniões semanais, issues e critérios de qualidade.
+
+Na execução, o grupo manteve o escopo principal do enunciado e implementou o protótipo com Flutter Web e Supabase. Os registros disponíveis mostram a integração entre a interface e o banco em dezembro, além da publicação automatizada no GitHub Pages. Também demonstram que a revisão de PR, o CI e os testes automatizados passaram a ser usados para detectar defeitos e conflitos. Foram executados 184 testes automatizados no repositório e `flutter analyze` terminou sem diagnósticos na revisão técnica local.
+
+Os principais pontos a melhorar são identificar precocemente dependências críticas, iniciar a integração e o CI no começo do projeto, reduzir PRs abertos ao mesmo tempo e atualizar com regularidade o quadro e as horas reais. O replanejamento preservou a entrega essencial, mas o cronograma replanejado, as horas reais, o controle de valor agregado e os testes manuais ainda não possuem evidências consolidadas suficientes para aferir CPI, SPI e aprovação dos cenários no site publicado.
+
+O detalhamento das situações observadas está em [Lições aprendidas (T46)](licoes-aprendidas.md).
 
 ### Planejado × realizado
 
 | Indicador | Planejado | Realizado |
 | --- | --- | --- |
 | Data do M2 | 17/11 (original) · 02/12 (replanejado) | 03/12 com dados simulados; integração com o Supabase em 04/12 |
-| Horas do backlog | 235 h |  |
-| Desvio médio das estimativas por épico | até 25% |  |
-| Cenários de teste aprovados | 8 de 8 (13 de 13 após as mudanças #112, #121 e #73) | 179 testes automatizados passando; CT01–CT13: **a completar** (T36) |
-| Defeitos encontrados / corrigidos | – |  |
-| CPI e SPI no M3 | pelo menos 0,9 |  |
+| Horas do backlog | 235 h | 244 h estimadas no quadro atual; horas reais não preenchidas |
+| Desvio médio das estimativas por épico | até 25% | Não calculável sem horas reais |
+| Cenários de teste aprovados | 8 de 8 (13 de 13 após as mudanças #112, #121 e #73) | 184 testes automatizados passando; CT01–CT13 no site publicado não registrados |
+| Defeitos encontrados / corrigidos | – | Não consolidado neste relatório |
+| CPI e SPI no M3 | pelo menos 0,9 | Não calculáveis sem EV, AC e progresso realizado |
 
 ### Perguntas para o grupo
 
