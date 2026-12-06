@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +17,7 @@ import '../../domain/reserva.dart';
 import '../widgets/caixa_destaque.dart';
 import '../widgets/erro_reserva.dart';
 import '../widgets/etapas_reserva.dart';
+import '../widgets/modal_entrada_jogador.dart';
 
 /// Etapas "Adicionar responsável" e "Resumo da reserva" do Figma (07, 08 e
 /// 09), no painel ao lado da lista de quadras.
@@ -23,11 +25,18 @@ import '../widgets/etapas_reserva.dart';
 /// O cliente informa nome completo e telefone, revisa e conclui. Não há
 /// e-mail nem verificação por WhatsApp: a reserva é só com nome e telefone
 /// (R5).
+///
+/// Com o jogador logado, o toggle "Usar meus dados como responsável" (Figma
+/// 08) preenche os campos com o nome e o telefone do login. Sem login, o
+/// toggle não aparece.
 class ReservaPage extends StatefulWidget {
-  const ReservaPage({super.key, required this.horario});
+  const ReservaPage({super.key, required this.horario, this.jogador});
 
   /// Horário escolhido. É nulo se a página for aberta direto pelo endereço.
   final HorarioEscolhido? horario;
+
+  /// Jogador logado (nome e telefone do login), ou nulo sem login.
+  final ValueListenable<DadosJogador?>? jogador;
 
   @override
   State<ReservaPage> createState() => _ReservaPageState();
@@ -42,11 +51,71 @@ class _ReservaPageState extends State<ReservaPage> {
   bool _revisando = false;
   bool _enviando = false;
 
+  /// Dados do login aplicados nos campos pelo toggle, ou nulo com ele
+  /// desligado.
+  DadosJogador? _meusDados;
+
+  /// O que estava digitado antes de ligar o toggle, para voltar ao desligar.
+  String _nomeDigitado = '';
+  String _telefoneDigitado = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _nome.addListener(_conferirMeusDados);
+    _telefone.addListener(_conferirMeusDados);
+    widget.jogador?.addListener(_aoMudarJogador);
+  }
+
+  @override
+  void didUpdateWidget(ReservaPage old) {
+    super.didUpdateWidget(old);
+    if (old.jogador != widget.jogador) {
+      old.jogador?.removeListener(_aoMudarJogador);
+      widget.jogador?.addListener(_aoMudarJogador);
+    }
+  }
+
   @override
   void dispose() {
+    widget.jogador?.removeListener(_aoMudarJogador);
     _nome.dispose();
     _telefone.dispose();
     super.dispose();
+  }
+
+  /// Ao sair da conta, o toggle some; os campos ficam como estão.
+  void _aoMudarJogador() => setState(() {
+    if (widget.jogador?.value == null) _meusDados = null;
+  });
+
+  void _usarMeusDados(bool ligar) {
+    final conta = widget.jogador?.value;
+    if (ligar && conta != null) {
+      _nomeDigitado = _nome.text;
+      _telefoneDigitado = _telefone.text;
+      // Preenche antes de marcar como ligado: a conferência dos campos só
+      // vale depois que os dois estiverem com os dados do login.
+      _nome.text = conta.nome;
+      _telefone.text = Formatters.phone(conta.telefone);
+      _meusDados = conta;
+    } else if (_meusDados != null) {
+      _meusDados = null;
+      _nome.text = _nomeDigitado;
+      _telefone.text = _telefoneDigitado;
+    }
+    setState(() {});
+  }
+
+  /// Se o cliente editar um campo preenchido pelo toggle, o toggle desliga
+  /// (os campos deixam de ser os dados do login).
+  void _conferirMeusDados() {
+    final dados = _meusDados;
+    if (dados == null) return;
+    final iguais =
+        _nome.text == dados.nome &&
+        Validators.onlyDigits(_telefone.text) == dados.telefone;
+    if (!iguais) setState(() => _meusDados = null);
   }
 
   void _editarHorario(HorarioEscolhido horario) => context.go(
@@ -178,6 +247,13 @@ class _ReservaPageState extends State<ReservaPage> {
             controller: _telefone,
             textInputAction: TextInputAction.done,
           ),
+          if (widget.jogador?.value != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            _ToggleMeusDados(
+              ligado: _meusDados != null,
+              onChanged: _usarMeusDados,
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           FilledButton(
             key: const Key('revisar'),
@@ -244,6 +320,41 @@ class _ReservaPageState extends State<ReservaPage> {
           child: Text(_enviando ? 'Enviando...' : 'Concluir reserva'),
         ),
       ],
+    );
+  }
+}
+
+/// Toggle "Usar meus dados como responsável" (Figma 08). Tocar no texto
+/// também liga e desliga.
+class _ToggleMeusDados extends StatelessWidget {
+  const _ToggleMeusDados({required this.ligado, required this.onChanged});
+
+  final bool ligado;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => onChanged(!ligado),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        child: Row(
+          children: [
+            Switch(
+              key: const Key('usar-meus-dados'),
+              value: ligado,
+              onChanged: onChanged,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: Text(
+                'Usar meus dados como responsável',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

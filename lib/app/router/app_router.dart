@@ -289,7 +289,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
               return NoTransitionPage(
                 child: ListaQuadrasPage(
                   quadraSelecionada: horario?.quadra.id,
-                  painel: ReservaPage(horario: horario),
+                  painel: ReservaPage(horario: horario, jogador: jogador),
                 ),
               );
             },
