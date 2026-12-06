@@ -24,7 +24,11 @@ class AppTextField extends StatelessWidget {
     this.minLines,
     this.maxLength,
     this.helper,
+    this.onSubmitted,
   });
+
+  /// Enter no campo (ex.: enviar o formulário no último campo).
+  final ValueChanged<String>? onSubmitted;
 
   final String label;
   final String hint;
@@ -80,6 +84,7 @@ class AppTextField extends StatelessWidget {
           obscureText: obscureText,
           onTap: onTap,
           textInputAction: textInputAction,
+          onFieldSubmitted: onSubmitted,
           maxLines: maxLines,
           minLines: minLines,
           maxLength: maxLength,
