@@ -9,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_modal_sheet.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../domain/google_agenda.dart';
 import '../../domain/reserva.dart';
@@ -64,8 +65,11 @@ class ConfirmacaoPage extends StatelessWidget {
     if (!copiar) return;
     await Clipboard.setData(ClipboardData(text: convite));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Convite copiado')));
+    mostrarToast(
+      context,
+      titulo: 'Convite copiado',
+      mensagem: 'Cole o convite na conversa com quem vai jogar.',
+    );
   }
 
   @override

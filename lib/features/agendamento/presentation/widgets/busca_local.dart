@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_alert_box.dart';
+import '../../../../core/widgets/app_toast.dart';
 
 /// Campo "Buscar por cidade ou estado..." do Figma (tela inicial e modal de
 /// busca). Filtra pela cidade e pela UF que o proprietário informou.
@@ -56,13 +57,12 @@ class LinkUsarLocalizacao extends StatelessWidget {
     );
     if (!aceitou || !context.mounted) return;
     campoLocal.requestFocus();
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      const SnackBar(
-        key: Key('aviso-localizacao'),
-        content: Text(
-          'Digite sua cidade ou estado para ver as quadras perto de você.',
-        ),
-      ),
+    mostrarToast(
+      context,
+      key: const Key('aviso-localizacao'),
+      tipo: TipoToast.info,
+      titulo: 'Encontre quadras perto de você',
+      mensagem: 'Digite sua cidade ou estado para ver as opções na região.',
     );
   }
 
