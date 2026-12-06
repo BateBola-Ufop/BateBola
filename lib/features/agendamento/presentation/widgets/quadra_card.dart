@@ -4,15 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/foto_quadra.dart';
 import '../../../quadras/domain/quadra.dart';
 
-/// Copia o link da quadra e avisa com um snackbar (botão de compartilhar).
+/// Copia o link da quadra e avisa com um toast (botão de compartilhar).
 Future<void> copiarLinkQuadra(BuildContext context, String link) async {
   await Clipboard.setData(ClipboardData(text: link));
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context)
-      .showSnackBar(const SnackBar(content: Text('Link da quadra copiado')));
+  mostrarToast(
+    context,
+    titulo: 'Link da quadra copiado',
+    mensagem: 'Compartilhe com quem vai jogar com você.',
+  );
 }
 
 /// Link público dos horários da quadra, para compartilhar.

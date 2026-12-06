@@ -6,6 +6,7 @@ import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/animacao_modal.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../data/quadras_repositorio.dart';
@@ -45,10 +46,10 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
 
   Future<void> _ativar(Quadra quadra) async {
     if (!await _alterarSituacao(quadra, ativa: true) || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${quadra.nome} voltou a aparecer para os jogadores.'),
-      ),
+    mostrarToast(
+      context,
+      titulo: 'Quadra ativada',
+      mensagem: '${quadra.nome} voltou a aparecer para os jogadores.',
     );
     setState(_carregar);
   }
@@ -62,10 +63,11 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
       return true;
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Não foi possível alterar a quadra. Tente de novo.'),
-          ),
+        mostrarToast(
+          context,
+          tipo: TipoToast.erro,
+          titulo: 'Não foi possível alterar a quadra',
+          mensagem: 'Tente de novo em instantes.',
         );
         setState(_carregar);
       }
@@ -80,10 +82,11 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
       reservasFuturas = await repositorio.contarReservasFuturas(id: quadra.id);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível verificar os agendamentos futuros.'),
-        ),
+      mostrarToast(
+        context,
+        tipo: TipoToast.erro,
+        titulo: 'Não foi possível verificar os agendamentos futuros',
+        mensagem: 'Tente de novo em instantes.',
       );
       return;
     }
@@ -122,18 +125,21 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
       await repositorio.remover(id: quadra.id);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível remover a quadra. Tente de novo.'),
-        ),
+      mostrarToast(
+        context,
+        tipo: TipoToast.erro,
+        titulo: 'Não foi possível remover a quadra',
+        mensagem: 'Tente de novo em instantes.',
       );
       return;
     }
 
     if (!mounted) return;
     setState(_carregar);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Quadra removida com sucesso.')),
+    mostrarToast(
+      context,
+      titulo: 'Quadra removida com sucesso',
+      mensagem: 'O histórico de agendamentos foi preservado.',
     );
   }
 
