@@ -20,7 +20,7 @@ Ao criar uma tela nova: registre a rota nos dois arquivos, troque o
 | `/minhas-reservas` | A tela não existe mais: o endereço antigo redireciona para `/perfil`, onde as reservas do jogador ficam no histórico de jogos. Depois do login, o jogador vai para `/quadras` | T72 | Redireciona |
 | `/perfil` | Meu perfil (Figma 21): dados da conta e, para o jogador, o histórico de jogos (reservas do celular, feitas neste aparelho e jogos em que foi convidado) com os amigos que aceitaram o convite, "Copiar convite" nos próximos jogos e "Ver quem vai jogar" nos convites. Sem conta, volta para `/quadras` | Figma, T72 | Simulada |
 | `/fale-conosco` | Página de contato com acesso ao canal público do projeto | | Pronta |
-| `/convite/:codigo` | Convite da reserva: quadra, horário e confirmados; o amigo confirma presença com nome e telefone | #73 | Pronta |
+| `/convite/:codigo` | Convite para jogar (Figma, seção Convidado), sem login, em 4 etapas no mesmo endereço: G01 convite (jogo, foto e endereço quando disponíveis, confirmados), G02 formulário (nome e telefone com DDD), G03 presença confirmada ("Acessar o site", "Entrar" que leva ao `/perfil` e "Entrar como proprietário") e G04 convite ignorado (não ocupa vaga) | #73, T27 | Pronta |
 | `/proprietario/entrar` | Login do proprietário | T18 | Pronta |
 | `/proprietario/cadastro` | Cadastro do proprietário (nome do espaço, e-mail e senha) | T67 | Pronta |
 

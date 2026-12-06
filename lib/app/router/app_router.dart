@@ -119,9 +119,12 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
   final auth = autenticacao ?? Autenticacao.atual;
   final jogador = ValueNotifier<DadosJogador?>(null);
 
-  /// Login do jogador. Depois dele, a pessoa vai para a lista de quadras; as
-  /// reservas dela ficam no "Meu perfil" (histórico de jogos).
-  Future<void> entrarJogador(BuildContext context) async {
+  /// Login do jogador. Depois dele, a pessoa vai para a lista de quadras (ou
+  /// para [depois]); as reservas dela ficam no "Meu perfil" (histórico).
+  Future<void> entrarJogador(
+    BuildContext context, {
+    String depois = AppRoutes.quadras,
+  }) async {
     final dados = await mostrarEntradaJogador(
       context,
       // "Entrar como proprietário" abre o acesso do proprietário e, com o
@@ -136,7 +139,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
     );
     if (dados == null || !context.mounted) return;
     jogador.value = dados;
-    context.go(AppRoutes.quadras);
+    context.go(depois);
   }
 
   Future<void> sair(BuildContext context) async {
@@ -372,8 +375,18 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
           ),
           GoRoute(
             path: AppRoutes.convite,
-            builder: (context, state) =>
-                ConvitePage(codigo: state.pathParameters['codigo']!),
+            builder: (context, state) => ConvitePage(
+              codigo: state.pathParameters['codigo']!,
+              // Depois de confirmar: o jogador acompanha os jogos no "Meu
+              // perfil" (antiga "Minhas reservas").
+              onEntrar: () => entrarJogador(context, depois: AppRoutes.perfil),
+              onEntrarProprietario: () async {
+                final entrou = await mostrarAcessoProprietario(context);
+                if (entrou && context.mounted) {
+                  context.go(AppRoutes.proprietarioQuadras);
+                }
+              },
+            ),
           ),
           GoRoute(
             path: AppRoutes.proprietarioEntrar,

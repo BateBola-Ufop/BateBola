@@ -5,46 +5,132 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/datas.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_phone_field.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/foto_quadra.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../quadras/domain/quadra.dart';
 import '../../data/agendamento_repositorio.dart';
 import '../../domain/agendamento_erro.dart';
 import '../../domain/convite.dart';
-import '../widgets/caixa_destaque.dart';
 
 /// Nome do convidado: de 2 a 120 caracteres (igual ao banco).
 String? validarNomeConvidado(String? valor) {
   final nome = valor?.trim() ?? '';
-  if (nome.length < 2) return 'Informe seu nome';
+  if (nome.length < 2) return 'Informe seu nome completo';
   if (nome.length > 120) return 'O nome pode ter no máximo 120 caracteres';
   return null;
 }
 
-/// Link do convite (`/convite/<codigo>`): mostra a reserva e quem já
-/// confirmou, e o amigo confirma presença com nome e telefone, sem login.
+/// DDDs em uso no Brasil.
+const _ddds = {
+  11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 24, 27, 28, //
+  31, 32, 33, 34, 35, 37, 38, 41, 42, 43, 44, 45, 46, 47, 48, 49, //
+  51, 53, 54, 55, 61, 62, 63, 64, 65, 66, 67, 68, 69, 71, 73, 74, 75, 77, //
+  79, 81, 82, 83, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96, 97, 98, 99,
+};
+
+/// Telefone com 10 ou 11 dígitos e um DDD que existe.
+String? validarTelefoneConvidado(String? valor) {
+  final basico = Validators.phone(valor);
+  if (basico != null) return basico;
+  final ddd = int.parse(Validators.onlyDigits(valor!).substring(0, 2));
+  return _ddds.contains(ddd) ? null : 'DDD inválido. Confira o número';
+}
+
+/// Etapas do convite (Figma, seção Convidado).
+enum EtapaConvite {
+  /// G01: os dados do jogo e a decisão.
+  convite,
+
+  /// G02: nome e telefone para entrar no jogo.
+  formulario,
+
+  /// G03: o servidor confirmou a presença.
+  confirmado,
+
+  /// G04: a pessoa preferiu não ir (só navegação; a vaga continua livre).
+  ignorado,
+}
+
+/// Link do convite (`/convite/<codigo>`), sem login. G01 mostra o jogo e
+/// quem já confirmou; "Aceitar convite" abre o formulário (G02), que confirma
+/// a presença (G03); "Ignorar convite" leva à G04. O endereço não muda entre
+/// as etapas, então os links já compartilhados continuam valendo.
 class ConvitePage extends StatefulWidget {
-  const ConvitePage({super.key, required this.codigo});
+  const ConvitePage({
+    super.key,
+    required this.codigo,
+    this.onEntrar,
+    this.onEntrarProprietario,
+  });
 
   final String codigo;
+
+  /// "Entrar" da G03: o acesso de jogador do site.
+  final VoidCallback? onEntrar;
+
+  /// "Entrar como proprietário" da G03: o acesso de proprietário do site.
+  final VoidCallback? onEntrarProprietario;
+
+  /// Largura a partir da qual o cartão e as ações ficam lado a lado.
+  static const larguraDuasColunas = 840.0;
 
   @override
   State<ConvitePage> createState() => _ConvitePageState();
 }
 
 class _ConvitePageState extends State<ConvitePage> {
+  AgendamentoRepositorio get _repositorio => AgendamentoRepositorio.atual;
+
   final _form = GlobalKey<FormState>();
   final _nome = TextEditingController();
   final _telefone = TextEditingController();
 
   late Future<Convite?> _convite = _carregar();
+
+  /// Último convite recebido: ao atualizar a lista, a página não volta para
+  /// o "Abrindo o convite...".
+  Convite? _atual;
+
+  /// Foto e endereço da quadra, se os dados públicos permitirem achá-la.
+  Quadra? _quadra;
+
+  EtapaConvite _etapa = EtapaConvite.convite;
   bool _enviando = false;
-  bool _confirmado = false;
   String? _erro;
 
-  Future<Convite?> _carregar() =>
-      AgendamentoRepositorio.atual.verConvite(widget.codigo);
+  /// Posição de quem acabou de confirmar na lista de convidados, quando dá
+  /// para saber com segurança (ver [_confirmar]).
+  int? _minhaLinha;
+
+  Future<Convite?> _carregar() async {
+    final convite = await _repositorio.verConvite(widget.codigo);
+    _atual = convite;
+    if (convite != null && _quadra == null) _buscarQuadra(convite);
+    return convite;
+  }
+
+  /// O convite traz só o nome da quadra e o do espaço. Se exatamente uma
+  /// quadra ativa tiver esses dois nomes, usa a foto e o endereço dela.
+  Future<void> _buscarQuadra(Convite convite) async {
+    try {
+      final quadras = await _repositorio.buscarQuadrasAtivas();
+      final iguais = [
+        for (final q in quadras)
+          if (q.nome == convite.quadraNome &&
+              q.nomeEspaco == convite.nomeEspaco)
+            q,
+      ];
+      if (iguais.length == 1 && mounted) {
+        setState(() => _quadra = iguais.first);
+      }
+    } catch (_) {
+      // Sem foto e sem endereço: o resto do convite continua.
+    }
+  }
 
   @override
   void dispose() {
@@ -53,7 +139,13 @@ class _ConvitePageState extends State<ConvitePage> {
     super.dispose();
   }
 
-  Future<void> _confirmar() async {
+  void _irPara(EtapaConvite etapa) => setState(() {
+    _etapa = etapa;
+    _erro = null;
+  });
+
+  Future<void> _confirmar(Convite antes) async {
+    if (_enviando) return;
     if (!(_form.currentState?.validate() ?? false)) return;
     setState(() {
       _enviando = true;
@@ -62,7 +154,7 @@ class _ConvitePageState extends State<ConvitePage> {
 
     String? erro;
     try {
-      await AgendamentoRepositorio.atual.entrarNoConvite(
+      await _repositorio.entrarNoConvite(
         codigo: widget.codigo,
         nome: _nome.text,
         telefone: _telefone.text,
@@ -70,17 +162,54 @@ class _ConvitePageState extends State<ConvitePage> {
     } on AgendamentoException catch (e) {
       erro = e.mensagem;
     } catch (_) {
-      erro = 'Não foi possível confirmar agora. Tente de novo em instantes.';
+      erro =
+          'Não foi possível confirmar agora. Confira sua conexão e tente de '
+          'novo.';
     }
     if (!mounted) return;
+    if (erro != null) {
+      // Os campos continuam preenchidos para tentar de novo.
+      setState(() {
+        _enviando = false;
+        _erro = erro;
+      });
+      return;
+    }
+
+    // Sucesso: a lista vem de novo do servidor. A API só traz primeiros
+    // nomes, que podem se repetir; a linha só vira "Você" se a lista nova
+    // for exatamente a antiga mais o primeiro nome de quem confirmou.
+    final meuNome = primeiroNome(_nome.text);
+    Convite? depois;
+    try {
+      depois = await _repositorio.verConvite(widget.codigo);
+    } catch (_) {
+      depois = null;
+    }
+    if (!mounted) return;
+    final lista = depois?.convidados;
+    final identificada =
+        lista != null &&
+        lista.length == antes.convidados.length + 1 &&
+        lista.last == meuNome &&
+        _mesmaLista(lista.sublist(0, lista.length - 1), antes.convidados);
     setState(() {
       _enviando = false;
-      _erro = erro;
-      if (erro == null) {
-        _confirmado = true;
-        _convite = _carregar();
+      _minhaLinha = identificada ? lista.length - 1 : null;
+      if (depois != null) {
+        _atual = depois;
+        _convite = Future.value(depois);
       }
+      _etapa = EtapaConvite.confirmado;
     });
+  }
+
+  static bool _mesmaLista(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   @override
@@ -88,16 +217,19 @@ class _ConvitePageState extends State<ConvitePage> {
     return FutureBuilder<Convite?>(
       future: _convite,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
+        final pronto = snapshot.connectionState == ConnectionState.done;
+        if (!pronto && _atual == null) {
           return const LoadingView(message: 'Abrindo o convite...');
         }
-        if (snapshot.hasError) {
+        if (pronto && snapshot.hasError) {
           return ErrorView(
-            message: 'Não foi possível abrir o convite.',
+            message:
+                'Não foi possível abrir o convite. Confira sua conexão e '
+                'tente de novo.',
             onRetry: () => setState(() => _convite = _carregar()),
           );
         }
-        final convite = snapshot.data;
+        final convite = pronto ? snapshot.data : _atual;
         if (convite == null) {
           return EmptyView(
             key: const Key('convite-invalido'),
@@ -109,92 +241,242 @@ class _ConvitePageState extends State<ConvitePage> {
             ),
           );
         }
-        return _conteudo(context, convite);
+        return LayoutBuilder(
+          builder: (context, constraints) => _pagina(
+            context,
+            convite,
+            duasColunas: constraints.maxWidth >= ConvitePage.larguraDuasColunas,
+          ),
+        );
       },
     );
   }
 
-  Widget _conteudo(BuildContext context, Convite convite) {
-    final text = Theme.of(context).textTheme;
-    final espaco = convite.nomeEspaco.isEmpty ? '' : ' · ${convite.nomeEspaco}';
-    final jogadores = [
-      '${convite.responsavel} (quem reservou)',
-      ...convite.convidados,
-    ];
+  Widget _pagina(
+    BuildContext context,
+    Convite convite, {
+    required bool duasColunas,
+  }) {
+    final cabecalho = _cabecalho(context, convite);
+    final acoes = _acoes(context, convite);
+    const espaco = SizedBox(height: AppSpacing.lg);
 
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        Text(
-          '${convite.responsavel} te chamou para jogar tênis',
-          style: text.headlineMedium,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        CaixaDestaque(
-          titulo: '${convite.quadraNome}$espaco',
-          texto:
-              '${Datas.diaPorExtenso(convite.data)} · '
-              '${Datas.faixaHoras(convite.hora)}',
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text('Confirmados', style: text.titleMedium),
-        const SizedBox(height: AppSpacing.sm),
-        for (final nome in jogadores)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.check_circle,
-                  color: AppColors.success,
-                  size: 20,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(child: Text(nome, style: text.bodyMedium)),
-              ],
+    final Widget conteudo;
+    if (duasColunas) {
+      conteudo = Row(
+        children: [
+          Expanded(
+            flex: 11,
+            child: _CartaoJogo(
+              convite: convite,
+              quadra: _quadra,
+              mostrarLista: _etapa != EtapaConvite.ignorado,
+              minhaLinha: _minhaLinha,
             ),
           ),
-        const SizedBox(height: AppSpacing.lg),
-        if (_confirmado)
-          Text(
-            'Presença confirmada! Até o jogo. Para ver este jogo depois, '
-            'abra Minhas reservas e informe o seu telefone.',
-            key: const Key('presenca-confirmada'),
-            style: text.titleMedium?.copyWith(color: AppColors.success),
-          )
-        else if (convite.encerrado)
-          Text(
-            'Este jogo já começou ou já passou.',
-            key: const Key('convite-encerrado'),
-            style: text.bodyMedium,
-          )
-        else if (convite.lotado)
-          Text(
-            'O jogo já está completo.',
-            key: const Key('convite-lotado'),
-            style: text.bodyMedium,
-          )
-        else
-          _formulario(context, convite),
-      ],
+          const SizedBox(width: AppSpacing.xxl),
+          Expanded(
+            flex: 9,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [cabecalho, espaco, acoes],
+            ),
+          ),
+        ],
+      );
+    } else {
+      // Celular (Figma): os dados do jogo antes da decisão na G01; o
+      // formulário (G02) e as ações (G04) antes do resumo.
+      final cartao = _CartaoJogo(
+        convite: convite,
+        quadra: _quadra,
+        mostrarLista: _etapa == EtapaConvite.confirmado,
+        minhaLinha: _minhaLinha,
+      );
+      conteudo = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: switch (_etapa) {
+          EtapaConvite.convite => [
+            cabecalho,
+            espaco,
+            cartao,
+            espaco,
+            acoes,
+            espaco,
+            _ListaConfirmados(convite: convite, minhaLinha: null),
+          ],
+          EtapaConvite.confirmado => [cabecalho, espaco, cartao, espaco, acoes],
+          EtapaConvite.formulario || EtapaConvite.ignorado => [
+            cabecalho,
+            espaco,
+            acoes,
+            const SizedBox(height: AppSpacing.xl),
+            cartao,
+          ],
+        },
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        horizontal: duasColunas ? AppSpacing.xl : AppSpacing.md,
+        vertical: duasColunas ? AppSpacing.xl : AppSpacing.lg,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1040),
+          child: conteudo,
+        ),
+      ),
     );
+  }
+
+  // ---- títulos e ações (à direita no desktop) -----------------------------
+
+  Widget _cabecalho(BuildContext context, Convite convite) {
+    final text = Theme.of(context).textTheme;
+    final estilo = text.headlineMedium?.copyWith(
+      fontSize: 32,
+      height: 1.3,
+      fontWeight: FontWeight.w400,
+    );
+
+    Widget titulo(String antes, String destaque, Key key) => Text.rich(
+      key: key,
+      TextSpan(
+        text: antes,
+        children: [
+          TextSpan(
+            text: destaque,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+      style: estilo,
+    );
+
+    Widget subtitulo(String texto) => Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Text(
+        texto,
+        style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: switch (_etapa) {
+        EtapaConvite.convite => [
+          titulo(
+            'Você quer jogar tênis com ',
+            '${convite.responsavel}?',
+            const Key('titulo-convite'),
+          ),
+          subtitulo(
+            'Confira os dados do jogo e aceite ou recuse este convite.',
+          ),
+        ],
+        EtapaConvite.formulario => [
+          titulo(
+            'Confirme ',
+            'sua participação',
+            const Key('titulo-formulario'),
+          ),
+          subtitulo('Preencha seus dados para entrar na lista de jogadores.'),
+        ],
+        EtapaConvite.confirmado => [
+          const Icon(
+            Icons.check_circle_outline,
+            color: AppColors.success,
+            size: 32,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          titulo('Presença ', 'confirmada!', const Key('presenca-confirmada')),
+          subtitulo(
+            _minhaLinha == null
+                ? 'Sua presença está confirmada e seu nome já está na '
+                      'lista de convidados.'
+                : 'Seu nome já está na lista de convidados.',
+          ),
+        ],
+        EtapaConvite.ignorado => [
+          titulo('Convite ', 'ignorado', const Key('convite-ignorado')),
+          subtitulo('Sua presença não foi confirmada.'),
+        ],
+      },
+    );
+  }
+
+  Widget _acoes(BuildContext context, Convite convite) {
+    Widget acessarSite() => FilledButton(
+      key: const Key('acessar-site'),
+      onPressed: () => context.go(AppRoutes.quadras),
+      child: const Text('Acessar o site'),
+    );
+
+    switch (_etapa) {
+      case EtapaConvite.convite:
+        final aviso = convite.encerrado
+            ? ('convite-encerrado', 'Este jogo já começou ou já passou.')
+            : convite.lotado
+            ? ('convite-lotado', 'O jogo já está completo.')
+            : null;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (aviso case (final chave, final texto)) ...[
+              Text(
+                texto,
+                key: Key(chave),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              acessarSite(),
+            ] else ...[
+              FilledButton(
+                key: const Key('aceitar-convite'),
+                onPressed: () => _irPara(EtapaConvite.formulario),
+                child: const Text('Aceitar convite'),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextButton(
+                key: const Key('ignorar-convite'),
+                onPressed: () => _irPara(EtapaConvite.ignorado),
+                child: const Text('Ignorar convite'),
+              ),
+            ],
+          ],
+        );
+      case EtapaConvite.formulario:
+        return _formulario(context, convite);
+      case EtapaConvite.confirmado:
+        return _chamadasFinais(context, acessarSite());
+      case EtapaConvite.ignorado:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            acessarSite(),
+            const SizedBox(height: AppSpacing.sm),
+            TextButton(
+              key: const Key('voltar-convite'),
+              onPressed: () => _irPara(EtapaConvite.convite),
+              child: const Text('Voltar ao convite'),
+            ),
+          ],
+        );
+    }
   }
 
   Widget _formulario(BuildContext context, Convite convite) {
     final text = Theme.of(context).textTheme;
-    final vagas = convite.vagas == 1
-        ? 'Resta 1 lugar.'
-        : 'Restam ${convite.vagas} lugares.';
     return Form(
       key: _form,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Vai jogar? $vagas', style: text.titleMedium),
-          const SizedBox(height: AppSpacing.md),
           AppTextField(
             key: const Key('convite-nome'),
-            label: 'Seu nome',
+            label: 'Nome completo',
             hint: 'Digite seu nome',
             controller: _nome,
             validator: validarNomeConvidado,
@@ -202,9 +484,11 @@ class _ConvitePageState extends State<ConvitePage> {
           const SizedBox(height: AppSpacing.md),
           AppPhoneField(
             key: const Key('convite-telefone'),
-            label: 'Seu telefone',
+            label: 'Telefone',
             controller: _telefone,
+            validator: validarTelefoneConvidado,
             textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _confirmar(convite),
           ),
           if (_erro != null) ...[
             const SizedBox(height: AppSpacing.md),
@@ -217,10 +501,307 @@ class _ConvitePageState extends State<ConvitePage> {
           const SizedBox(height: AppSpacing.lg),
           FilledButton(
             key: const Key('confirmar-presenca'),
-            onPressed: _enviando ? null : _confirmar,
-            child: Text(_enviando ? 'Confirmando...' : 'Confirmar presença'),
+            onPressed: _enviando ? null : () => _confirmar(convite),
+            child: Text(_enviando ? 'Confirmando...' : 'Se juntar ao jogo'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextButton(
+            key: const Key('voltar-convite'),
+            onPressed: _enviando ? null : () => _irPara(EtapaConvite.convite),
+            child: const Text('Voltar ao convite'),
           ),
         ],
+      ),
+    );
+  }
+
+  /// G03: "Continue no BateBola" e, separado, "Você tem uma quadra de
+  /// tênis?".
+  Widget _chamadasFinais(BuildContext context, Widget acessarSite) {
+    final text = Theme.of(context).textTheme;
+    final secundario = text.bodySmall?.copyWith(color: AppColors.textSecondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Continue no BateBola', style: text.titleSmall),
+        const SizedBox(height: AppSpacing.xs),
+        Text('Entre para acompanhar seus jogos e reservas.', style: secundario),
+        const SizedBox(height: AppSpacing.md),
+        acessarSite,
+        const SizedBox(height: AppSpacing.sm),
+        OutlinedButton(
+          key: const Key('entrar-jogador-convite'),
+          onPressed: widget.onEntrar,
+          child: const Text('Entrar'),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        const Divider(height: 1),
+        const SizedBox(height: AppSpacing.xl),
+        Text.rich(
+          const TextSpan(
+            text: 'Você tem uma ',
+            children: [
+              TextSpan(
+                text: 'quadra de tênis?',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          textAlign: TextAlign.center,
+          style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w400),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Anuncie sua quadra e receba reservas de quem quer jogar.',
+          textAlign: TextAlign.center,
+          style: secundario,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        OutlinedButton(
+          key: const Key('entrar-proprietario-convite'),
+          onPressed: widget.onEntrarProprietario,
+          child: const Text('Entrar como proprietário'),
+        ),
+      ],
+    );
+  }
+}
+
+// ---- cartão do jogo (à esquerda no desktop) --------------------------------
+
+class _CartaoJogo extends StatelessWidget {
+  const _CartaoJogo({
+    required this.convite,
+    required this.quadra,
+    required this.mostrarLista,
+    required this.minhaLinha,
+  });
+
+  final Convite convite;
+  final Quadra? quadra;
+  final bool mostrarLista;
+  final int? minhaLinha;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final quadra = this.quadra;
+    final nome = convite.nomeEspaco.isEmpty
+        ? convite.quadraNome
+        : '${convite.quadraNome} · ${convite.nomeEspaco}';
+    final endereco = quadra == null
+        ? ''
+        : [
+            if (quadra.bairro.trim().isNotEmpty) quadra.bairro.trim(),
+            if (quadra.localidade.isNotEmpty) quadra.localidade,
+          ].join(', ');
+    final foto = quadra?.fotoUrl;
+
+    return Container(
+      key: const Key('cartao-jogo'),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 12,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (foto != null && foto.isNotEmpty)
+            ClipRRect(
+              key: const Key('foto-convite'),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              child: AspectRatio(
+                aspectRatio: 16 / 7,
+                child: FotoDaQuadra(url: foto),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.sm,
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.sm,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(nome, style: text.titleMedium),
+                if (endereco.isNotEmpty)
+                  Text(
+                    endereco,
+                    key: const Key('endereco-convite'),
+                    style: text.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.md),
+                _Blocos(convite: convite),
+                if (mostrarLista) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  _ListaConfirmados(convite: convite, minhaLinha: minhaLinha),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Responsável pela reserva" e "Data e horário" em blocos azul-claro: lado
+/// a lado quando cabem, um embaixo do outro no celular.
+class _Blocos extends StatelessWidget {
+  const _Blocos({required this.convite});
+
+  final Convite convite;
+
+  @override
+  Widget build(BuildContext context) {
+    final responsavel = _Bloco(
+      titulo: 'Responsável pela reserva',
+      texto: convite.responsavel,
+    );
+    final data = _Bloco(
+      titulo: 'Data e horário',
+      texto:
+          '${Datas.diaPorExtenso(convite.data)} · '
+          '${Datas.faixaHoras(convite.hora)}',
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth >= 420
+          ? IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: responsavel),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: data),
+                ],
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                responsavel,
+                const SizedBox(height: AppSpacing.sm),
+                data,
+              ],
+            ),
+    );
+  }
+}
+
+class _Bloco extends StatelessWidget {
+  const _Bloco({required this.titulo, required this.texto});
+
+  final String titulo;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.smd),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(titulo, style: text.labelLarge),
+          const SizedBox(height: AppSpacing.xs),
+          Text(texto, style: text.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Convidados que já confirmaram presença": quem reservou, os primeiros
+/// nomes que o servidor devolve e, se identificada, a linha "Você".
+class _ListaConfirmados extends StatelessWidget {
+  const _ListaConfirmados({required this.convite, required this.minhaLinha});
+
+  final Convite convite;
+  final int? minhaLinha;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final secundario = text.bodySmall?.copyWith(color: AppColors.textSecondary);
+    final vagas = convite.vagas <= 0
+        ? 'O jogo está completo.'
+        : convite.vagas == 1
+        ? 'Resta 1 lugar.'
+        : 'Restam ${convite.vagas} lugares.';
+
+    Widget linha(String nome, String? detalhe, {Key? key}) => Padding(
+      key: key,
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          _Inicial(nome: nome),
+          const SizedBox(width: AppSpacing.smd),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(nome, style: text.bodyMedium),
+                if (detalhe != null) Text(detalhe, style: secundario),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      key: const Key('lista-confirmados'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Convidados que já confirmaram presença', style: text.titleSmall),
+        const SizedBox(height: AppSpacing.xs),
+        Text(vagas, key: const Key('vagas-convite'), style: secundario),
+        const SizedBox(height: AppSpacing.sm),
+        linha(convite.responsavel, 'Quem reservou'),
+        for (final (i, nome) in convite.convidados.indexed)
+          linha(
+            nome,
+            i == minhaLinha ? 'Você' : null,
+            key: i == minhaLinha ? const Key('linha-voce') : null,
+          ),
+      ],
+    );
+  }
+}
+
+class _Inicial extends StatelessWidget {
+  const _Inicial({required this.nome});
+
+  final String nome;
+
+  @override
+  Widget build(BuildContext context) {
+    final texto = nome.trim();
+    return ExcludeSemantics(
+      child: CircleAvatar(
+        radius: 16,
+        backgroundColor: AppColors.secondary,
+        foregroundColor: AppColors.onPrimary,
+        child: Text(
+          texto.isEmpty ? '?' : texto.characters.first.toUpperCase(),
+          style: const TextStyle(fontSize: 14),
+        ),
       ),
     );
   }
