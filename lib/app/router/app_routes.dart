@@ -12,6 +12,9 @@ class AppRoutes {
   static const horarios = '/quadras/:quadraId/horarios';
   static const reserva = '/reserva';
   static const confirmacao = '/confirmacao';
+
+  /// Endereço antigo da tela "Minhas reservas", que virou parte do "Meu
+  /// perfil"; só redireciona para [perfil], para links antigos.
   static const minhasReservas = '/minhas-reservas';
   static const faleConosco = '/fale-conosco';
   static const perfil = '/perfil';
