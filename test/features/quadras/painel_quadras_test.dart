@@ -380,18 +380,22 @@ void main() {
     await _irPara(tester, '/proprietario/quadras/nova');
 
     final rotuloRua = tester.widget<Text>(
-      find.descendant(
-        of: find.byKey(const Key('campo-rua')),
-        matching: find.byType(Text),
-      ).first,
+      find
+          .descendant(
+            of: find.byKey(const Key('campo-rua')),
+            matching: find.byType(Text),
+          )
+          .first,
     );
     expect(rotuloRua.textSpan!.toPlainText(), 'Rua *');
 
     final rotuloComplemento = tester.widget<Text>(
-      find.descendant(
-        of: find.byKey(const Key('campo-complemento')),
-        matching: find.byType(Text),
-      ).first,
+      find
+          .descendant(
+            of: find.byKey(const Key('campo-complemento')),
+            matching: find.byType(Text),
+          )
+          .first,
     );
     expect(rotuloComplemento.textSpan!.toPlainText(), 'Complemento');
 

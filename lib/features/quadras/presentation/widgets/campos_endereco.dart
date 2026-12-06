@@ -87,12 +87,8 @@ class CamposEndereco extends StatelessWidget {
         controller: complemento,
         isRequired: false,
         maxLength: 60,
-        validator: (valor) => _validarTexto(
-          valor,
-          60,
-          'Informe o complemento',
-          false,
-        ),
+        validator: (valor) =>
+            _validarTexto(valor, 60, 'Informe o complemento', false),
       ),
       const SizedBox(height: AppSpacing.md),
       AppTextField(
@@ -106,11 +102,7 @@ class CamposEndereco extends StatelessWidget {
             _validarTexto(valor, 80, 'Informe o bairro', obrigatorio),
       ),
       const SizedBox(height: AppSpacing.md),
-      CamposLocalizacao(
-        cidade: cidade,
-        uf: uf,
-        obrigatorio: obrigatorio,
-      ),
+      CamposLocalizacao(cidade: cidade, uf: uf, obrigatorio: obrigatorio),
       const SizedBox(height: AppSpacing.md),
       AppTextField(
         key: const Key('campo-cep'),
