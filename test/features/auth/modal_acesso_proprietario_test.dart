@@ -81,7 +81,7 @@ void main() {
 
     expect(_modal, findsNothing);
     expect(Autenticacao.atual.logado, isTrue);
-    expect(_caminho(tester), '/proprietario/anunciar');
+    expect(_caminho(tester), '/proprietario/quadras/nova');
     // Cabeçalho do proprietário (Figma): logo, busca e avatar.
     expect(find.byKey(const Key('anunciar-topo')), findsNothing);
     expect(find.byKey(const Key('entrar-topo')), findsNothing);
@@ -110,7 +110,9 @@ void main() {
     await tester.enterText(_campo('acesso-senha'), 'segredo1');
     await _tocar(tester, find.byKey(const Key('acesso-entrar-botao')));
     expect(_modal, findsNothing);
-    expect(_caminho(tester), '/proprietario/anunciar');
+    // CA1: o login leva direto à primeira etapa do cadastro.
+    expect(_caminho(tester), '/proprietario/quadras/nova');
+    expect(find.text('Vamos conhecer sua quadra'), findsOneWidget);
   });
 
   testWidgets('"Já tem uma conta? Entrar" volta ao login e fechar não '
@@ -137,9 +139,67 @@ void main() {
     await _tocar(tester, find.byKey(const Key('menu-button')));
     await _tocar(
       tester,
-      find.byKey(const ValueKey('drawer:/proprietario/anunciar')),
+      find.byKey(const ValueKey('drawer:/proprietario/quadras/nova')),
     );
     expect(_modal, findsOneWidget);
     expect(_caminho(tester), '/quadras');
+  });
+
+  testWidgets('CA1: com login inválido, continua no modal com o erro', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+
+    await _tocar(tester, find.byKey(const Key('anunciar-topo')));
+    await tester.enterText(_campo('acesso-email'), 'dono@exemplo.test');
+    await tester.enterText(_campo('acesso-senha'), '123');
+    await _tocar(tester, find.byKey(const Key('acesso-entrar-botao')));
+
+    expect(find.byKey(const Key('erro-acesso-proprietario')), findsOneWidget);
+    expect(_modal, findsOneWidget);
+    expect(_caminho(tester), '/quadras');
+  });
+
+  testWidgets('CA2: com sessão de proprietário, "Anunciar minha quadra" abre '
+      'o cadastro sem o modal', (tester) async {
+    Autenticacao.atual = AutenticacaoSimulada(logado: true);
+    // O proprietário logado acha "Anunciar minha quadra" na gaveta (celular)
+    // e em "Minhas quadras" (painel_quadras_test).
+    await _abrirApp(tester, tela: const Size(390, 844));
+
+    await _tocar(tester, find.byKey(const Key('menu-button')));
+    await _tocar(
+      tester,
+      find.byKey(const ValueKey('drawer:/proprietario/quadras/nova')),
+    );
+
+    expect(_modal, findsNothing);
+    expect(_caminho(tester), '/proprietario/quadras/nova');
+    expect(find.text('Vamos conhecer sua quadra'), findsOneWidget);
+  });
+
+  testWidgets('CA3: o endereço antigo pede login e depois abre o cadastro', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+
+    GoRouter.of(tester.element(find.byKey(const Key('logo'))))
+        .go('/proprietario/anunciar');
+    await tester.pumpAndSettle();
+    expect(_caminho(tester), '/proprietario/entrar');
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'dono@exemplo.test',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'segredo1');
+    await _tocar(tester, find.byKey(const Key('entrar')));
+    expect(_caminho(tester), '/proprietario/quadras/nova');
+
+    // Já logado, o endereço antigo vai direto para o cadastro.
+    GoRouter.of(tester.element(find.byKey(const Key('logo'))))
+        .go('/proprietario/anunciar');
+    await tester.pumpAndSettle();
+    expect(_caminho(tester), '/proprietario/quadras/nova');
   });
 }

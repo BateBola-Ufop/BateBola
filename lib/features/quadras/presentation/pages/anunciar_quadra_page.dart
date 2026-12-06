@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/breadcrumb.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../data/quadras_repositorio.dart';
 import '../widgets/campo_foto.dart';
@@ -110,7 +111,7 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
 
   void _voltar() {
     if (_etapa == EtapaAnuncio.dados) {
-      context.go(AppRoutes.proprietarioAnunciar);
+      context.go(AppRoutes.proprietarioQuadras);
     } else {
       _irPara(EtapaAnuncio.values[_etapa.index - 1]);
     }
@@ -189,10 +190,19 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Início / Anunciar minha quadra',
+          // Figma: "Anunciar quadra › <etapa atual>"; o primeiro item volta
+          // para a primeira etapa.
+          Breadcrumb(
             key: _topo,
-            style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            itens: [
+              ItemBreadcrumb(
+                'Anunciar quadra',
+                onTap: _etapa == EtapaAnuncio.dados || _publicando
+                    ? null
+                    : () => _irPara(EtapaAnuncio.dados),
+              ),
+              ItemBreadcrumb(_etapa.titulo),
+            ],
           ),
           const SizedBox(height: AppSpacing.lg),
           if (comLista)

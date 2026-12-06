@@ -87,10 +87,43 @@ void main() {
 
     expect(find.text('Você ainda não anunciou uma quadra'), findsOneWidget);
     await _tocar(tester, find.byKey(const ValueKey('nova-quadra')));
-    expect(find.text('Sua quadra. Mais jogos.'), findsOneWidget);
-
-    await _tocar(tester, find.byKey(const Key('comecar-anuncio')));
     expect(find.text('Vamos conhecer sua quadra'), findsOneWidget);
+  });
+
+  testWidgets('CA4: o breadcrumb acompanha a etapa ao avançar e voltar', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras/nova');
+
+    String atual() =>
+        tester.widget<Text>(find.byKey(const Key('breadcrumb-atual'))).data!;
+    expect(find.text('Anunciar quadra'), findsOneWidget);
+    expect(find.text('›'), findsOneWidget);
+    expect(atual(), 'Sua quadra');
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Quadra Nova');
+    await _tocar(tester, find.byKey(const Key('continuar')));
+    expect(atual(), 'Localização');
+    await preencherEndereco(tester);
+    await _tocar(tester, find.byKey(const Key('continuar')));
+    expect(atual(), 'Fotos');
+    await _tocar(tester, find.byKey(const Key('continuar')));
+    expect(atual(), 'Funcionamento');
+    await _tocar(tester, find.byKey(const Key('continuar')));
+    expect(atual(), 'Revisão');
+
+    await _tocar(tester, find.byKey(const Key('voltar-etapa')));
+    expect(atual(), 'Funcionamento');
+
+    // "Anunciar quadra" volta para a primeira etapa, com o nome preenchido.
+    await _tocar(tester, find.byKey(const ValueKey('breadcrumb-0')));
+    expect(atual(), 'Sua quadra');
+    expect(find.text('Quadra Nova'), findsOneWidget);
+
+    // Voltar na primeira etapa leva a Minhas quadras (não à tela removida).
+    await _tocar(tester, find.byKey(const Key('voltar-etapa')));
+    expect(find.text('Minhas quadras'), findsWidgets);
   });
 
   testWidgets('menu do avatar leva às telas do proprietário', (tester) async {

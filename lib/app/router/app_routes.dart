@@ -27,6 +27,8 @@ class AppRoutes {
   static const proprietarioQuadraNova = '/proprietario/quadras/nova';
   static const proprietarioQuadraEditar =
       '/proprietario/quadras/:quadraId/editar';
+
+  /// Endereço antigo do início do anúncio; só redireciona para o cadastro.
   static const proprietarioAnunciar = '/proprietario/anunciar';
 
   /// Resultado de uma ação na quadra (Figma: "Quadra publicada", "Alterações
