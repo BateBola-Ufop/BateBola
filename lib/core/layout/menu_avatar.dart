@@ -2,8 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'responsive_scaffold.dart';
 
 /// Menu de conta compartilhado pelos cabeçalhos do jogador e do proprietário.
+///
+/// Com [atalhos] (proprietário logado; Figma "Minha conta"), mostra os links
+/// da área do proprietário embaixo de "Meu perfil" e não mostra o convite
+/// "Tem uma quadra de tênis?".
 class MenuAvatar extends StatelessWidget {
   const MenuAvatar({
     super.key,
@@ -14,7 +19,12 @@ class MenuAvatar extends StatelessWidget {
     required this.onSair,
     this.nome,
     this.detalhe,
+    this.atalhos = const [],
+    this.onAtalho,
   });
+
+  final List<NavItem> atalhos;
+  final ValueChanged<String>? onAtalho;
 
   final String? nome;
   final String? detalhe;
@@ -119,7 +129,21 @@ class MenuAvatar extends StatelessWidget {
                   rotulo: nome == null ? 'Entrar' : 'Meu perfil',
                   acao: fecharEExecutar(nome == null ? onEntrar : onPerfil),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                if (atalhos.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  for (final item in atalhos)
+                    TextButton(
+                      key: ValueKey('menu:${item.path}'),
+                      onPressed: fecharEExecutar(
+                        () => onAtalho?.call(item.path),
+                      ),
+                      style: _estiloAcaoAvatar(context),
+                      child: Text(item.label),
+                    ),
+                ],
+                SizedBox(
+                  height: atalhos.isEmpty ? AppSpacing.md : AppSpacing.xs,
+                ),
                 _AcaoTexto(
                   key: const Key('contato-avatar'),
                   icone: Icons.contact_support_outlined,
@@ -135,25 +159,27 @@ class MenuAvatar extends StatelessWidget {
                     acao: fecharEExecutar(onSair),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Tem uma quadra de tênis?',
-                  textAlign: TextAlign.center,
-                  style: texto.titleLarge,
-                ),
-                Text(
-                  'Anuncie sua quadra e receba reservas de quem quer jogar.',
-                  textAlign: TextAlign.center,
-                  style: texto.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                if (atalhos.isEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Tem uma quadra de tênis?',
+                    textAlign: TextAlign.center,
+                    style: texto.titleLarge,
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _AcaoPrincipal(
-                  chave: const Key('anunciar-avatar'),
-                  rotulo: 'Anunciar minha quadra',
-                  acao: fecharEExecutar(onAnunciar),
-                ),
+                  Text(
+                    'Anuncie sua quadra e receba reservas de quem quer jogar.',
+                    textAlign: TextAlign.center,
+                    style: texto.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _AcaoPrincipal(
+                    chave: const Key('anunciar-avatar'),
+                    rotulo: 'Anunciar minha quadra',
+                    acao: fecharEExecutar(onAnunciar),
+                  ),
+                ],
               ],
             ),
           ),
