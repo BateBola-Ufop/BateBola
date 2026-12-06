@@ -1,6 +1,7 @@
 import 'package:batebola/app/app.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
 import 'package:batebola/features/agendamento/presentation/widgets/quadra_animada_home.dart';
+import 'package:batebola/features/quadras/domain/quadra.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -122,6 +123,53 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_endereco(tester), '/quadras/1/horarios?data=2026-12-02');
+  });
+
+  testWidgets('amanhã filtra quadras pelos horários livres da segunda-feira', (
+    tester,
+  ) async {
+    DadosSimulados.agora = () => DateTime(2026, 12, 6, 9);
+    final quadra1 = DadosSimulados.quadraPorId('1')!;
+    final quadra3 = DadosSimulados.quadraPorId('3')!;
+    DadosSimulados.quadras = [
+      quadra1.copiar(
+        janelas: [
+          const JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
+        ],
+      ),
+      quadra3.copiar(
+        janelas: [
+          const JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
+        ],
+      ),
+    ];
+
+    await _abrirApp(tester);
+    await tester.tap(find.text('Amanhã'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('ver-horarios-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ver-horarios-3')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('ver-horarios-1')));
+    await tester.pumpAndSettle();
+    expect(_endereco(tester), '/quadras/1/horarios?data=2026-12-07');
+    expect(find.byKey(const ValueKey('hora-8')), findsOneWidget);
+  });
+
+  testWidgets('é possível limpar a data selecionada no filtro', (tester) async {
+    await _abrirApp(tester);
+
+    await tester.tap(find.text('Amanhã'));
+    await tester.pumpAndSettle();
+    expect(find.text('02/12/2026'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Limpar data'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('02/12/2026'), findsNothing);
+    expect(find.byKey(const ValueKey('ver-horarios-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ver-horarios-3')), findsOneWidget);
   });
 
   testWidgets('a busca do topo abre o modal e filtra a lista de quadras', (

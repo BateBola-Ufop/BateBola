@@ -41,6 +41,15 @@ class CampoData extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sufixo = data == null
+        ? const Icon(Icons.calendar_today_outlined, size: 18)
+        : IconButton(
+            tooltip: 'Limpar data',
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: () => onData(null),
+          );
+
     return SizedBox(
       width: largura,
       child: InkWell(
@@ -49,10 +58,7 @@ class CampoData extends StatelessWidget {
         onTap: () => _abrirCalendario(context),
         child: InputDecorator(
           isEmpty: data == null,
-          decoration: const InputDecoration(
-            hintText: 'Data',
-            suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
-          ),
+          decoration: InputDecoration(hintText: 'Data', suffixIcon: sufixo),
           child: Text(
             Formatters.date(data),
             style: Theme.of(context).textTheme.bodyLarge,
