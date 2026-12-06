@@ -83,9 +83,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('3 reservas encontradas'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('filtro-quadra')));
+      await tester.tap(find.byKey(const Key('seletor-campo')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Quadra 1').last);
+      await tester.tap(find.byKey(const ValueKey('seletor-opcao:Quadra 1')));
       await tester.pumpAndSettle();
 
       // O filtro só vale depois de "Aplicar filtros".
@@ -96,6 +96,116 @@ void main() {
       expect(find.textContaining('2 reservas encontradas'), findsOneWidget);
       expect(find.text('Maria Souza Lima'), findsOneWidget);
       expect(find.text('Paula Teixeira'), findsNothing);
+    });
+
+    group('seletor de quadra pesquisável', () {
+      String valorDoCampo(WidgetTester tester) =>
+          tester.widget<Text>(find.byKey(const Key('seletor-valor'))).data!;
+      Finder opcao(String nome) => find.byKey(ValueKey('seletor-opcao:$nome'));
+      bool marcada(WidgetTester tester, String nome) => tester
+          .widget<Semantics>(
+            find
+                .ancestor(of: opcao(nome), matching: find.byType(Semantics))
+                .first,
+          )
+          .properties
+          .selected!;
+
+      Future<void> abrir(WidgetTester tester) async {
+        await tester.tap(find.byKey(const Key('seletor-campo')));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('busca por trecho do nome, escolhe, aplica e limpa', (
+        tester,
+      ) async {
+        _telaGrande(tester);
+        await DadosSimulados.agendar(
+          horario: HorarioEscolhido(
+            quadra: DadosSimulados.quadraPorId('3')!,
+            data: DateTime(2026, 12, 7),
+            hora: 8,
+          ),
+          nome: 'Paula Teixeira',
+          telefone: '31988887777',
+        );
+        await tester.pumpWidget(
+          _app(AgendamentosPage(dataInicial: DateTime(2026, 12, 7))),
+        );
+        await tester.pumpAndSettle();
+
+        // Começa em "Todas as quadras", seta para baixo.
+        expect(valorDoCampo(tester), 'Todas as quadras');
+        expect(find.byIcon(Icons.keyboard_arrow_down), findsOneWidget);
+        expect(find.byKey(const Key('seletor-painel')), findsNothing);
+
+        await abrir(tester);
+        expect(find.byKey(const Key('seletor-painel')), findsOneWidget);
+        expect(find.byIcon(Icons.keyboard_arrow_up), findsOneWidget);
+        expect(find.text('Buscar por nome'), findsOneWidget);
+        expect(opcao('Todas as quadras'), findsOneWidget);
+        expect(opcao('Quadra 1'), findsOneWidget);
+        expect(opcao('Quadra 3'), findsOneWidget);
+        expect(marcada(tester, 'Todas as quadras'), isTrue);
+
+        // Trecho do nome, sem diferenciar maiúsculas e acentos.
+        await tester.enterText(
+          find.byKey(const Key('seletor-busca')),
+          'QUÁDRA 3',
+        );
+        await tester.pump();
+        expect(opcao('Quadra 3'), findsOneWidget);
+        expect(opcao('Quadra 1'), findsNothing);
+        expect(opcao('Todas as quadras'), findsNothing);
+
+        await tester.tap(opcao('Quadra 3'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('seletor-painel')), findsNothing);
+        expect(valorDoCampo(tester), 'Quadra 3');
+
+        // Ao reabrir, a busca está vazia e a opção atual vem marcada.
+        await abrir(tester);
+        expect(opcao('Quadra 1'), findsOneWidget);
+        expect(marcada(tester, 'Quadra 3'), isTrue);
+        expect(marcada(tester, 'Quadra 1'), isFalse);
+        await tester.tapAt(const Offset(1400, 1150)); // fora do painel
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('seletor-painel')), findsNothing);
+
+        await tester.tap(find.byKey(const Key('aplicar-filtros')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('1 reserva encontrada'), findsOneWidget);
+        expect(find.text('Paula Teixeira'), findsOneWidget);
+        expect(find.text('Maria Souza Lima'), findsNothing);
+
+        // "Limpar" volta para "Todas as quadras".
+        await tester.tap(find.byKey(const Key('limpar-filtros')));
+        await tester.pumpAndSettle();
+        expect(valorDoCampo(tester), 'Todas as quadras');
+        expect(find.textContaining('3 reservas encontradas'), findsOneWidget);
+      });
+
+      testWidgets('busca sem resultado mostra "Nenhuma quadra encontrada"', (
+        tester,
+      ) async {
+        _telaGrande(tester);
+        await tester.pumpWidget(
+          _app(AgendamentosPage(dataInicial: DateTime(2026, 12, 7))),
+        );
+        await tester.pumpAndSettle();
+
+        await abrir(tester);
+        await tester.enterText(find.byKey(const Key('seletor-busca')), 'xyz');
+        await tester.pump();
+        expect(find.text('Nenhuma quadra encontrada'), findsOneWidget);
+        expect(opcao('Quadra 1'), findsNothing);
+
+        // Apagar a busca mostra todas de novo.
+        await tester.enterText(find.byKey(const Key('seletor-busca')), '');
+        await tester.pump();
+        expect(opcao('Todas as quadras'), findsOneWidget);
+        expect(opcao('Quadra 1'), findsOneWidget);
+      });
     });
 
     testWidgets('avisa quando não há agendamentos na data', (tester) async {
