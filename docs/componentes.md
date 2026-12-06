@@ -27,6 +27,7 @@ do arquivo **Bate Bola** no Figma.
 | `AppTextField` | `app_text_field.dart` | Campo de texto com rótulo e asterisco de obrigatório |
 | `AppPhoneField` | `app_phone_field.dart` | Celular com DDD, máscara `(00) 00000-0000` |
 | `AppDateField` | `app_date_field.dart` | Campo que abre o calendário do Figma logo abaixo dele, em português (exibe dd/MM/aaaa) |
+| `mostrarToast`, `AppToast` | `app_toast.dart` | Toast do Figma ("Snackbar": erro, sucesso, aviso e info) no lugar do snackbar preto. Aparece esmaecendo no canto de cima, à direita, embaixo do cabeçalho; some ao tocar no X ou depois de 5 segundos. Botão de texto opcional, que vai para baixo da mensagem no celular |
 | `mostrarCalendario`, `CalendarioMes` | `calendario_suspenso.dart` | Calendário do Figma ("Calendar_responsive"): abre colado embaixo do campo ou botão que o chamou, sem escurecer a tela, e só deixa escolher os dias do período. Usado em todos os campos de data |
 | `LoadingView` | `state_views.dart` | Estado de carregamento |
 | `ErrorView` | `state_views.dart` | Estado de erro, com botão "Tentar novamente" (`onRetry`) |

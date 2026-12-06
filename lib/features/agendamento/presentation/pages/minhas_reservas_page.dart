@@ -9,6 +9,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_phone_field.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../data/agendamento_repositorio.dart';
 import '../../data/reservas_do_aparelho.dart';
 import '../../domain/reserva.dart';
@@ -258,8 +259,11 @@ class _CartaoReserva extends StatelessWidget {
   Future<void> _copiarConvite(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: textoConvite(reserva)));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Convite copiado')));
+    mostrarToast(
+      context,
+      titulo: 'Convite copiado',
+      mensagem: 'Cole o convite na conversa com quem vai jogar.',
+    );
   }
 
   @override

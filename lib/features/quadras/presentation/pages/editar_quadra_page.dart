@@ -9,6 +9,7 @@ import '../../../../core/utils/data_hora.dart';
 import '../../../../core/utils/datas.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/calendario_suspenso.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../data/quadras_repositorio.dart';
@@ -287,7 +288,7 @@ class _GerenciadorDatasBloqueadasState
           existente.month == data.month &&
           existente.day == data.day,
     )) {
-      _avisar('Essa data já está bloqueada.');
+      _avisar('Essa data já está bloqueada.', tipo: TipoToast.aviso);
       return;
     }
 
@@ -376,10 +377,8 @@ class _GerenciadorDatasBloqueadasState
     });
   }
 
-  void _avisar(String mensagem) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(mensagem)));
-  }
+  void _avisar(String mensagem, {TipoToast tipo = TipoToast.erro}) =>
+      mostrarToast(context, tipo: tipo, titulo: mensagem);
 
   @override
   Widget build(BuildContext context) {
