@@ -261,32 +261,25 @@ Quadra quadraDaLinha(Map<String, dynamic> linha) => Quadra(
   ativa: (linha['ativa'] as bool?) ?? true,
   nomeEspaco: _nomeEspaco(linha['proprietarios']),
   fotoUrl: linha['foto_url'] as String?,
-  rua: ((linha['rua'] as String?) ?? '').trim(),
-  numero: ((linha['numero'] as String?) ?? '').trim(),
-  complemento: ((linha['complemento'] as String?) ?? '').trim(),
-  bairro: ((linha['bairro'] as String?) ?? '').trim(),
-  cidade: ((linha['cidade'] as String?) ?? '').trim(),
-  uf: ((linha['uf'] as String?) ?? '').trim(),
-  cep: ((linha['cep'] as String?) ?? '').trim(),
+  endereco: Endereco.daLinha(linha),
 );
 
 String _nomeEspaco(Object? proprietario) => proprietario is Map
     ? ((proprietario['nome_espaco'] as String?) ?? '').trim()
     : '';
 
-/// Colunas opcionais da quadra, da mais nova para a mais antiga: endereço
-/// (`20261206050000_enderecos_quadras.sql`) e foto
+/// Colunas opcionais da quadra, da mais nova para a mais antiga: o endereço
+/// (migration `20261206050000_enderecos_quadras.sql`) e a foto
 /// (`20261205210000_quadras_foto.sql`).
-const colunasOpcionaisQuadra = [
-  ', foto_url, rua, numero, complemento, bairro, cidade, uf, cep',
-  ', foto_url, cidade, uf',
+final colunasOpcionaisQuadra = [
+  ', foto_url, ${Endereco.colunas.join(', ')}',
   ', foto_url',
   '',
 ];
 
 /// Faz a consulta pedindo também as colunas opcionais da quadra; se o banco
 /// ainda não tiver alguma delas (migration não aplicada), repete pedindo
-/// menos. Sem as colunas, a quadra fica com a foto padrão e sem cidade.
+/// menos. Sem as colunas, a quadra fica com a foto padrão e sem endereço.
 Future<T> comColunasOpcionais<T>(
   Future<T> Function(String extras) consulta,
 ) async {

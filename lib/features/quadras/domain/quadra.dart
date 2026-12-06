@@ -1,5 +1,9 @@
 import 'dart:typed_data';
 
+import 'endereco.dart';
+
+export 'endereco.dart';
+
 /// Janela de funcionamento de uma quadra em um dia da semana.
 class JanelaFuncionamento {
   const JanelaFuncionamento({
@@ -27,13 +31,7 @@ class Quadra {
     this.janelas = const [],
     this.nomeEspaco = '',
     this.fotoUrl,
-    this.rua = '',
-    this.numero = '',
-    this.complemento = '',
-    this.bairro = '',
-    this.cidade = '',
-    this.uf = '',
-    this.cep = '',
+    this.endereco = const Endereco(),
   });
 
   final String id;
@@ -54,33 +52,33 @@ class Quadra {
   /// Endereço da foto enviada pelo proprietário; `null` usa a foto padrão.
   final String? fotoUrl;
 
-  /// Endereço informado pelo proprietário. Vazio quando não foi informado.
-  final String rua;
-  final String numero;
-  final String complemento;
-  final String bairro;
+  /// Endereço informado pelo proprietário (etapa "Localização" do anúncio).
+  /// Vazio nas quadras cadastradas antes dele.
+  final Endereco endereco;
 
-  /// Cidade e estado (sigla) da quadra, usados na busca por localização.
-  /// Vazios quando o proprietário não informou.
-  final String cidade;
-  final String uf;
-  final String cep;
+  /// Cidade e estado (sigla), usados na busca por localização.
+  String get cidade => endereco.cidade;
+  String get uf => endereco.uf;
+
+  /// Atalhos para as outras partes do endereço.
+  String get rua => endereco.rua;
+  String get numero => endereco.numero;
+  String get complemento => endereco.complemento;
+  String get bairro => endereco.bairro;
+  String get cep => endereco.cep;
 
   /// "João Monlevade - MG", só a cidade ou só a UF; vazio sem nenhum dos dois.
-  String get localidade => [
-    if (cidade.trim().isNotEmpty) cidade.trim(),
-    if (uf.trim().isNotEmpty) uf.trim(),
-  ].join(' - ');
+  String get localidade => endereco.localidade;
 
   /// Se a quadra fica no local digitado na busca ("ouro preto", "MG",
-  /// "Ouro Preto, MG"...). Ignora acentos e maiúsculas; busca vazia aceita
+  /// "Ouro Preto, MG", "minas gerais"...). Ignora acentos e maiúsculas; busca vazia aceita
   /// todas.
   bool ficaEm(String busca) {
     final palavras = semAcentos(busca)
         .split(RegExp(r'[\s,\-/]+'))
         .where((p) => p.isNotEmpty);
     if (palavras.isEmpty) return true;
-    final local = semAcentos('$cidade $uf');
+    final local = semAcentos('$cidade $uf ${endereco.nomeEstado}');
     return palavras.every(local.contains);
   }
 
@@ -92,13 +90,7 @@ class Quadra {
     List<JanelaFuncionamento>? janelas,
     String? fotoUrl,
     bool removerFoto = false,
-    String? rua,
-    String? numero,
-    String? complemento,
-    String? bairro,
-    String? cidade,
-    String? uf,
-    String? cep,
+    Endereco? endereco,
   }) => Quadra(
     id: id,
     nome: nome ?? this.nome,
@@ -107,13 +99,7 @@ class Quadra {
     janelas: janelas ?? this.janelas,
     nomeEspaco: nomeEspaco,
     fotoUrl: fotoUrl ?? (removerFoto ? null : this.fotoUrl),
-    rua: rua ?? this.rua,
-    numero: numero ?? this.numero,
-    complemento: complemento ?? this.complemento,
-    bairro: bairro ?? this.bairro,
-    cidade: cidade ?? this.cidade,
-    uf: uf ?? this.uf,
-    cep: cep ?? this.cep,
+    endereco: endereco ?? this.endereco,
   );
 }
 

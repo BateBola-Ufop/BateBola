@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'preencher_endereco.dart';
+
 /// PNG de 1x1 pixel.
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
@@ -32,29 +34,6 @@ Future<void> _irPara(WidgetTester tester, String caminho) async {
 Future<void> _tocar(WidgetTester tester, Finder alvo) async {
   await tester.ensureVisible(alvo);
   await tester.tap(alvo);
-  await tester.pumpAndSettle();
-}
-
-Future<void> _preencherEndereco(WidgetTester tester) async {
-  const endereco = {
-    'rua': 'Rua de Teste',
-    'numero': '10',
-    'complemento': 'Sala 1',
-    'bairro': 'Centro',
-    'cidade': 'Mariana',
-    'uf': 'MG',
-    'cep': '35400000',
-  };
-  for (final entrada in endereco.entries) {
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(Key('campo-${entrada.key}')),
-        matching: find.byType(TextFormField),
-      ),
-      entrada.value,
-    );
-  }
-  FocusManager.instance.primaryFocus?.unfocus();
   await tester.pumpAndSettle();
 }
 
@@ -86,7 +65,8 @@ void main() {
     await _irPara(tester, '/proprietario/quadras/nova');
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Quadra Nova');
-    await _preencherEndereco(tester);
+    await _tocar(tester, find.byKey(const Key('continuar')));
+    await preencherEndereco(tester);
     await _tocar(tester, find.byKey(const Key('continuar')));
 
     // Etapa "Fotos".

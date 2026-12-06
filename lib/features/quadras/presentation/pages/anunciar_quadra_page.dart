@@ -10,15 +10,14 @@ import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../data/quadras_repositorio.dart';
-import '../../domain/quadra.dart';
 import '../widgets/campo_foto.dart';
 import '../widgets/campos_endereco.dart';
 import '../widgets/editor_janelas.dart';
 
-/// Etapas do anúncio. Os dados de localização ficam junto das informações
-/// básicas da quadra, sem uma etapa separada.
+/// Etapas do anúncio, na ordem do Figma.
 enum EtapaAnuncio {
   dados('Sua quadra'),
+  localizacao('Localização'),
   fotos('Fotos'),
   funcionamento('Funcionamento'),
   revisao('Revisão');
@@ -45,13 +44,8 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
   final _formKey = GlobalKey<FormState>();
   final _nome = TextEditingController();
   final _descricao = TextEditingController();
-  final _rua = TextEditingController();
-  final _numero = TextEditingController();
-  final _complemento = TextEditingController();
-  final _bairro = TextEditingController();
-  final _cidade = TextEditingController();
-  final _uf = TextEditingController();
-  final _cep = TextEditingController();
+  final _formEndereco = GlobalKey<FormState>();
+  final _endereco = ControlesEndereco();
   final _foto = EstadoFoto();
   final List<(int, int)?> _janelas = List<(int, int)?>.filled(7, null);
 
@@ -60,7 +54,8 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
   /// Etapas já preenchidas (podem ser abertas pela lista ao lado).
   final _concluidas = <EtapaAnuncio>{};
 
-  bool _formularioInvalido = false;
+  bool _faltaNome = false;
+  bool _faltaEndereco = false;
   String? _erroNome;
   String? _erroJanelas;
   String? _erroPublicar;
@@ -70,13 +65,7 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
   void dispose() {
     _nome.dispose();
     _descricao.dispose();
-    _rua.dispose();
-    _numero.dispose();
-    _complemento.dispose();
-    _bairro.dispose();
-    _cidade.dispose();
-    _uf.dispose();
-    _cep.dispose();
+    _endereco.dispose();
     super.dispose();
   }
 
@@ -97,7 +86,11 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
     switch (_etapa) {
       case EtapaAnuncio.dados:
         final valido = _formKey.currentState!.validate();
-        setState(() => _formularioInvalido = !valido);
+        setState(() => _faltaNome = !valido);
+        if (!valido) return;
+      case EtapaAnuncio.localizacao:
+        final valido = _formEndereco.currentState!.validate();
+        setState(() => _faltaEndereco = !valido);
         if (!valido) return;
       case EtapaAnuncio.funcionamento:
         final erro = validarJanelas(_janelas);
@@ -134,13 +127,7 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
         descricao: _descricao.text.trim(),
         janelas: janelasDoEditor(_janelas),
         foto: _foto.nova,
-        rua: _rua.text,
-        numero: _numero.text,
-        complemento: _complemento.text,
-        bairro: _bairro.text,
-        cidade: _cidade.text,
-        uf: _uf.text,
-        cep: _cep.text,
+        endereco: _endereco.valor,
       );
       if (!mounted) return;
       context.go(AppRoutes.resultadoDaQuadra(id, 'publicada'));
@@ -289,6 +276,7 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
   Widget _corpoDaEtapa(BuildContext context) {
     return switch (_etapa) {
       EtapaAnuncio.dados => _etapaDados(),
+      EtapaAnuncio.localizacao => _etapaLocalizacao(),
       EtapaAnuncio.fotos => _etapaFotos(),
       EtapaAnuncio.funcionamento => _etapaFuncionamento(context),
       EtapaAnuncio.revisao => _etapaRevisao(context),
@@ -337,27 +325,52 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
             maxLength: 500,
             textInputAction: TextInputAction.newline,
           ),
-          const SizedBox(height: AppSpacing.md),
-          CamposEndereco(
-            rua: _rua,
-            numero: _numero,
-            complemento: _complemento,
-            bairro: _bairro,
-            cidade: _cidade,
-            uf: _uf,
-            cep: _cep,
-            obrigatorio: true,
-          ),
-          if (_formularioInvalido) ...[
+          if (_faltaNome) ...[
             const SizedBox(height: AppSpacing.md),
             const CaixaInfo(
-              key: Key('falta-informacoes'),
+              key: Key('falta-nome'),
               titulo: 'Falta uma informação',
               texto:
-                  'Preencha os campos obrigatórios e corrija os erros acima.',
+                  'Preencha o nome da quadra. Os outros dados foram mantidos.',
               erro: true,
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _etapaLocalizacao() {
+    return Form(
+      key: _formEndereco,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const TituloPagina(
+            titulo: 'Onde a quadra fica?',
+            subtitulo:
+                'Informe o endereço que os jogadores vão usar para chegar ao '
+                'local.',
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          CamposEndereco(controles: _endereco),
+          const SizedBox(height: AppSpacing.lg),
+          if (_faltaEndereco)
+            const CaixaInfo(
+              key: Key('falta-endereco'),
+              titulo: 'Faltam informações',
+              texto:
+                  'Preencha os campos destacados. Os outros dados foram '
+                  'mantidos.',
+              erro: true,
+            )
+          else
+            const CaixaInfo(
+              titulo: 'Facilite a chegada',
+              texto:
+                  'Confira o endereço antes de continuar. Ele será exibido '
+                  'nas informações da quadra.',
+            ),
         ],
       ),
     );
@@ -443,20 +456,8 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
   Widget _etapaRevisao(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final descricao = _descricao.text.trim();
-    final local = Quadra(
-      id: '',
-      nome: '',
-      descricao: '',
-      cidade: _cidade.text,
-      uf: _uf.text.toUpperCase(),
-    ).localidade;
-    final endereco = [
-      if (_rua.text.trim().isNotEmpty) _rua.text.trim(),
-      if (_numero.text.trim().isNotEmpty) 'nº ${_numero.text.trim()}',
-      if (_complemento.text.trim().isNotEmpty) _complemento.text.trim(),
-      if (_bairro.text.trim().isNotEmpty) _bairro.text.trim(),
-      if (_cep.text.trim().isNotEmpty) 'CEP ${_cep.text.trim()}',
-    ].join(', ');
+    final endereco = _endereco.valor;
+    final local = endereco.localidade;
 
     final foto = ClipRRect(
       borderRadius: BorderRadius.circular(AppSpacing.radius),
@@ -473,14 +474,6 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
           Text(
             local,
             key: const Key('local-revisao'),
-            style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
-          ),
-        ],
-        if (endereco.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            endereco,
-            key: const Key('endereco-revisao'),
             style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
           ),
         ],
@@ -520,6 +513,11 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              RotuloValor(
+                key: const Key('endereco-revisao'),
+                rotulo: 'Endereço',
+                valor: endereco.completo,
+              ),
               RotuloValor(
                 rotulo: 'Funcionamento',
                 valor: resumoFuncionamento(_janelas),

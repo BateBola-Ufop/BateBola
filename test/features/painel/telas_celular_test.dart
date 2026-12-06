@@ -7,28 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> _preencherEndereco(WidgetTester tester) async {
-  const endereco = {
-    'rua': 'Rua de Teste',
-    'numero': '10',
-    'complemento': 'Sala 1',
-    'bairro': 'Centro',
-    'cidade': 'Mariana',
-    'uf': 'MG',
-    'cep': '35400000',
-  };
-  for (final entrada in endereco.entries) {
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(Key('campo-${entrada.key}')),
-        matching: find.byType(TextFormField),
-      ),
-      entrada.value,
-    );
-  }
-  FocusManager.instance.primaryFocus?.unfocus();
-  await tester.pumpAndSettle();
-}
+import '../quadras/preencher_endereco.dart';
 
 void main() {
   for (final rota in [
@@ -69,9 +48,9 @@ void main() {
         .go('/proprietario/quadras/nova');
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'X');
-    await _preencherEndereco(tester);
-    for (var i = 0; i < 3; i++) {
-      if (i == 2) {
+    for (var i = 0; i < 4; i++) {
+      if (i == 1) await preencherEndereco(tester);
+      if (i == 3) {
         await tester.ensureVisible(find.byKey(const Key('todos-os-dias')));
         await tester.tap(find.byKey(const Key('todos-os-dias')));
         await tester.pumpAndSettle();
