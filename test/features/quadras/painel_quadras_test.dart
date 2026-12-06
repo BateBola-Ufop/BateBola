@@ -1,4 +1,5 @@
 import 'package:batebola/app/app.dart';
+import 'package:batebola/core/utils/armazenamento/armazenamento_local.dart';
 import 'package:batebola/core/utils/data_hora.dart';
 import 'package:batebola/core/utils/datas.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
@@ -56,6 +57,8 @@ Future<void> _anunciar(
 
 void main() {
   setUp(() {
+    // O rascunho do anúncio fica no armazenamento local.
+    limparLocal();
     DadosSimulados.reiniciar();
     Autenticacao.atual = AutenticacaoSimulada(logado: true);
   });
@@ -261,46 +264,221 @@ void main() {
     );
   });
 
-  testWidgets('"Todos os dias" abre a semana inteira de uma vez e fecha de '
-      'novo', (tester) async {
-    await _abrirApp(tester);
-    await _anunciar(tester, nome: 'Quadra Nova');
-    await _tocar(tester, find.byKey(const Key('voltar-etapa')));
+  group('etapa Funcionamento (checkboxes)', () {
+    bool marcado(WidgetTester tester, int dia) =>
+        tester.widget<Checkbox>(find.byKey(ValueKey('dia-$dia'))).value!;
+    bool todos(WidgetTester tester) => tester
+        .widget<Checkbox>(
+          find.descendant(
+            of: find.byKey(const Key('todos-os-dias')),
+            matching: find.byType(Checkbox),
+          ),
+        )
+        .value!;
+    bool editavel(WidgetTester tester, String campo, int dia) =>
+        tester
+            .widget<DropdownButtonFormField<int>>(
+              find.byKey(ValueKey('$campo-$dia')),
+            )
+            .onChanged !=
+        null;
 
-    await _tocar(tester, find.byKey(const Key('todos-os-dias')));
-    for (var dia = 0; dia < 7; dia++) {
+    /// Abre a etapa 4 de um anúncio novo.
+    Future<void> abrirFuncionamento(WidgetTester tester) async {
+      await _irPara(tester, '/proprietario/quadras/nova');
+      await tester.enterText(find.byType(TextFormField).at(0), 'Quadra Nova');
+      await _tocar(tester, find.byKey(const Key('continuar')));
+      await preencherEndereco(tester);
+      await _tocar(tester, find.byKey(const Key('continuar')));
+      await _tocar(tester, find.byKey(const Key('continuar')));
+      expect(find.text('ETAPA 4 DE 5'), findsOneWidget);
+    }
+
+    Future<void> escolherHora(
+      WidgetTester tester,
+      String campo,
+      int dia,
+      String hora,
+    ) async {
+      await _tocar(tester, find.byKey(ValueKey('$campo-$dia')));
+      await tester.tap(find.text(hora).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('CA1: cada dia marca e desmarca, e os horários acompanham', (
+      tester,
+    ) async {
+      await _abrirApp(tester);
+      await abrirFuncionamento(tester);
+
+      // Começa com segunda a sábado desmarcados e os horários visíveis,
+      // desabilitados; domingo fica no bloco "Domingo · fechado".
+      for (final dia in [1, 2, 3, 4, 5, 6]) {
+        expect(marcado(tester, dia), isFalse);
+        expect(editavel(tester, 'inicio', dia), isFalse);
+        expect(editavel(tester, 'fim', dia), isFalse);
+      }
+      expect(find.byKey(const ValueKey('dia-0')), findsNothing);
+      expect(find.text('Domingo · fechado'), findsOneWidget);
+
+      await _tocar(tester, find.byKey(const ValueKey('dia-2')));
+      expect(marcado(tester, 2), isTrue);
+      expect(editavel(tester, 'inicio', 2), isTrue);
+      expect(editavel(tester, 'fim', 2), isTrue);
+      expect(editavel(tester, 'inicio', 3), isFalse);
+
+      await _tocar(tester, find.byKey(const ValueKey('dia-2')));
+      expect(marcado(tester, 2), isFalse);
+      expect(editavel(tester, 'inicio', 2), isFalse);
+    });
+
+    testWidgets('CA2: "Selecionar todos os dias" marca e desmarca de uma vez', (
+      tester,
+    ) async {
+      await _abrirApp(tester);
+      await abrirFuncionamento(tester);
+      expect(find.text('Selecionar todos os dias'), findsOneWidget);
+      expect(todos(tester), isFalse);
+
+      await _tocar(tester, find.byKey(const Key('todos-os-dias')));
+      expect(todos(tester), isTrue);
+      for (final dia in [1, 2, 3, 4, 5, 6]) {
+        expect(marcado(tester, dia), isTrue);
+      }
+      // O domingo fechado fica fora da seleção em grupo.
+      expect(find.text('Domingo · fechado'), findsOneWidget);
+
+      await _tocar(tester, find.byKey(const Key('todos-os-dias')));
+      expect(todos(tester), isFalse);
+      for (final dia in [1, 2, 3, 4, 5, 6]) {
+        expect(marcado(tester, dia), isFalse);
+      }
+    });
+
+    testWidgets('CA3: desmarcar um dia desmarca o "todos" e mantém os outros', (
+      tester,
+    ) async {
+      await _abrirApp(tester);
+      await abrirFuncionamento(tester);
+
+      await _tocar(tester, find.byKey(const Key('todos-os-dias')));
+      await _tocar(tester, find.byKey(const ValueKey('dia-3')));
+      expect(todos(tester), isFalse);
+      expect(marcado(tester, 3), isFalse);
+      for (final dia in [1, 2, 4, 5, 6]) {
+        expect(marcado(tester, dia), isTrue);
+      }
+
+      // Marcar de novo o único que faltava volta a marcar o "todos".
+      await _tocar(tester, find.byKey(const ValueKey('dia-3')));
+      expect(todos(tester), isTrue);
+    });
+
+    testWidgets('a seleção em grupo não mexe nos horários de cada dia', (
+      tester,
+    ) async {
+      await _abrirApp(tester);
+      await abrirFuncionamento(tester);
+
+      await _tocar(tester, find.byKey(const ValueKey('dia-2')));
+      await escolherHora(tester, 'inicio', 2, '09:00');
+      await escolherHora(tester, 'fim', 2, '20:00');
+
+      await _tocar(tester, find.byKey(const Key('todos-os-dias')));
+      await _tocar(tester, find.byKey(const Key('todos-os-dias')));
+      await _tocar(tester, find.byKey(const ValueKey('dia-2')));
+      await _tocar(tester, find.byKey(const ValueKey('dia-5')));
+      await _tocar(tester, find.byKey(const Key('continuar')));
+
       expect(
-        tester.widget<Switch>(find.byKey(ValueKey('dia-$dia'))).value,
-        isTrue,
+        find.text('Terça · 09h às 20h; sexta · 08h às 18h'),
+        findsOneWidget,
       );
-    }
+    });
 
-    await _tocar(tester, find.byKey(const Key('todos-os-dias')));
-    for (var dia = 0; dia < 7; dia++) {
+    testWidgets('"Abrir também aos domingos" põe o domingo na lista', (
+      tester,
+    ) async {
+      await _abrirApp(tester);
+      await abrirFuncionamento(tester);
+
+      await _tocar(tester, find.byKey(const Key('abrir-domingo')));
+      expect(find.text('Domingo · fechado'), findsNothing);
+      expect(marcado(tester, 0), isTrue);
+
+      // Agora o domingo entra na seleção em grupo; desmarcado, continua na
+      // lista.
+      await _tocar(tester, find.byKey(const Key('todos-os-dias')));
+      expect(todos(tester), isTrue);
+      await _tocar(tester, find.byKey(const Key('todos-os-dias')));
+      expect(marcado(tester, 0), isFalse);
+      expect(find.byKey(const ValueKey('dia-0')), findsOneWidget);
+    });
+
+    testWidgets('CA4: a revisão mostra os dias e "Salvar e sair" guarda o '
+        'rascunho', (tester) async {
+      await _abrirApp(tester);
+      await abrirFuncionamento(tester);
+
+      await _tocar(tester, find.byKey(const ValueKey('dia-2')));
+      await _tocar(tester, find.byKey(const ValueKey('dia-5')));
+      await escolherHora(tester, 'fim', 5, '22:00');
+      await _tocar(tester, find.byKey(const Key('continuar')));
       expect(
-        tester.widget<Switch>(find.byKey(ValueKey('dia-$dia'))).value,
-        isFalse,
+        find.text('Terça · 08h às 18h; sexta · 08h às 22h'),
+        findsOneWidget,
       );
-    }
-  });
 
-  testWidgets('"Usar ... em todos os dias abertos" copia o horário do primeiro '
-      'dia aberto', (tester) async {
-    await _abrirApp(tester);
-    await _irPara(tester, '/proprietario/quadras/1/editar');
+      await _tocar(tester, find.byKey(const Key('voltar-etapa')));
+      await _tocar(tester, find.byKey(const Key('salvar-e-sair')));
+      expect(find.text('Rascunho salvo'), findsOneWidget);
+      expect(
+        GoRouter.of(tester.element(find.byKey(const Key('logo'))))
+            .routerDelegate
+            .currentConfiguration
+            .uri
+            .path,
+        '/proprietario/quadras',
+      );
 
-    // Quadra 1: segunda a sexta 8h–18h e sábado 8h–12h. O atalho usa o
-    // horário de segunda (o primeiro dia aberto) também no sábado.
-    expect(find.text('Usar 08:00–18:00 em todos os dias abertos'), findsOne);
-    await _tocar(tester, find.byKey(const Key('repetir-horario')));
-    await _tocar(tester, find.byKey(const Key('salvar')));
+      // Reabrir o cadastro volta à etapa 4 com as mesmas escolhas.
+      await _irPara(tester, '/proprietario/quadras/nova');
+      expect(find.text('ETAPA 4 DE 5'), findsOneWidget);
+      expect(marcado(tester, 2), isTrue);
+      expect(marcado(tester, 5), isTrue);
+      expect(marcado(tester, 1), isFalse);
+      expect(find.text('22:00'), findsOneWidget);
+      await _tocar(tester, find.byKey(const Key('continuar')));
+      expect(find.text('Quadra Nova'), findsWidgets);
+      expect(
+        find.text('Terça · 08h às 18h; sexta · 08h às 22h'),
+        findsOneWidget,
+      );
 
-    expect(find.text('Alterações salvas'), findsOneWidget);
-    final janelas = DadosSimulados.quadraPorId('1')!.janelas;
-    expect(janelas, hasLength(6));
-    for (final janela in janelas) {
-      expect((janela.horaInicio, janela.horaFim), (8, 18));
-    }
+      // Publicada, o rascunho some.
+      await _tocar(tester, find.byKey(const Key('publicar')));
+      await _irPara(tester, '/proprietario/quadras/nova');
+      expect(find.text('ETAPA 1 DE 5'), findsOneWidget);
+    });
+
+    testWidgets('editar: a Quadra 1 mostra os dias abertos marcados', (
+      tester,
+    ) async {
+      await _abrirApp(tester);
+      await _irPara(tester, '/proprietario/quadras/1/editar');
+
+      // Segunda a sábado abertos; domingo fechado, no bloco à parte.
+      for (final dia in [1, 2, 3, 4, 5, 6]) {
+        expect(marcado(tester, dia), isTrue);
+      }
+      expect(todos(tester), isTrue);
+      expect(find.text('Domingo · fechado'), findsOneWidget);
+
+      await _tocar(tester, find.byKey(const ValueKey('dia-6')));
+      await _tocar(tester, find.byKey(const Key('salvar')));
+      expect(find.text('Alterações salvas'), findsOneWidget);
+      expect(DadosSimulados.quadraPorId('1')!.janelas, hasLength(5));
+    });
   });
 
   testWidgets('proprietário bloqueia e libera uma data sem apagar reservas', (

@@ -49,7 +49,7 @@ class _FormularioState extends State<_Formulario> {
   late final _descricao = TextEditingController(text: widget.quadra.descricao);
   late final _endereco = ControlesEndereco(widget.quadra.endereco);
   late final _foto = EstadoFoto(atual: widget.quadra.fotoUrl);
-  late final List<(int, int)?> _janelas = janelasDaQuadra(widget.quadra);
+  late List<DiaFuncionamento> _dias = diasDaQuadra(widget.quadra);
 
   String? _erroNome;
   String? _erroSalvar;
@@ -65,7 +65,7 @@ class _FormularioState extends State<_Formulario> {
   }
 
   Future<void> _salvar() async {
-    setState(() => _erroJanelas = validarJanelas(_janelas));
+    setState(() => _erroJanelas = validarJanelas(faixasDosDias(_dias)));
     if (_erroJanelas != null || !_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -77,7 +77,7 @@ class _FormularioState extends State<_Formulario> {
         id: widget.quadra.id,
         nome: _nome.text.trim(),
         descricao: _descricao.text.trim(),
-        janelas: janelasDoEditor(_janelas),
+        janelas: janelasDoEditor(faixasDosDias(_dias)),
         foto: _foto.nova,
         removerFoto: _foto.remover,
         endereco: _endereco.valor,
@@ -112,10 +112,6 @@ class _FormularioState extends State<_Formulario> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final fechados = [
-      for (final dia in ordemDosDias)
-        if (_janelas[dia] == null) diasDaSemana[dia],
-    ];
     final formulario = Form(
       key: _formKey,
       child: Column(
@@ -177,21 +173,12 @@ class _FormularioState extends State<_Formulario> {
           Text('Horários de funcionamento', style: text.titleLarge),
           const SizedBox(height: AppSpacing.sm),
           EditorJanelas(
-            janelas: _janelas,
-            onChanged: (dia, faixa) => setState(() {
-              _janelas[dia] = faixa;
+            dias: _dias,
+            onChanged: (dia, valor) => setState(() {
+              _dias = [..._dias]..[dia] = valor;
               _erroJanelas = null;
             }),
           ),
-          if (fechados.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            CaixaInfo(
-              titulo: fechados.length == 7
-                  ? 'Todos os dias fechados'
-                  : '${fechados.join(', ')} · fechado',
-              texto: 'Nenhum horário disponível para reserva nesse dia.',
-            ),
-          ],
           if (_erroJanelas case final erro?) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
