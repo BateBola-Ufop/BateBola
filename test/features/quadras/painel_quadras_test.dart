@@ -97,13 +97,39 @@ void main() {
     await _abrirApp(tester);
     await _irPara(tester, '/proprietario/quadras');
 
+    // Figma "Minha conta": Meu perfil, os links da área, Fale conosco e Sair,
+    // sem o convite "Tem uma quadra de tênis?".
     await _tocar(tester, find.byKey(const Key('avatar')));
     expect(find.text('Sair da conta'), findsOneWidget);
-    await _tocar(tester, find.byKey(const Key('perfil-avatar')));
-    expect(find.text('Minhas quadras'), findsWidgets);
-
-    await _tocar(tester, find.text('Relatórios'));
+    expect(find.text('Tem uma quadra de tênis?'), findsNothing);
+    for (final rotulo in [
+      'Minhas quadras',
+      'Agendamentos',
+      'Relatórios',
+      'Visão geral',
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('menu-avatar')),
+          matching: find.text(rotulo),
+        ),
+        findsOneWidget,
+      );
+    }
+    await _tocar(
+      tester,
+      find.byKey(const ValueKey('menu:/proprietario/relatorios')),
+    );
     expect(find.text('Relatório de locações'), findsOneWidget);
+
+    // "Meu perfil" abre a modal genérica de perfil.
+    await _tocar(tester, find.byKey(const Key('avatar')));
+    await _tocar(tester, find.byKey(const Key('perfil-avatar')));
+    expect(find.byKey(const Key('modal-meu-perfil')), findsOneWidget);
+    expect(find.text('Conta de proprietário'), findsOneWidget);
+    expect(find.text('proprietario@exemplo.com'), findsWidgets);
+    await _tocar(tester, find.byKey(const Key('fechar-meu-perfil')));
+    expect(find.byKey(const Key('modal-meu-perfil')), findsNothing);
   });
 
   testWidgets('T21: o anúncio não passa da primeira etapa sem nome', (

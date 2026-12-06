@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/layout/menu_avatar.dart';
 import '../../core/layout/responsive_scaffold.dart';
 import '../../core/utils/formatters.dart';
-import '../../core/widgets/animacao_modal.dart';
 import '../../core/widgets/fale_conosco_page.dart';
+import '../../core/widgets/modal_meu_perfil.dart';
 import '../../core/widgets/not_found_page.dart';
 import '../../features/agendamento/data/agendamento_repositorio.dart';
 import '../../features/agendamento/domain/reserva.dart';
@@ -20,6 +20,7 @@ import '../../features/agendamento/presentation/widgets/modal_entrada_jogador.da
 import '../../features/auth/data/autenticacao.dart';
 import '../../features/auth/presentation/pages/cadastro_page.dart';
 import '../../features/auth/presentation/pages/entrar_page.dart';
+import '../../features/auth/presentation/widgets/modal_acesso_proprietario.dart';
 import '../../features/painel/presentation/pages/agendamentos_page.dart';
 import '../../features/painel/presentation/pages/detalhes_agendamento_page.dart';
 import '../../features/quadras/presentation/pages/anunciar_quadra_page.dart';
@@ -98,23 +99,11 @@ ButtonStyle _estiloBotaoTopo(BuildContext context) => FilledButton.styleFrom(
   textStyle: Theme.of(context).textTheme.labelLarge,
 );
 
-Future<void> _abrirPerfilProprietario(BuildContext context) async {
-  final destino = await mostrarModalAnimado<String>(
-    context,
-    builder: (modalContext) => SimpleDialog(
-      title: const Text('Meu perfil'),
-      children: [
-        for (final item in _menuProprietario)
-          SimpleDialogOption(
-            key: ValueKey('menu:${item.path}'),
-            onPressed: () => Navigator.of(modalContext).pop(item.path),
-            child: ListTile(leading: Icon(item.icon), title: Text(item.label)),
-          ),
-      ],
-    ),
-  );
-  if (destino != null && context.mounted) context.go(destino);
-}
+/// Links do menu do avatar do proprietário (Figma "Minha conta").
+final _atalhosProprietario = [
+  for (final item in _menuProprietario)
+    if (item.path != AppRoutes.proprietarioAnunciar) item,
+];
 
 /// Páginas do cliente montadas sobre a lista de quadras (com o rodapé dela).
 bool _temRodapeFigma(String caminho) =>
@@ -155,10 +144,19 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
     final conta = jogador.value;
     final proprietario = auth.logado;
     final logado = proprietario || conta != null;
-    void anunciar() => context.go(AppRoutes.proprietarioAnunciar);
+    // Sem login de proprietário, "Anunciar minha quadra" abre o acesso do
+    // proprietário (entrar ou criar conta) e, depois dele, segue para a área
+    // do proprietário.
+    Future<void> anunciar() async {
+      if (!auth.logado && !await mostrarAcessoProprietario(context)) return;
+      if (context.mounted) context.go(AppRoutes.proprietarioAnunciar);
+    }
+
     void entrar() => entrarJogador(context);
     void navegar(String caminho) {
-      if (caminho == AppRoutes.minhasReservas && !logado) {
+      if (caminho == AppRoutes.proprietarioAnunciar) {
+        anunciar();
+      } else if (caminho == AppRoutes.minhasReservas && !logado) {
         entrar();
       } else {
         context.go(caminho);
@@ -173,13 +171,19 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
       onEntrar: entrar,
       onAnunciar: anunciar,
       onContato: () => context.go(AppRoutes.faleConosco),
-      onPerfil: () {
-        if (proprietario) {
-          _abrirPerfilProprietario(context);
-        } else {
-          context.go(AppRoutes.minhasReservas);
-        }
-      },
+      atalhos: proprietario ? _atalhosProprietario : const [],
+      onAtalho: context.go,
+      onPerfil: () => mostrarMeuPerfil(
+        context,
+        tipo: proprietario ? TipoPerfil.proprietario : TipoPerfil.jogador,
+        nome: proprietario
+            ? auth.nomeEspaco ?? 'Minha conta'
+            : conta?.nome ?? 'Minha conta',
+        detalhes: [
+          if (proprietario && auth.email != null) auth.email!,
+          if (!proprietario && conta != null) Formatters.phone(conta.telefone),
+        ],
+      ),
       onSair: () => sair(context),
     );
     final botaoEntrar = FilledButton(
