@@ -6,6 +6,26 @@ import '../../agendamento/data/agendamento_supabase.dart';
 import '../../agendamento/data/dados_simulados.dart';
 import '../domain/quadra.dart';
 
+const _colunasEndereco = {
+  'rua',
+  'numero',
+  'complemento',
+  'bairro',
+  'cidade',
+  'uf',
+  'cep',
+};
+
+String _somenteDigitos(String valor) => valor.replaceAll(RegExp(r'\D'), '');
+
+class EnderecoQuadraSchemaAusenteException implements Exception {
+  const EnderecoQuadraSchemaAusenteException();
+
+  String get mensagem =>
+      'Aplique a migration 20261206050000_enderecos_quadras.sql para salvar '
+      'o endereço da quadra.';
+}
+
 /// Nome de quadra que já existe (no banco o nome é único).
 class NomeQuadraEmUsoException implements Exception {
   const NomeQuadraEmUsoException();
@@ -34,8 +54,13 @@ abstract class QuadrasRepositorio {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
+    String rua = '',
+    String numero = '',
+    String complemento = '',
+    String bairro = '',
     String cidade = '',
     String uf = '',
+    String cep = '',
   });
 
   /// Troca nome, descrição e janelas. Com [foto], troca a foto; com
@@ -48,8 +73,13 @@ abstract class QuadrasRepositorio {
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
     bool removerFoto = false,
+    String? rua,
+    String? numero,
+    String? complemento,
+    String? bairro,
     String? cidade,
     String? uf,
+    String? cep,
   });
 
   /// Remove a quadra (exclusão lógica): ela some da lista do cliente e do
@@ -90,8 +120,13 @@ class QuadrasSimuladas implements QuadrasRepositorio {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
+    String rua = '',
+    String numero = '',
+    String complemento = '',
+    String bairro = '',
     String cidade = '',
     String uf = '',
+    String cep = '',
   }) async {
     if (DadosSimulados.nomeEmUso(nome)) throw const NomeQuadraEmUsoException();
     // Sem Storage, a foto fica na memória como `data:` URL.
@@ -100,8 +135,13 @@ class QuadrasSimuladas implements QuadrasRepositorio {
       descricao: descricao,
       janelas: janelas,
       fotoUrl: foto?.dataUrl,
+      rua: rua.trim(),
+      numero: numero.trim(),
+      complemento: complemento.trim(),
+      bairro: bairro.trim(),
       cidade: cidade.trim(),
       uf: uf.trim().toUpperCase(),
+      cep: _somenteDigitos(cep),
     );
     return quadra.id;
   }
@@ -114,8 +154,13 @@ class QuadrasSimuladas implements QuadrasRepositorio {
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
     bool removerFoto = false,
+    String? rua,
+    String? numero,
+    String? complemento,
+    String? bairro,
     String? cidade,
     String? uf,
+    String? cep,
   }) async {
     if (DadosSimulados.nomeEmUso(nome, ignorarId: id)) {
       throw const NomeQuadraEmUsoException();
@@ -127,8 +172,13 @@ class QuadrasSimuladas implements QuadrasRepositorio {
       janelas: janelas,
       fotoUrl: foto?.dataUrl,
       removerFoto: removerFoto,
+      rua: rua?.trim(),
+      numero: numero?.trim(),
+      complemento: complemento?.trim(),
+      bairro: bairro?.trim(),
       cidade: cidade?.trim(),
       uf: uf?.trim().toUpperCase(),
+      cep: cep == null ? null : _somenteDigitos(cep),
     );
   }
 
@@ -225,15 +275,28 @@ class QuadrasSupabase implements QuadrasRepositorio {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
+    String rua = '',
+    String numero = '',
+    String complemento = '',
+    String bairro = '',
     String cidade = '',
     String uf = '',
+    String cep = '',
   }) async {
     final Map<String, dynamic> linha;
     try {
-      linha = await _semLocalSeFaltar({
+      linha = await _semEnderecoSeFaltar({
         'nome': nome,
         'descricao': descricao,
-        ..._local(cidade, uf),
+        ..._endereco(
+          rua: rua,
+          numero: numero,
+          complemento: complemento,
+          bairro: bairro,
+          cidade: cidade,
+          uf: uf,
+          cep: cep,
+        ),
       }, (dados) => _db.from('quadras').insert(dados).select('id').single());
     } on PostgrestException catch (erro) {
       throw _traduzir(erro);
@@ -252,15 +315,28 @@ class QuadrasSupabase implements QuadrasRepositorio {
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
     bool removerFoto = false,
+    String? rua,
+    String? numero,
+    String? complemento,
+    String? bairro,
     String? cidade,
     String? uf,
+    String? cep,
   }) async {
     try {
-      await _semLocalSeFaltar({
+      await _semEnderecoSeFaltar({
         'nome': nome,
         'descricao': descricao,
         if (removerFoto && foto == null) 'foto_url': null,
-        if (cidade != null && uf != null) ..._local(cidade, uf),
+        ..._endereco(
+          rua: rua,
+          numero: numero,
+          complemento: complemento,
+          bairro: bairro,
+          cidade: cidade,
+          uf: uf,
+          cep: cep,
+        ),
       }, (dados) => _db.from('quadras').update(dados).eq('id', id));
     } on PostgrestException catch (erro) {
       throw _traduzir(erro);
@@ -271,30 +347,58 @@ class QuadrasSupabase implements QuadrasRepositorio {
     if (foto != null) await _gravarFoto(id, foto);
   }
 
-  /// Cidade e UF como o banco guarda: vazio vira `null` (as verificações do
-  /// banco recusam texto vazio) e a UF fica em maiúsculas.
-  static Map<String, dynamic> _local(String cidade, String uf) {
-    final c = cidade.trim();
-    final u = uf.trim().toUpperCase();
-    return {'cidade': c.isEmpty ? null : c, 'uf': u.isEmpty ? null : u};
+  /// Campos de endereço como o banco guarda: vazios viram `null` e a UF fica
+  /// em maiúsculas; o CEP é salvo só com dígitos.
+  static Map<String, dynamic> _endereco({
+    String? rua,
+    String? numero,
+    String? complemento,
+    String? bairro,
+    String? cidade,
+    String? uf,
+    String? cep,
+  }) => {
+    if (rua != null) 'rua': _opcional(rua),
+    if (numero != null) 'numero': _opcional(numero),
+    if (complemento != null) 'complemento': _opcional(complemento),
+    if (bairro != null) 'bairro': _opcional(bairro),
+    if (cidade != null) 'cidade': _opcional(cidade),
+    if (uf != null) 'uf': _opcional(uf.toUpperCase()),
+    if (cep != null) 'cep': _opcional(_somenteDigitos(cep)),
+  };
+
+  static String? _opcional(String valor) {
+    final texto = valor.trim();
+    return texto.isEmpty ? null : texto;
   }
 
-  /// Grava [dados]; se o banco ainda não tiver as colunas de cidade e UF
-  /// (migration `20261206050000_enderecos_quadras.sql` não aplicada), grava
-  /// de novo sem elas.
-  static Future<T> _semLocalSeFaltar<T>(
+  /// Grava [dados]; se a migration de endereço ainda não foi aplicada, repete
+  /// a operação sem as colunas opcionais.
+  static Future<T> _semEnderecoSeFaltar<T>(
     Map<String, dynamic> dados,
     Future<T> Function(Map<String, dynamic> dados) gravar,
   ) async {
     try {
       return await gravar(dados);
     } on PostgrestException catch (erro) {
-      final temLocal = dados.containsKey('cidade') || dados.containsKey('uf');
-      if (erro.code != '42703' || !temLocal) rethrow;
+      final temEndereco = dados.keys.any(_colunasEndereco.contains);
+      if (erro.code != '42703' || !temEndereco) rethrow;
+      final temDadosDeEndereco = dados.entries.any(
+        (entrada) =>
+            _colunasEndereco.contains(entrada.key) && entrada.value != null,
+      );
+      if (temDadosDeEndereco) {
+        throw const EnderecoQuadraSchemaAusenteException();
+      }
       return gravar(
         {...dados}
+          ..remove('rua')
+          ..remove('numero')
+          ..remove('complemento')
+          ..remove('bairro')
           ..remove('cidade')
-          ..remove('uf'),
+          ..remove('uf')
+          ..remove('cep'),
       );
     }
   }
@@ -411,8 +515,13 @@ Quadra quadraComJanelas(Map<String, dynamic> linha) {
     descricao: base.descricao,
     ativa: base.ativa,
     fotoUrl: base.fotoUrl,
+    rua: base.rua,
+    numero: base.numero,
+    complemento: base.complemento,
+    bairro: base.bairro,
     cidade: base.cidade,
     uf: base.uf,
+    cep: base.cep,
     janelas: [
       for (final item in disponibilidades.cast<Map<String, dynamic>>())
         JanelaFuncionamento(

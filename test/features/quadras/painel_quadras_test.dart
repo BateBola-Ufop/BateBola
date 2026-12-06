@@ -33,6 +33,21 @@ Future<void> _tocar(WidgetTester tester, Finder alvo) async {
   await tester.pumpAndSettle();
 }
 
+Finder campo(String chave) => find.descendant(
+  of: find.byKey(Key(chave)),
+  matching: find.byType(TextFormField),
+);
+
+Future<void> _preencherEnderecoMinimo(WidgetTester tester) async {
+  await tester.enterText(campo('campo-rua'), 'Rua de Teste');
+  await tester.enterText(campo('campo-numero'), '10');
+  await tester.enterText(campo('campo-complemento'), 'Sala 1');
+  await tester.enterText(campo('campo-bairro'), 'Centro');
+  await tester.enterText(campo('campo-cidade'), 'Mariana');
+  await tester.enterText(campo('campo-uf'), 'MG');
+  await tester.enterText(campo('campo-cep'), '35400000');
+}
+
 /// Anúncio: preenche o nome e passa pelas etapas até a revisão, ligando os
 /// [dias] na etapa de funcionamento.
 Future<void> _anunciar(
@@ -42,6 +57,9 @@ Future<void> _anunciar(
 }) async {
   await _irPara(tester, '/proprietario/quadras/nova');
   await tester.enterText(find.byType(TextFormField).at(0), nome);
+  await _preencherEnderecoMinimo(tester);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   await _tocar(tester, find.byKey(const Key('continuar'))); // -> fotos
   await _tocar(tester, find.byKey(const Key('continuar'))); // -> horários
   for (final dia in dias) {
@@ -317,11 +335,6 @@ void main() {
     expect(DadosSimulados.dataBloqueada('1', hoje), isFalse);
   });
 
-  Finder campo(String chave) => find.descendant(
-    of: find.byKey(Key(chave)),
-    matching: find.byType(TextFormField),
-  );
-
   testWidgets('a cidade e a UF do anúncio aparecem na revisão e na quadra', (
     tester,
   ) async {
@@ -329,6 +342,7 @@ void main() {
     await _irPara(tester, '/proprietario/quadras/nova');
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Quadra Nova');
+    await _preencherEnderecoMinimo(tester);
     await tester.enterText(campo('campo-cidade'), 'Mariana');
     // A UF aceita só letras e vira maiúscula.
     await tester.enterText(campo('campo-uf'), 'mg');
@@ -357,6 +371,120 @@ void main() {
       (q) => q.nome == 'Quadra Nova',
     );
     expect((quadra.cidade, quadra.uf), ('Mariana', 'MG'));
+  });
+
+  testWidgets('endereço obrigatório no anúncio exibe asteriscos e valida', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras/nova');
+
+    final rotuloRua = tester.widget<Text>(
+      find
+          .descendant(
+            of: find.byKey(const Key('campo-rua')),
+            matching: find.byType(Text),
+          )
+          .first,
+    );
+    expect(rotuloRua.textSpan!.toPlainText(), 'Rua *');
+
+    final rotuloComplemento = tester.widget<Text>(
+      find
+          .descendant(
+            of: find.byKey(const Key('campo-complemento')),
+            matching: find.byType(Text),
+          )
+          .first,
+    );
+    expect(rotuloComplemento.textSpan!.toPlainText(), 'Complemento');
+
+    await _tocar(tester, find.byKey(const Key('continuar')));
+
+    expect(find.text('Informe a rua'), findsOneWidget);
+    expect(find.text('Informe o número'), findsOneWidget);
+    expect(find.text('Informe o complemento'), findsNothing);
+    expect(find.text('Informe o bairro'), findsOneWidget);
+    expect(find.text('Informe a cidade'), findsOneWidget);
+    expect(find.text('Informe a UF'), findsOneWidget);
+    expect(find.text('Informe o CEP'), findsOneWidget);
+    expect(find.text('ETAPA 1 DE 4'), findsOneWidget);
+  });
+
+  testWidgets('anúncio e edição salvam o endereço completo da quadra', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/quadras/nova');
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Quadra Endereço');
+    await tester.enterText(campo('campo-rua'), 'Rua das Flores');
+    await tester.enterText(campo('campo-numero'), '123');
+    await tester.enterText(campo('campo-complemento'), 'Fundos');
+    await tester.enterText(campo('campo-bairro'), 'Centro');
+    await tester.enterText(campo('campo-cidade'), 'Mariana');
+    await tester.enterText(campo('campo-uf'), 'mg');
+    await tester.enterText(campo('campo-cep'), '35400-000');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextFormField>(campo('campo-cep')).controller!.text,
+      '35400000',
+    );
+    for (var i = 0; i < 3; i++) {
+      await _tocar(tester, find.byKey(const Key('continuar')));
+    }
+
+    expect(find.text('Mariana - MG'), findsOneWidget);
+    expect(
+      find.text('Rua das Flores, nº 123, Fundos, Centro, CEP 35400000'),
+      findsOneWidget,
+    );
+    await _tocar(tester, find.byKey(const Key('publicar')));
+
+    var quadra = DadosSimulados.todasQuadras().firstWhere(
+      (q) => q.nome == 'Quadra Endereço',
+    );
+    expect(
+      (
+        quadra.rua,
+        quadra.numero,
+        quadra.complemento,
+        quadra.bairro,
+        quadra.cidade,
+        quadra.uf,
+        quadra.cep,
+      ),
+      (
+        'Rua das Flores',
+        '123',
+        'Fundos',
+        'Centro',
+        'Mariana',
+        'MG',
+        '35400000',
+      ),
+    );
+
+    await _irPara(tester, '/proprietario/quadras/${quadra.id}/editar');
+    expect(
+      tester.widget<TextFormField>(campo('campo-rua')).controller!.text,
+      'Rua das Flores',
+    );
+    expect(
+      tester.widget<TextFormField>(campo('campo-cep')).controller!.text,
+      '35400000',
+    );
+    await tester.enterText(campo('campo-rua'), 'Rua Nova');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await _tocar(tester, find.byKey(const Key('salvar')));
+
+    quadra = DadosSimulados.quadraPorId(quadra.id)!;
+    expect(quadra.rua, 'Rua Nova');
+    expect(quadra.numero, '123');
+    expect(quadra.cep, '35400000');
   });
 
   testWidgets('UF inválida não deixa sair da primeira etapa', (tester) async {

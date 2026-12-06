@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
 
 /// Siglas dos estados brasileiros, para validar a UF.
@@ -27,13 +28,18 @@ String? validarUf(String? valor) {
 }
 
 /// Campos "Cidade" e "UF" da quadra, usados na busca por localização do
-/// cliente. Opcionais: sem eles, a quadra só não aparece quando o cliente
-/// busca por cidade ou estado.
+/// cliente. O formulário pode definir se são obrigatórios.
 class CamposLocalizacao extends StatelessWidget {
-  const CamposLocalizacao({super.key, required this.cidade, required this.uf});
+  const CamposLocalizacao({
+    super.key,
+    required this.cidade,
+    required this.uf,
+    this.obrigatorio = false,
+  });
 
   final TextEditingController cidade;
   final TextEditingController uf;
+  final bool obrigatorio;
 
   @override
   Widget build(BuildContext context) {
@@ -42,16 +48,26 @@ class CamposLocalizacao extends StatelessWidget {
       label: 'Cidade',
       hint: 'Ex.: Ouro Preto',
       controller: cidade,
-      isRequired: false,
-      validator: validarCidade,
+      isRequired: obrigatorio,
+      validator: (valor) {
+        final erro = obrigatorio
+            ? Validators.required(valor, message: 'Informe a cidade')
+            : null;
+        return erro ?? validarCidade(valor);
+      },
     );
     final campoUf = AppTextField(
       key: const Key('campo-uf'),
       label: 'UF',
       hint: 'MG',
       controller: uf,
-      isRequired: false,
-      validator: validarUf,
+      isRequired: obrigatorio,
+      validator: (valor) {
+        final erro = obrigatorio
+            ? Validators.required(valor, message: 'Informe a UF')
+            : null;
+        return erro ?? validarUf(valor);
+      },
       inputFormatters: [
         FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]')),
         LengthLimitingTextInputFormatter(2),
