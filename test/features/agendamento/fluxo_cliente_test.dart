@@ -33,7 +33,7 @@ Future<void> _escolherPrimeiroHorario(
   await _reservar(tester);
 }
 
-/// "Revisar reserva" e, no resumo, "Concluir reserva".
+/// "Continuar" e, no resumo, "Concluir reserva".
 Future<void> _revisarEConcluir(WidgetTester tester) async {
   await _tocar(tester, const Key('revisar'));
   await _tocar(tester, const Key('concluir'));

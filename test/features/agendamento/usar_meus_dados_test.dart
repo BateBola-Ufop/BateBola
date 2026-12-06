@@ -61,32 +61,64 @@ void main() {
 
   tearDown(DadosSimulados.reiniciar);
 
-  testWidgets('sem login, o toggle não aparece', (tester) async {
+  Future<void> continuar(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('revisar')));
+    await tester.tap(find.byKey(const Key('revisar')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('CA4: sem login, o toggle fica oculto e o preenchimento manual '
+      'segue para a revisão', (tester) async {
     await _abrirApp(tester);
     await _abrirFormulario(tester);
 
     expect(find.text('Adicionar responsável'), findsWidgets);
     expect(find.byKey(_toggle), findsNothing);
     expect(find.text('Usar meus dados como responsável'), findsNothing);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'João Pereira');
+    await tester.enterText(find.byType(TextFormField).at(1), '31977776666');
+    expect(find.text('Continuar'), findsOneWidget);
+    await continuar(tester);
+    expect(find.text('Resumo da reserva'), findsOneWidget);
+    expect(find.text('João Pereira · (31) 97777-6666'), findsOneWidget);
   });
 
-  testWidgets('com login, o toggle preenche e devolve o que foi digitado', (
+  testWidgets('CA1: logado, o toggle começa desligado e, ligado, preenche os '
+      'dois campos com os dados da conta', (tester) async {
+    await _abrirApp(tester);
+    await _entrarComoJogador(tester);
+    await _abrirFormulario(tester);
+
+    expect(find.text('Usar meus dados como responsável'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byKey(_toggle)).value, isFalse);
+    expect(_texto(tester, 0), '');
+    expect(_texto(tester, 1), '');
+
+    await _tocarToggle(tester);
+    expect(tester.widget<Switch>(find.byKey(_toggle)).value, isTrue);
+    expect(_texto(tester, 0), 'Maria da Silva');
+    expect(_texto(tester, 1), '(31) 98888-7777');
+    // Ainda é preciso tocar em "Continuar" para revisar.
+    expect(find.text('Resumo da reserva'), findsNothing);
+  });
+
+  testWidgets('desligar o toggle mantém os valores para ajuste manual', (
     tester,
   ) async {
     await _abrirApp(tester);
     await _entrarComoJogador(tester);
     await _abrirFormulario(tester);
 
-    expect(find.text('Usar meus dados como responsável'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).at(0), 'Outra Pessoa');
-
     await _tocarToggle(tester);
+    await _tocarToggle(tester);
+    expect(tester.widget<Switch>(find.byKey(_toggle)).value, isFalse);
     expect(_texto(tester, 0), 'Maria da Silva');
     expect(_texto(tester, 1), '(31) 98888-7777');
 
-    await _tocarToggle(tester);
-    expect(_texto(tester, 0), 'Outra Pessoa');
-    expect(_texto(tester, 1), '');
+    await tester.enterText(find.byType(TextFormField).at(0), 'Maria Souza');
+    await tester.pump();
+    expect(_texto(tester, 0), 'Maria Souza');
   });
 
   testWidgets('editar um campo preenchido desliga o toggle', (tester) async {
@@ -103,17 +135,32 @@ void main() {
     expect(_texto(tester, 0), 'Maria Souza');
   });
 
-  testWidgets('a reserva usa os dados do login no resumo', (tester) async {
+  testWidgets('CA2: a revisão mostra os dados que o toggle preencheu', (
+    tester,
+  ) async {
     await _abrirApp(tester);
     await _entrarComoJogador(tester);
     await _abrirFormulario(tester);
 
     await _tocarToggle(tester);
-    await tester.ensureVisible(find.byKey(const Key('revisar')));
-    await tester.tap(find.byKey(const Key('revisar')));
-    await tester.pumpAndSettle();
+    await continuar(tester);
 
     expect(find.text('Resumo da reserva'), findsOneWidget);
     expect(find.text('Maria da Silva · (31) 98888-7777'), findsOneWidget);
+  });
+
+  testWidgets('CA3: logado, com o toggle desligado, dá para pôr outra pessoa '
+      'como responsável', (tester) async {
+    await _abrirApp(tester);
+    await _entrarComoJogador(tester);
+    await _abrirFormulario(tester);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Outra Pessoa');
+    await tester.enterText(find.byType(TextFormField).at(1), '31966665555');
+    expect(tester.widget<Switch>(find.byKey(_toggle)).value, isFalse);
+    await continuar(tester);
+
+    expect(find.text('Outra Pessoa · (31) 96666-5555'), findsOneWidget);
+    expect(find.text('Maria da Silva · (31) 98888-7777'), findsNothing);
   });
 }
