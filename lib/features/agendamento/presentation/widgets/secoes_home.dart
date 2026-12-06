@@ -6,6 +6,7 @@ import '../../../../core/layout/breakpoints.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import 'bola_tenis.dart';
+import 'chuva_fisica.dart';
 
 /// Seções da home abaixo da lista de quadras (Figma): "Sobre o BateBola",
 /// "Encontre. Combine. Jogue." e a chamada final no fundo azul, que emenda
@@ -17,7 +18,8 @@ import 'bola_tenis.dart';
 /// 2. Na rolagem, desce pelo corredor direito, encolhe 100% → 62% → 16% e
 ///    gira, acompanhando o progresso até o fundo azul (vai e volta).
 /// 3. Ao chegar no azul: pausa, encolhe 16% → 10% e some (uma vez só).
-/// 4. Chuva de 72 bolinhas; as 6 primeiras saem de onde a bola sumiu.
+/// 4. Chuva de 72 bolinhas com física (caem, colidem e se empilham); as 6
+///    primeiras saem de onde a bola sumiu.
 /// 5. 120 ms depois do repouso, chamada + frase + CTA surgem (800 ms).
 ///
 /// Telas pequenas: só entrada e chuva. Com "reduzir movimento" ligado, mostra
@@ -44,13 +46,16 @@ class _SecoesHomeState extends State<SecoesHome> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 270),
   );
-  // Chuva (4,045 s) + 120 ms de respiro antes da frase.
-  late final _chuva = AnimationController(
-    vsync: this,
-    duration: Duration(
-      milliseconds: (PintorChuva.duracaoMs + PintorChuva.respiroMs).round(),
-    ),
-  );
+  // Chuva com física: as bolinhas caem, colidem e se acomodam num monte.
+  final _chuva = SimulacaoChuva(alturaPilha: _alturaPilha);
+  late final _relogioChuva = createTicker(_aoTiqueChuva);
+  Duration _ultimoTique = Duration.zero;
+
+  /// Momento em que o monte parou, para contar o respiro antes da frase.
+  Duration? _assentouEm;
+
+  /// Respiro entre o fim da chuva e a frase (Figma: 120 ms).
+  static const _respiro = Duration(milliseconds: 120);
   late final _revelacao = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 800),
@@ -68,10 +73,7 @@ class _SecoesHomeState extends State<SecoesHome> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _sumico.addStatusListener((s) {
-      if (s == AnimationStatus.completed) _chuva.forward();
-    });
-    _chuva.addStatusListener((s) {
-      if (s == AnimationStatus.completed) _revelacao.forward();
+      if (s == AnimationStatus.completed) _comecarChuva();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _verificarGatilhos());
   }
@@ -89,7 +91,7 @@ class _SecoesHomeState extends State<SecoesHome> with TickerProviderStateMixin {
       _chuvaDisparada = true;
       _entrada.value = 1;
       _sumico.value = 1;
-      _chuva.value = 1;
+      _chuva.assentarDireto();
       _revelacao.value = 1;
     }
   }
@@ -99,10 +101,31 @@ class _SecoesHomeState extends State<SecoesHome> with TickerProviderStateMixin {
     _posicao?.removeListener(_verificarGatilhos);
     _entrada.dispose();
     _sumico.dispose();
+    _relogioChuva.dispose();
     _chuva.dispose();
     _revelacaoCurva.dispose();
     _revelacao.dispose();
     super.dispose();
+  }
+
+  void _comecarChuva() {
+    _chuva.comecar();
+    _ultimoTique = Duration.zero;
+    _relogioChuva.start();
+  }
+
+  /// Move a chuva a cada quadro. Quando o monte para, espera o respiro e
+  /// revela a frase (sem timers: o próprio relógio conta o respiro).
+  void _aoTiqueChuva(Duration agora) {
+    final dt = agora - _ultimoTique;
+    _ultimoTique = agora;
+    _chuva.avancar(dt.inMicroseconds / 1000);
+    if (!_chuva.assentou) return;
+    final assentouEm = _assentouEm ??= agora;
+    if (agora - assentouEm >= _respiro) {
+      _relogioChuva.stop();
+      _revelacao.forward();
+    }
   }
 
   /// Os botões levam à busca de quadras, no topo desta mesma página.
@@ -584,7 +607,7 @@ class _SecaoChamada extends StatelessWidget {
     required this.onReservar,
   });
 
-  final Animation<double> chuva;
+  final SimulacaoChuva chuva;
   final Animation<double> revelacao;
   final VoidCallback onReservar;
 
@@ -681,7 +704,9 @@ class _SecaoChamada extends StatelessWidget {
                 // branco.
                 child: ClipRect(
                   child: RepaintBoundary(
-                    child: CustomPaint(painter: PintorChuva(chuva)),
+                    child: CustomPaint(
+                      painter: PintorChuva(chuva, _origemChuva),
+                    ),
                   ),
                 ),
               ),
@@ -691,110 +716,4 @@ class _SecaoChamada extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Bolinha {
-  const _Bolinha({
-    required this.fx,
-    required this.fy,
-    required this.tamanho,
-    required this.inicioMs,
-    required this.duracaoMs,
-    required this.giro0,
-    required this.giro1,
-    required this.altura,
-    required this.explosao,
-  });
-
-  final double fx; // posição final x (0..1 da largura)
-  final double fy; // posição final y (0..1 da faixa da pilha)
-  final double tamanho; // diâmetro em px (em 1440 de largura)
-  final double inicioMs;
-  final double duracaoMs;
-  final double giro0;
-  final double giro1;
-  final double altura; // quanto acima da seção a bolinha nasce
-  final bool explosao; // uma das 6 que saem do ponto da bola gigante
-}
-
-/// 72 bolinhas: 6 nascem de onde a bola gigante some (55 ms entre elas) e 66
-/// caem do topo, com inícios escalonados; todas quicam até repousar.
-class PintorChuva extends CustomPainter {
-  PintorChuva(this.progresso) : super(repaint: progresso);
-
-  /// 0 → 1 ao longo de [duracaoMs] + [respiroMs].
-  final Animation<double> progresso;
-
-  /// Figma: chuva de 3,92 s a 7,965 s.
-  static const duracaoMs = 4045.0;
-
-  /// Respiro antes da frase aparecer.
-  static const respiroMs = 120.0;
-
-  static final List<_Bolinha> _bolinhas = _gerar();
-
-  static List<_Bolinha> _gerar() {
-    final r = math.Random(24263);
-    return List.generate(72, (i) {
-      final explosao = i < 6;
-      final duracao = explosao ? 1100.0 : 950.0 + r.nextDouble() * 200;
-      final inicio = explosao
-          ? i * 55.0
-          : 180 + r.nextDouble() * (duracaoMs - 180 - duracao);
-      return _Bolinha(
-        fx: explosao ? 0.62 + r.nextDouble() * 0.36 : r.nextDouble(),
-        fy: math.pow(r.nextDouble(), 0.6).toDouble(),
-        tamanho: 42 + r.nextDouble() * 40,
-        inicioMs: inicio,
-        duracaoMs: duracao,
-        giro0: r.nextDouble() * math.pi * 2,
-        giro1: r.nextDouble() * math.pi * 2,
-        altura: 40 + r.nextDouble() * 120,
-        explosao: explosao,
-      );
-    });
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final t = progresso.value * (duracaoMs + respiroMs);
-    if (t <= 0) return;
-
-    final escala = (size.width / 1440).clamp(0.55, 1.0);
-    final topoPilha = size.height - _alturaPilha - 12;
-    final origem = _origemChuva(size);
-
-    for (final b in _bolinhas) {
-      if (t < b.inicioMs) continue;
-      final k = ((t - b.inicioMs) / b.duracaoMs).clamp(0.0, 1.0);
-
-      final d = b.tamanho * escala;
-      final fx = b.fx * size.width;
-      final fy = topoPilha + d / 2 + b.fy * (_alturaPilha - d);
-      final queda = Curves.bounceOut.transform(k);
-
-      final Offset c;
-      if (b.explosao) {
-        final abertura = Curves.easeOutCubic.transform(k);
-        c = Offset(
-          origem.dx + (fx - origem.dx) * abertura,
-          origem.dy + (fy - origem.dy) * queda,
-        );
-      } else {
-        final inicioY = -d - b.altura;
-        c = Offset(fx, inicioY + (fy - inicioY) * queda);
-      }
-
-      final cresce = b.explosao ? 0.4 + 0.6 * Curves.easeOut.transform(k) : 1.0;
-      pintarBolaTenis(
-        canvas,
-        c,
-        d / 2 * cresce,
-        rotacao: b.giro0 + (b.giro1 - b.giro0) * Curves.easeOut.transform(k),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(PintorChuva old) => old.progresso != progresso;
 }
