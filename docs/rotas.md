@@ -17,6 +17,7 @@ Ao criar uma tela nova: registre a rota nos dois arquivos, troque o
 | `/reserva` | Painel "Adicionar responsável" (nome e telefone) e "Resumo da reserva" (Figma) | T62, T28 | Simulada |
 | `/confirmacao` | Painel "Reserva confirmada!" (Figma): Google Agenda e convite para os jogadores | T62, T30 | Simulada |
 | `/minhas-reservas` | Minhas reservas: as reservas feitas neste aparelho e a busca pelo telefone (reservas de hoje em diante), com quem confirmou pelo convite e os jogos em que o telefone é convidado, sem login | T72, #73 | Pronta |
+| `/perfil` | Meu perfil (Figma 21): dados da conta e, para o jogador, o histórico de jogos com os amigos que aceitaram o convite. Sem conta, volta para `/quadras` | Figma | Simulada |
 | `/fale-conosco` | Página de contato com acesso ao canal público do projeto | | Pronta |
 | `/convite/:codigo` | Convite da reserva: quadra, horário e confirmados; o amigo confirma presença com nome e telefone | #73 | Pronta |
 | `/proprietario/entrar` | Login do proprietário | T18 | Pronta |

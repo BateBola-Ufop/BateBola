@@ -142,27 +142,4 @@ void main() {
     expect(_modal, findsOneWidget);
     expect(_caminho(tester), '/quadras');
   });
-
-  testWidgets('"Meu perfil" do jogador abre a mesma modal de perfil', (
-    tester,
-  ) async {
-    await _abrirApp(tester);
-
-    await _tocar(tester, find.byKey(const Key('entrar-topo')));
-    await tester.enterText(_campo('entrada-jogador-nome'), 'Ana Souza');
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(const Key('entrada-jogador-telefone')),
-        matching: find.byType(TextFormField),
-      ),
-      '31999990000',
-    );
-    await _tocar(tester, find.byKey(const Key('confirmar-entrada-jogador')));
-
-    await _tocar(tester, find.byKey(const Key('avatar')));
-    await _tocar(tester, find.byKey(const Key('perfil-avatar')));
-    expect(find.byKey(const Key('modal-meu-perfil')), findsOneWidget);
-    expect(find.text('Conta de jogador'), findsOneWidget);
-    expect(find.byKey(const Key('meu-perfil-nome')), findsOneWidget);
-  });
 }

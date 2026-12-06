@@ -36,7 +36,7 @@ do arquivo **Bate Bola** no Figma.
 | `Paginacao` | `core/widgets/paginacao.dart` | Setas e números de página do Figma (atual em azul, "..." entre as distantes). Usada na busca de quadras (8 por página) e no relatório de locações (10 por página) |
 | `MenuAvatar` | `lib/core/layout/menu_avatar.dart` | Menu do avatar do topo. Visitante: "Acesse sua conta" e "Anunciar minha quadra". Proprietário logado (Figma "Minha conta"): nome, e-mail, "Meu perfil", Minhas quadras, Agendamentos, Relatórios, Visão geral, Fale conosco e Sair |
 | `mostrarAcessoProprietario` | `features/auth/presentation/widgets/modal_acesso_proprietario.dart` | Modal "Gerencie suas quadras!" (login) que troca para "Anuncie suas quadras!" (cadastro) pelo "Clique aqui". Aberta por "Anunciar minha quadra" sem login de proprietário |
-| `mostrarMeuPerfil` | `lib/core/widgets/modal_meu_perfil.dart` | Modal genérica "Meu perfil", usada pelo proprietário e pelo jogador; o conteúdo definitivo entra quando o design chegar |
+| `MeuPerfilPage`, `CartaoJogo` | `features/perfil/presentation/pages/meu_perfil_page.dart` | Tela "Meu perfil" (Figma 21), a mesma para jogador e proprietário: identificação, "Editar perfil" e, para o jogador, "Seu histórico de jogos" com um cartão por jogo e os amigos que aceitaram o convite |
 | `EditorJanelas` | `features/quadras/presentation/widgets/editor_janelas.dart` | Dias e horários de funcionamento, com "Todos os dias" (abre ou fecha a semana) e "Usar horário em todos os dias abertos" |
 
 ## Janelas do Figma
