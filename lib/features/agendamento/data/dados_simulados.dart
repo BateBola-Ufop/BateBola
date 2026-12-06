@@ -40,8 +40,15 @@ class DadosSimulados {
       id: '1',
       nome: 'Quadra 1',
       descricao: 'Saibro, coberta',
-      cidade: 'Ouro Preto',
-      uf: 'MG',
+      endereco: Endereco(
+        rua: 'Rua das Quadras',
+        numero: '120',
+        complemento: 'Entrada pela portaria principal',
+        bairro: 'Centro',
+        cidade: 'Ouro Preto',
+        uf: 'MG',
+        cep: '35400000',
+      ),
       janelas: [
         JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
         JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
@@ -56,8 +63,14 @@ class DadosSimulados {
       id: '3',
       nome: 'Quadra 3',
       descricao: 'Rápida, descoberta',
-      cidade: 'João Monlevade',
-      uf: 'MG',
+      endereco: Endereco(
+        rua: 'Avenida Wilson Alvarenga',
+        numero: '850',
+        bairro: 'Novo Horizonte',
+        cidade: 'João Monlevade',
+        uf: 'MG',
+        cep: '35930060',
+      ),
       janelas: [
         JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
         JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
@@ -72,8 +85,14 @@ class DadosSimulados {
       nome: 'Quadra 4',
       descricao: 'Em manutenção',
       ativa: false,
-      cidade: 'Ouro Preto',
-      uf: 'MG',
+      endereco: Endereco(
+        rua: 'Rua das Quadras',
+        numero: '200',
+        bairro: 'Centro',
+        cidade: 'Ouro Preto',
+        uf: 'MG',
+        cep: '35400000',
+      ),
     ),
   ];
 
@@ -217,8 +236,7 @@ class DadosSimulados {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     String? fotoUrl,
-    String cidade = '',
-    String uf = '',
+    Endereco endereco = const Endereco(),
   }) {
     final quadra = Quadra(
       id: '${++_contadorQuadras}',
@@ -226,8 +244,7 @@ class DadosSimulados {
       descricao: descricao,
       janelas: janelas,
       fotoUrl: fotoUrl,
-      cidade: cidade,
-      uf: uf,
+      endereco: endereco.limpo(),
     );
     quadras.add(quadra);
     return quadra;
@@ -242,8 +259,7 @@ class DadosSimulados {
     required List<JanelaFuncionamento> janelas,
     String? fotoUrl,
     bool removerFoto = false,
-    String? cidade,
-    String? uf,
+    Endereco? endereco,
   }) {
     final indice = quadras.indexWhere((quadra) => quadra.id == id);
     final editada = quadras[indice].copiar(
@@ -252,8 +268,7 @@ class DadosSimulados {
       janelas: janelas,
       fotoUrl: fotoUrl,
       removerFoto: removerFoto,
-      cidade: cidade,
-      uf: uf,
+      endereco: endereco?.limpo(),
     );
     quadras[indice] = editada;
     return editada;

@@ -37,7 +37,7 @@ A proteção por login ainda não existe (`TODO(back-end)` em `app_router.dart`)
 | --- | --- | --- | --- |
 | `/proprietario/quadras` | Minhas quadras: cartões com foto, situação (publicada/desativada) e horários; desativar pede confirmação | T20, T22 | Simulada |
 | `/proprietario/anunciar` | Início do anúncio: apresenta as etapas e leva ao formulário | Figma | Pronta |
-| `/proprietario/quadras/nova` | Anúncio em 4 etapas: dados, foto, funcionamento (com "Todos os dias" e "Usar horário em todos os dias abertos") e revisão | T21, T23 | Simulada |
+| `/proprietario/quadras/nova` | Anúncio em 5 etapas (Figma): dados, localização (endereço completo), foto, funcionamento (com "Todos os dias" e "Usar horário em todos os dias abertos") e revisão | T21, T23 | Simulada |
 | `/proprietario/quadras/:quadraId/editar` | Edita dados, foto, horários de funcionamento e datas bloqueadas | T21, T23 | Simulada |
 | `/proprietario/quadras/:quadraId/:resultado` | Confirmação depois de publicar (`publicada`), salvar (`salva`) ou desativar (`desativada`) | Figma | Pronta |
 | `/proprietario/visao-geral` | Visão geral do ano: reservas, horas, quadras publicadas, ocupação e reservas por mês | Figma | Pronta |

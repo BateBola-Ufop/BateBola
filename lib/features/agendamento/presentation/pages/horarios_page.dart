@@ -153,6 +153,32 @@ class _HorariosPageState extends State<HorariosPage> {
                   Text(quadra.nome, style: text.titleLarge),
                   if (quadra.descricao.isNotEmpty)
                     Text(quadra.descricao, style: text.bodyLarge),
+                  if (quadra.endereco.completo.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      key: const Key('endereco-painel'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Icon(
+                            Icons.location_on_outlined,
+                            size: 16,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            quadra.endereco.completo,
+                            style: text.bodyMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

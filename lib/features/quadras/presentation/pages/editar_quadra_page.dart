@@ -14,7 +14,7 @@ import '../../../../core/widgets/painel_widgets.dart';
 import '../../data/quadras_repositorio.dart';
 import '../../domain/quadra.dart';
 import '../widgets/campo_foto.dart';
-import '../widgets/campos_localizacao.dart';
+import '../widgets/campos_endereco.dart';
 import '../widgets/editor_janelas.dart';
 import '../widgets/quadra_carregada.dart';
 
@@ -46,8 +46,7 @@ class _FormularioState extends State<_Formulario> {
   final _formKey = GlobalKey<FormState>();
   late final _nome = TextEditingController(text: widget.quadra.nome);
   late final _descricao = TextEditingController(text: widget.quadra.descricao);
-  late final _cidade = TextEditingController(text: widget.quadra.cidade);
-  late final _uf = TextEditingController(text: widget.quadra.uf);
+  late final _endereco = ControlesEndereco(widget.quadra.endereco);
   late final _foto = EstadoFoto(atual: widget.quadra.fotoUrl);
   late final List<(int, int)?> _janelas = janelasDaQuadra(widget.quadra);
 
@@ -60,8 +59,7 @@ class _FormularioState extends State<_Formulario> {
   void dispose() {
     _nome.dispose();
     _descricao.dispose();
-    _cidade.dispose();
-    _uf.dispose();
+    _endereco.dispose();
     super.dispose();
   }
 
@@ -81,8 +79,7 @@ class _FormularioState extends State<_Formulario> {
         janelas: janelasDoEditor(_janelas),
         foto: _foto.nova,
         removerFoto: _foto.remover,
-        cidade: _cidade.text,
-        uf: _uf.text,
+        endereco: _endereco.valor,
       );
     } on NomeQuadraEmUsoException catch (erro) {
       if (!mounted) return;
@@ -140,8 +137,14 @@ class _FormularioState extends State<_Formulario> {
             maxLength: 500,
             textInputAction: TextInputAction.newline,
           ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Localização',
+            key: const Key('titulo-localizacao'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: AppSpacing.md),
-          CamposLocalizacao(cidade: _cidade, uf: _uf),
+          CamposEndereco(controles: _endereco),
         ],
       ),
     );
