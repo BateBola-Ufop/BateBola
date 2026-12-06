@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/layout/breakpoints.dart';
+import '../../../../core/layout/estado_topo.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import 'bola_tenis.dart';
@@ -311,12 +312,19 @@ class _SecoesHomeState extends State<SecoesHome> with TickerProviderStateMixin {
               ),
             ),
             const _SecaoPassos(),
-            KeyedSubtree(
-              key: _chaveChamada,
-              child: _SecaoChamada(
-                chuva: _chuva,
-                revelacao: _revelacaoCurva,
-                onReservar: _irParaBusca,
+            // Com a seção azul-escura encostada no cabeçalho, ele fica
+            // azul-escuro também. Depois dela só vem o rodapé, que é da mesma
+            // cor, então basta o topo da seção ter passado do cabeçalho.
+            ObservadorNaRolagem(
+              valor: EstadoTopo.fundoEscuro,
+              calcular: (topo, base, altura) => topo <= 0.5,
+              child: KeyedSubtree(
+                key: _chaveChamada,
+                child: _SecaoChamada(
+                  chuva: _chuva,
+                  revelacao: _revelacaoCurva,
+                  onReservar: _irParaBusca,
+                ),
               ),
             ),
           ],

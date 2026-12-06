@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/breakpoints.dart';
+import '../../../../core/layout/estado_topo.dart';
 import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -282,16 +283,22 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
         titulo,
       ],
       const SizedBox(height: AppSpacing.lg),
-      _BarraFiltros(
-        busca: _busca,
-        local: _local,
-        focoLocal: _focoLocal,
-        data: _data,
-        hoje: _repositorio.hoje(),
-        desktop: desktop,
-        onBuscar: _buscar,
-        onConfirmar: _confirmarBusca,
-        onData: _escolherData,
+      // Enquanto os filtros aparecem, a busca do topo fica oculta; ela volta
+      // quando eles saem totalmente de vista (rolagem abaixo do cabeçalho).
+      ObservadorNaRolagem(
+        valor: EstadoTopo.filtrosVisiveis,
+        calcular: (topo, base, altura) => base > 0 && topo < altura,
+        child: _BarraFiltros(
+          busca: _busca,
+          local: _local,
+          focoLocal: _focoLocal,
+          data: _data,
+          hoje: _repositorio.hoje(),
+          desktop: desktop,
+          onBuscar: _buscar,
+          onConfirmar: _confirmarBusca,
+          onData: _escolherData,
+        ),
       ),
     ];
   }
@@ -438,7 +445,7 @@ class _BarraFiltros extends StatelessWidget {
       onChanged: (_) => onBuscar(),
       onSubmitted: (_) => onConfirmar(),
       decoration: const InputDecoration(
-        hintText: 'Buscar estabelecimento por nome...',
+        hintText: 'Buscar por nome',
         suffixIcon: Icon(Icons.search, size: 20),
       ),
     );

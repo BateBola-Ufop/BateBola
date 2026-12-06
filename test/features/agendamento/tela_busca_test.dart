@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/busca_do_topo.dart';
+
 Future<void> _abrirApp(
   WidgetTester tester, {
   Size tela = const Size(1440, 1000),
@@ -34,6 +36,7 @@ String _endereco(WidgetTester tester) =>
 
 /// Busca pelo modal do topo.
 Future<void> _buscarPeloTopo(WidgetTester tester, String texto) async {
+  await rolarAteABuscaDoTopo(tester);
   await _tocar(tester, find.byKey(const Key('busca-topo')));
   await tester.enterText(find.byKey(const Key('busca-modal')), texto);
   await tester.testTextInput.receiveAction(TextInputAction.search);

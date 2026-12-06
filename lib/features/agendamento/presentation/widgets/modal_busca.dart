@@ -93,7 +93,7 @@ class _ModalBuscaState extends State<_ModalBusca> {
       textInputAction: TextInputAction.search,
       onSubmitted: (_) => _buscar(),
       decoration: const InputDecoration(
-        hintText: 'Buscar estabelecimento por nome...',
+        hintText: 'Buscar por nome',
         suffixIcon: Icon(Icons.search, size: 20),
       ),
     );

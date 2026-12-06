@@ -1,5 +1,6 @@
 import 'package:batebola/app/app.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> _abrirApp(WidgetTester tester, Size tamanho) async {
@@ -8,6 +9,13 @@ Future<void> _abrirApp(WidgetTester tester, Size tamanho) async {
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(const BateBolaApp());
+  await tester.pumpAndSettle();
+}
+
+/// Tela sem filtros de quadras: a busca do topo aparece desde a abertura.
+Future<void> _irParaFaleConosco(WidgetTester tester) async {
+  GoRouter.of(tester.element(find.byKey(const Key('logo'))))
+      .go('/fale-conosco');
   await tester.pumpAndSettle();
 }
 
@@ -22,6 +30,7 @@ void main() {
     tester,
   ) async {
     await _abrirApp(tester, const Size(1440, 900));
+    await _irParaFaleConosco(tester);
 
     expect(find.byKey(const Key('busca-topo')), findsOneWidget);
     expect(find.byKey(const Key('entrar-topo')), findsOneWidget);
@@ -32,6 +41,7 @@ void main() {
     tester,
   ) async {
     await _abrirApp(tester, const Size(1920, 900));
+    await _irParaFaleConosco(tester);
     final busca = find.byKey(const Key('busca-topo'));
     expect(tester.getSize(busca).width, 675);
     expect(tester.getCenter(busca).dx, 960);

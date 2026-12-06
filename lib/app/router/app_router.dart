@@ -206,6 +206,9 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
       currentPath: state.uri.path,
       homePath: AppRoutes.quadras,
       onAbrirBusca: () => _abrirBusca(context),
+      // As telas da lista de quadras têm os filtros no conteúdo: a busca do
+      // topo só aparece quando eles saem de vista.
+      buscaComecaOculta: _temRodapeFigma(state.uri.path),
       onNavegar: navegar,
       onSair: logado ? () => sair(context) : null,
       acoes: [
