@@ -118,9 +118,9 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
   final auth = autenticacao ?? Autenticacao.atual;
   final jogador = ValueNotifier<DadosJogador?>(null);
 
-  /// Login do jogador. Depois dele, a pessoa fica na página em que estava,
-  /// ou segue para [depois] (ex.: "Meu perfil" pelo menu).
-  Future<void> entrarJogador(BuildContext context, {String? depois}) async {
+  /// Login do jogador. Depois dele, a pessoa vai para a lista de quadras; as
+  /// reservas dela ficam no "Meu perfil" (histórico de jogos).
+  Future<void> entrarJogador(BuildContext context) async {
     final dados = await mostrarEntradaJogador(
       context,
       // "Entrar como proprietário" abre o acesso do proprietário e, com o
@@ -135,7 +135,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
     );
     if (dados == null || !context.mounted) return;
     jogador.value = dados;
-    if (depois != null) context.go(depois);
+    context.go(AppRoutes.quadras);
   }
 
   Future<void> sair(BuildContext context) async {
@@ -169,7 +169,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
       if (caminho == AppRoutes.proprietarioAnunciar) {
         anunciar();
       } else if (caminho == AppRoutes.perfil && !logado) {
-        entrarJogador(context, depois: AppRoutes.perfil);
+        entrarJogador(context);
       } else {
         context.go(caminho);
       }

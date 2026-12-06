@@ -169,8 +169,10 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), '31999998888');
     await _tocar(tester, find.byKey(const Key('confirmar-entrada-jogador')));
 
-    // Depois do login, a pessoa continua na página em que estava.
-    expect(_caminho(tester), '/confirmacao');
+    // Depois do login, a pessoa vai para a lista de quadras (não existe mais
+    // a tela "Minhas reservas").
+    expect(_caminho(tester), '/quadras');
+    expect(find.text('Minhas reservas'), findsNothing);
     expect(find.byKey(const Key('entrar-topo')), findsNothing);
 
     await _tocar(tester, find.byKey(const Key('avatar')));
@@ -183,6 +185,8 @@ void main() {
     );
     await _tocar(tester, find.byKey(const Key('perfil-avatar')));
     expect(_caminho(tester), '/perfil');
+    // As reservas ficam no histórico de jogos do perfil.
+    expect(find.byKey(const Key('titulo-historico')), findsOneWidget);
     expect(
       find.byWidgetPredicate((widget) {
         final key = widget.key;
