@@ -85,7 +85,8 @@ void main() {
       });
 
       expect(resultado, 'ok');
-      expect(pedidas, [', foto_url, cidade, uf', ', foto_url', '']);
+      expect(pedidas, colunasOpcionaisQuadra);
+      expect(pedidas.first, contains('cep'));
     },
   );
 

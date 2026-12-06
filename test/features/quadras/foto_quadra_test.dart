@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'preencher_endereco.dart';
+
 /// PNG de 1x1 pixel.
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
@@ -63,6 +65,8 @@ void main() {
     await _irPara(tester, '/proprietario/quadras/nova');
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Quadra Nova');
+    await _tocar(tester, find.byKey(const Key('continuar')));
+    await preencherEndereco(tester);
     await _tocar(tester, find.byKey(const Key('continuar')));
 
     // Etapa "Fotos".

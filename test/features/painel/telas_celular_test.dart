@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../quadras/preencher_endereco.dart';
+
 void main() {
   for (final rota in [
     '/proprietario/quadras',
@@ -46,8 +48,9 @@ void main() {
         .go('/proprietario/quadras/nova');
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'X');
-    for (var i = 0; i < 3; i++) {
-      if (i == 2) {
+    for (var i = 0; i < 4; i++) {
+      if (i == 1) await preencherEndereco(tester);
+      if (i == 3) {
         await tester.ensureVisible(find.byKey(const Key('todos-os-dias')));
         await tester.tap(find.byKey(const Key('todos-os-dias')));
         await tester.pumpAndSettle();
