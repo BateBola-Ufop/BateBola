@@ -70,10 +70,12 @@ class ResponsiveScaffold extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= Breakpoints.desktop;
+        void abrirInicio() => context.go(homePath);
 
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: false,
+            excludeHeaderSemantics: true,
             toolbarHeight: _alturaTopo,
             titleSpacing: isDesktop ? AppSpacing.xl : 0,
             title: CustomMultiChildLayout(
@@ -97,13 +99,20 @@ class ResponsiveScaffold extends StatelessWidget {
                             ),
                           ),
                         ),
-                      InkWell(
-                        key: const Key('logo'),
-                        customBorder: const StadiumBorder(),
-                        onTap: () => context.go(homePath),
-                        child: AppLogo(
-                          size: isDesktop ? 46 : 40,
-                          bolaInclinada: true,
+                      Semantics(
+                        container: true,
+                        label: 'BateBola',
+                        button: true,
+                        onTap: abrirInicio,
+                        excludeSemantics: true,
+                        child: InkWell(
+                          key: const Key('logo'),
+                          customBorder: const StadiumBorder(),
+                          onTap: abrirInicio,
+                          child: AppLogo(
+                            size: isDesktop ? 46 : 40,
+                            bolaInclinada: true,
+                          ),
                         ),
                       ),
                     ],
