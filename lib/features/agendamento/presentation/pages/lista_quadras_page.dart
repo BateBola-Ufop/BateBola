@@ -22,6 +22,9 @@ import '../widgets/secoes_home.dart';
 
 /// Porta de entrada do cliente (Figma "Home pública"): saudação, busca por
 /// nome, escolha da data e a grade de quadras ativas, com paginação.
+///
+/// Com [modoBusca], é a tela de busca (Figma): o mesmo conteúdo com o
+/// cabeçalho à esquerda, sem a quadra animada e sem as seções da home.
 class ListaQuadrasPage extends StatefulWidget {
   const ListaQuadrasPage({
     super.key,
@@ -30,15 +33,19 @@ class ListaQuadrasPage extends StatefulWidget {
     this.dataInicial,
     this.painel,
     this.quadraSelecionada,
+    this.modoBusca = false,
   });
 
-  /// Texto vindo da busca do topo (`/quadras?busca=...`).
+  /// Texto vindo da busca do topo (`/busca?busca=...`).
   final String buscaInicial;
 
-  /// Cidade ou estado vindo da busca do topo (`/quadras?local=...`).
+  /// Cidade ou estado vindo da busca do topo (`/busca?local=...`).
   final String localInicial;
 
-  /// Data vinda da busca do topo (`/quadras?data=aaaa-mm-dd`); fora do
+  /// Tela de busca (`/busca`), em vez da home.
+  final bool modoBusca;
+
+  /// Data vinda da busca do topo (`/busca?data=aaaa-mm-dd`); fora do
   /// período de agendamento, é ignorada.
   final DateTime? dataInicial;
 
@@ -158,6 +165,14 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     _pagina = 0;
   });
 
+  /// "Buscar" (ou Enter) leva à tela de busca com os filtros escolhidos.
+  void _confirmarBusca() {
+    _buscar();
+    context.go(
+      AppRoutes.quadrasComBusca(_filtro, local: _filtroLocal, data: _data),
+    );
+  }
+
   void _escolherData(DateTime? data) {
     final novaData = _dataValida(data);
     if (novaData == _data) return;
@@ -194,7 +209,7 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     return PageBody(
       // Na abertura, as seções "Sobre", "Passos" e a chamada final (Figma)
       // vêm antes do rodapé; o fundo azul da chamada emenda com ele.
-      footer: painel == null
+      footer: painel == null && !widget.modoBusca
           ? const Column(children: [SecoesHome(), AppFooter()])
           : const AppFooter(),
       child: LayoutBuilder(
@@ -234,7 +249,7 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
 
   List<Widget> _cabecalho(BuildContext context, bool desktop) {
     final text = Theme.of(context).textTheme;
-    final abertura = widget.painel == null;
+    final abertura = widget.painel == null && !widget.modoBusca;
     final alinhamento = abertura ? TextAlign.center : TextAlign.start;
     final saudacao = Text(
       'Hoje é um ótimo dia para jogar tênis!',
@@ -275,6 +290,7 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
         hoje: _repositorio.hoje(),
         desktop: desktop,
         onBuscar: _buscar,
+        onConfirmar: _confirmarBusca,
         onData: _escolherData,
       ),
     ];
@@ -395,6 +411,7 @@ class _BarraFiltros extends StatelessWidget {
     required this.hoje,
     required this.desktop,
     required this.onBuscar,
+    required this.onConfirmar,
     required this.onData,
   });
 
@@ -404,7 +421,12 @@ class _BarraFiltros extends StatelessWidget {
   final DateTime? data;
   final DateTime hoje;
   final bool desktop;
+
+  /// Filtra a lista enquanto digita.
   final VoidCallback onBuscar;
+
+  /// Botão "Buscar" e Enter: abre a tela de busca.
+  final VoidCallback onConfirmar;
   final ValueChanged<DateTime?> onData;
 
   @override
@@ -414,7 +436,7 @@ class _BarraFiltros extends StatelessWidget {
       controller: busca,
       textInputAction: TextInputAction.search,
       onChanged: (_) => onBuscar(),
-      onSubmitted: (_) => onBuscar(),
+      onSubmitted: (_) => onConfirmar(),
       decoration: const InputDecoration(
         hintText: 'Buscar estabelecimento por nome...',
         suffixIcon: Icon(Icons.search, size: 20),
@@ -426,7 +448,7 @@ class _BarraFiltros extends StatelessWidget {
       controller: local,
       focusNode: focoLocal,
       onChanged: (_) => onBuscar(),
-      onSubmitted: (_) => onBuscar(),
+      onSubmitted: (_) => onConfirmar(),
     );
     final usarLocalizacao = LinkUsarLocalizacao(campoLocal: focoLocal);
 
@@ -446,7 +468,7 @@ class _BarraFiltros extends StatelessWidget {
 
     final botao = FilledButton.icon(
       key: const Key('buscar'),
-      onPressed: onBuscar,
+      onPressed: onConfirmar,
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),

@@ -108,6 +108,7 @@ final _atalhosProprietario = [
 /// Páginas do cliente montadas sobre a lista de quadras (com o rodapé dela).
 bool _temRodapeFigma(String caminho) =>
     caminho == AppRoutes.quadras ||
+    caminho == AppRoutes.busca ||
     caminho.startsWith('${AppRoutes.quadras}/') ||
     caminho == AppRoutes.reserva ||
     caminho == AppRoutes.confirmacao;
@@ -195,7 +196,9 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
     );
 
     return ResponsiveScaffold(
-      items: painel ? _menuProprietario : _menuCliente,
+      // O proprietário também reserva quadras: nas telas do cliente (busca,
+      // horários, reserva) ele continua com o menu de proprietário.
+      items: painel || proprietario ? _menuProprietario : _menuCliente,
       currentPath: state.uri.path,
       homePath: AppRoutes.quadras,
       onAbrirBusca: () => _abrirBusca(context),
@@ -266,6 +269,19 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
             path: AppRoutes.quadras,
             pageBuilder: (context, state) => NoTransitionPage(
               child: ListaQuadrasPage(
+                buscaInicial: state.uri.queryParameters['busca'] ?? '',
+                localInicial: state.uri.queryParameters['local'] ?? '',
+                dataInicial: AppRoutes.lerData(
+                  state.uri.queryParameters['data'],
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.busca,
+            pageBuilder: (context, state) => NoTransitionPage(
+              child: ListaQuadrasPage(
+                modoBusca: true,
                 buscaInicial: state.uri.queryParameters['busca'] ?? '',
                 localInicial: state.uri.queryParameters['local'] ?? '',
                 dataInicial: AppRoutes.lerData(

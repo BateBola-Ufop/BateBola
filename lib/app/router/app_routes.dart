@@ -6,6 +6,9 @@ class AppRoutes {
   // Cliente (sem login)
   static const inicio = '/';
   static const quadras = '/quadras';
+
+  /// Tela de busca (Figma): resultados da busca do topo, em qualquer área.
+  static const busca = '/busca';
   static const horarios = '/quadras/:quadraId/horarios';
   static const reserva = '/reserva';
   static const confirmacao = '/confirmacao';
@@ -33,9 +36,9 @@ class AppRoutes {
       '/proprietario/agendamentos/:reservaId';
   static const proprietarioRelatorios = '/proprietario/relatorios';
 
-  /// Endereço da lista de quadras já filtrada pela busca do topo: texto,
-  /// cidade ou estado e, se houver, a data
-  /// (`?busca=...&local=...&data=aaaa-mm-dd`).
+  /// Endereço da tela de busca já filtrada: texto, cidade ou estado e, se
+  /// houver, a data (`/busca?busca=...&local=...&data=aaaa-mm-dd`). Sem
+  /// filtros, a busca mostra todas as quadras.
   static String quadrasComBusca(
     String busca, {
     String local = '',
@@ -47,8 +50,8 @@ class AppRoutes {
       if (data != null) 'data': _isoData(data),
     };
     return query.isEmpty
-        ? quadras
-        : Uri(path: quadras, queryParameters: query).toString();
+        ? AppRoutes.busca
+        : Uri(path: AppRoutes.busca, queryParameters: query).toString();
   }
 
   static String _isoData(DateTime data) {
