@@ -121,7 +121,18 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
   /// Login do jogador. Depois dele, a pessoa fica na página em que estava,
   /// ou segue para [depois] (ex.: "Meu perfil" pelo menu).
   Future<void> entrarJogador(BuildContext context, {String? depois}) async {
-    final dados = await mostrarEntradaJogador(context);
+    final dados = await mostrarEntradaJogador(
+      context,
+      // "Entrar como proprietário" abre o acesso do proprietário e, com o
+      // login feito, segue para a área dele.
+      onEntrarProprietario: () async {
+        if (!context.mounted) return;
+        final entrou = await mostrarAcessoProprietario(context);
+        if (entrou && context.mounted) {
+          context.go(AppRoutes.proprietarioQuadras);
+        }
+      },
+    );
     if (dados == null || !context.mounted) return;
     jogador.value = dados;
     if (depois != null) context.go(depois);
@@ -290,7 +301,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
               return NoTransitionPage(
                 child: ListaQuadrasPage(
                   quadraSelecionada: horario?.quadra.id,
-                  painel: ReservaPage(horario: horario),
+                  painel: ReservaPage(horario: horario, jogador: jogador),
                 ),
               );
             },
