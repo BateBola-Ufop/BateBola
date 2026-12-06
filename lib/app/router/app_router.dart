@@ -5,7 +5,6 @@ import '../../core/layout/menu_avatar.dart';
 import '../../core/layout/responsive_scaffold.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/fale_conosco_page.dart';
-import '../../core/widgets/modal_meu_perfil.dart';
 import '../../core/widgets/not_found_page.dart';
 import '../../features/agendamento/data/agendamento_repositorio.dart';
 import '../../features/agendamento/domain/reserva.dart';
@@ -23,6 +22,7 @@ import '../../features/auth/presentation/pages/entrar_page.dart';
 import '../../features/auth/presentation/widgets/modal_acesso_proprietario.dart';
 import '../../features/painel/presentation/pages/agendamentos_page.dart';
 import '../../features/painel/presentation/pages/detalhes_agendamento_page.dart';
+import '../../features/perfil/presentation/pages/meu_perfil_page.dart';
 import '../../features/quadras/presentation/pages/anunciar_quadra_page.dart';
 import '../../features/quadras/presentation/pages/editar_quadra_page.dart';
 import '../../features/quadras/presentation/pages/inicio_anuncio_page.dart';
@@ -173,17 +173,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
       onContato: () => context.go(AppRoutes.faleConosco),
       atalhos: proprietario ? _atalhosProprietario : const [],
       onAtalho: context.go,
-      onPerfil: () => mostrarMeuPerfil(
-        context,
-        tipo: proprietario ? TipoPerfil.proprietario : TipoPerfil.jogador,
-        nome: proprietario
-            ? auth.nomeEspaco ?? 'Minha conta'
-            : conta?.nome ?? 'Minha conta',
-        detalhes: [
-          if (proprietario && auth.email != null) auth.email!,
-          if (!proprietario && conta != null) Formatters.phone(conta.telefone),
-        ],
-      ),
+      onPerfil: () => context.go(AppRoutes.perfil),
       onSair: () => sair(context),
     );
     final botaoEntrar = FilledButton(
@@ -252,7 +242,12 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
 
       // ---- Área do cliente (não exige login) ----
       ShellRoute(
-        builder: (context, state, child) => estrutura(context, state, child),
+        // Reconstrói o cabeçalho quando a conta muda sem trocar de página
+        // (por exemplo, ao salvar o nome em "Meu perfil").
+        builder: (context, state, child) => ListenableBuilder(
+          listenable: jogador,
+          builder: (context, _) => estrutura(context, state, child),
+        ),
         routes: [
           // As etapas da reserva abrem num painel ao lado da lista de quadras
           // (Figma), sem animação de troca de página.
@@ -319,6 +314,32 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
               return MinhasReservasPage(
                 key: ValueKey(telefone),
                 telefoneInicial: telefone,
+              );
+            },
+          ),
+          // "Meu perfil" do jogador ou do proprietário; sem conta, volta à
+          // lista de quadras.
+          GoRoute(
+            path: AppRoutes.perfil,
+            redirect: (context, state) =>
+                auth.logado || jogador.value != null ? null : AppRoutes.quadras,
+            builder: (context, state) {
+              if (auth.logado) {
+                return MeuPerfilPage(
+                  key: const ValueKey('perfil-proprietario'),
+                  tipo: TipoPerfil.proprietario,
+                  nome: auth.nomeEspaco ?? 'Minha conta',
+                  email: auth.email,
+                );
+              }
+              final conta = jogador.value!;
+              return MeuPerfilPage(
+                key: ValueKey('perfil-${conta.telefone}'),
+                tipo: TipoPerfil.jogador,
+                nome: conta.nome,
+                telefone: conta.telefone,
+                onSalvarNome: (nome) =>
+                    jogador.value = (nome: nome, telefone: conta.telefone),
               );
             },
           ),
