@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +14,7 @@ import '../../../../core/widgets/foto_quadra.dart';
 import '../../../agendamento/data/agendamento_repositorio.dart';
 import '../../../agendamento/data/reservas_do_aparelho.dart';
 import '../../../agendamento/domain/reserva.dart';
+import '../../../agendamento/presentation/pages/confirmacao_page.dart';
 
 /// Quem abriu o "Meu perfil".
 enum TipoPerfil { proprietario, jogador }
@@ -37,6 +39,10 @@ class JogoDoHistorico {
 /// "Meu perfil" (Figma 21): identificação à esquerda, "Editar perfil" à
 /// direita e, para o jogador, "Seu histórico de jogos" com um cartão por
 /// jogo e os amigos que aceitaram o convite.
+///
+/// Substitui a antiga tela "Minhas reservas": nos próximos jogos da pessoa,
+/// o cartão tem "Copiar convite"; nos jogos em que ela foi convidada, "Ver
+/// quem vai jogar".
 ///
 /// A mesma tela serve ao proprietário, que não tem jogos: ele vê só os
 /// dados da conta.
@@ -301,6 +307,7 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
 
   Widget _historico(BuildContext context, double largura) {
     final estilos = Theme.of(context).textTheme;
+    final hoje = AgendamentoRepositorio.atual.hoje();
     final jogos = _jogos;
     final quantidade = jogos?.length ?? 0;
 
@@ -342,7 +349,10 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
               for (final jogo in jogos)
                 SizedBox(
                   width: larguraCartao,
-                  child: CartaoJogo(jogo: jogo),
+                  child: CartaoJogo(
+                    jogo: jogo,
+                    passado: jogo.reserva.horario.data.isBefore(hoje),
+                  ),
                 ),
             ],
           );
@@ -463,9 +473,22 @@ class Avatar extends StatelessWidget {
 /// Cartão de um jogo do histórico (Figma): foto da quadra, nome do espaço,
 /// bairro e cidade, data e os amigos que aceitaram o convite.
 class CartaoJogo extends StatelessWidget {
-  const CartaoJogo({super.key, required this.jogo});
+  const CartaoJogo({super.key, required this.jogo, this.passado = false});
 
   final JogoDoHistorico jogo;
+
+  /// O jogo já aconteceu: não tem mais convite para copiar.
+  final bool passado;
+
+  Future<void> _copiarConvite(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: textoConvite(jogo.reserva)));
+    if (!context.mounted) return;
+    mostrarToast(
+      context,
+      titulo: 'Convite copiado',
+      mensagem: 'Cole o convite na conversa com quem vai jogar.',
+    );
+  }
 
   /// Avatares mostrados antes de "+N".
   static const _maximoAvatares = 4;
@@ -555,6 +578,22 @@ class CartaoJogo extends StatelessWidget {
               ),
             ],
           ),
+        if (reserva.codigo.isNotEmpty)
+          if (conviteDe != null)
+            TextButton.icon(
+              key: ValueKey('ver-convite-${reserva.id}'),
+              onPressed: () =>
+                  context.go(AppRoutes.conviteDaReserva(reserva.codigo)),
+              icon: const Icon(Icons.groups_outlined, size: 18),
+              label: const Text('Ver quem vai jogar'),
+            )
+          else if (!passado)
+            TextButton.icon(
+              key: ValueKey('copiar-convite-${reserva.id}'),
+              onPressed: () => _copiarConvite(context),
+              icon: const Icon(Icons.link, size: 18),
+              label: const Text('Copiar convite'),
+            ),
       ],
     );
   }

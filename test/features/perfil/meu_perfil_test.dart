@@ -3,6 +3,7 @@ import 'package:batebola/features/agendamento/data/agendamento_repositorio.dart'
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
 import 'package:batebola/features/agendamento/domain/reserva.dart';
 import 'package:batebola/features/auth/data/autenticacao.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -155,6 +156,72 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('próximo jogo tem "Copiar convite", que copia o convite', (
+    tester,
+  ) async {
+    final reserva = (await tester.runAsync(
+      () => _reservar(DateTime(2026, 12, 4)),
+    ))!;
+    String? copiado;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (chamada) async {
+        if (chamada.method == 'Clipboard.setData') {
+          copiado = (chamada.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await _abrirApp(tester);
+    await _entrarComoJogador(tester);
+    await _abrirPerfil(tester);
+
+    await _tocar(tester, find.byKey(ValueKey('copiar-convite-${reserva.id}')));
+    expect(find.text('Convite copiado'), findsOneWidget);
+    expect(copiado, contains(reserva.codigo));
+  });
+
+  testWidgets(
+    'jogo em que a pessoa foi convidada leva a "Ver quem vai jogar"',
+    (tester) async {
+      final reserva = (await tester.runAsync(() async {
+        final repositorio = AgendamentoRepositorio.atual;
+        final quadra = (await repositorio.buscarQuadra('1'))!;
+        final deOutra = await repositorio.agendar(
+          horario: HorarioEscolhido(
+            quadra: quadra,
+            data: DateTime(2026, 12, 5),
+            hora: 11,
+          ),
+          nome: 'Ana Lima',
+          telefone: '31955554444',
+        );
+        await repositorio.entrarNoConvite(
+          codigo: deOutra.codigo,
+          nome: 'Eduarda Gomes',
+          telefone: _telefone,
+        );
+        return deOutra;
+      }))!;
+      await _abrirApp(tester);
+      await _entrarComoJogador(tester);
+      await _abrirPerfil(tester);
+
+      expect(
+        find.byKey(ValueKey('copiar-convite-${reserva.id}')),
+        findsNothing,
+      );
+      await _tocar(tester, find.byKey(ValueKey('ver-convite-${reserva.id}')));
+      expect(_caminho(tester), '/convite/${reserva.codigo}');
+    },
+  );
 
   testWidgets('sem jogos, convida a reservar uma quadra', (tester) async {
     await _abrirApp(tester);

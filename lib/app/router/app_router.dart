@@ -12,7 +12,6 @@ import '../../features/agendamento/presentation/pages/confirmacao_page.dart';
 import '../../features/agendamento/presentation/pages/convite_page.dart';
 import '../../features/agendamento/presentation/pages/horarios_page.dart';
 import '../../features/agendamento/presentation/pages/lista_quadras_page.dart';
-import '../../features/agendamento/presentation/pages/minhas_reservas_page.dart';
 import '../../features/agendamento/presentation/pages/reserva_page.dart';
 import '../../features/agendamento/presentation/widgets/modal_busca.dart';
 import '../../features/agendamento/presentation/widgets/modal_entrada_jogador.dart';
@@ -35,9 +34,9 @@ import 'app_routes.dart';
 const _menuCliente = [
   NavItem(label: 'Quadras', path: AppRoutes.quadras, icon: Icons.sports_tennis),
   NavItem(
-    label: 'Minhas reservas',
-    path: AppRoutes.minhasReservas,
-    icon: Icons.confirmation_number_outlined,
+    label: 'Meu perfil',
+    path: AppRoutes.perfil,
+    icon: Icons.person_outline,
   ),
   NavItem(
     label: 'Anunciar minha quadra',
@@ -119,11 +118,13 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
   final auth = autenticacao ?? Autenticacao.atual;
   final jogador = ValueNotifier<DadosJogador?>(null);
 
-  Future<void> entrarJogador(BuildContext context) async {
+  /// Login do jogador. Depois dele, a pessoa fica na página em que estava,
+  /// ou segue para [depois] (ex.: "Meu perfil" pelo menu).
+  Future<void> entrarJogador(BuildContext context, {String? depois}) async {
     final dados = await mostrarEntradaJogador(context);
     if (dados == null || !context.mounted) return;
     jogador.value = dados;
-    context.go(AppRoutes.minhasReservas);
+    if (depois != null) context.go(depois);
   }
 
   Future<void> sair(BuildContext context) async {
@@ -156,8 +157,8 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
     void navegar(String caminho) {
       if (caminho == AppRoutes.proprietarioAnunciar) {
         anunciar();
-      } else if (caminho == AppRoutes.minhasReservas && !logado) {
-        entrar();
+      } else if (caminho == AppRoutes.perfil && !logado) {
+        entrarJogador(context, depois: AppRoutes.perfil);
       } else {
         context.go(caminho);
       }
@@ -307,15 +308,10 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
               );
             },
           ),
+          // A antiga "Minhas reservas" virou parte do "Meu perfil".
           GoRoute(
             path: AppRoutes.minhasReservas,
-            builder: (context, state) {
-              final telefone = auth.logado ? null : jogador.value?.telefone;
-              return MinhasReservasPage(
-                key: ValueKey(telefone),
-                telefoneInicial: telefone,
-              );
-            },
+            redirect: (context, state) => AppRoutes.perfil,
           ),
           // "Meu perfil" do jogador ou do proprietário; sem conta, volta à
           // lista de quadras.
