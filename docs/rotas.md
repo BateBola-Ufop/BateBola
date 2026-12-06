@@ -17,7 +17,7 @@ Ao criar uma tela nova: registre a rota nos dois arquivos, troque o
 | `/quadras/:quadraId/horarios` | Painel da quadra ao lado da lista (Figma): faixa de dias e horários livres. Aceita `?data=aaaa-mm-dd` e `&hora=9` | T62, T26 | Simulada |
 | `/reserva` | Painel "Adicionar responsável" (nome e telefone) e "Resumo da reserva" (Figma) | T62, T28 | Simulada |
 | `/confirmacao` | Painel "Reserva confirmada!" (Figma): Google Agenda e convite para os jogadores | T62, T30 | Simulada |
-| `/minhas-reservas` | Endereço antigo: redireciona para `/perfil`, que reúne as reservas do jogador | T72 | Redireciona |
+| `/minhas-reservas` | A tela não existe mais: o endereço antigo redireciona para `/perfil`, onde as reservas do jogador ficam no histórico de jogos. Depois do login, o jogador vai para `/quadras` | T72 | Redireciona |
 | `/perfil` | Meu perfil (Figma 21): dados da conta e, para o jogador, o histórico de jogos (reservas do celular, feitas neste aparelho e jogos em que foi convidado) com os amigos que aceitaram o convite, "Copiar convite" nos próximos jogos e "Ver quem vai jogar" nos convites. Sem conta, volta para `/quadras` | Figma, T72 | Simulada |
 | `/fale-conosco` | Página de contato com acesso ao canal público do projeto | | Pronta |
 | `/convite/:codigo` | Convite da reserva: quadra, horário e confirmados; o amigo confirma presença com nome e telefone | #73 | Pronta |
