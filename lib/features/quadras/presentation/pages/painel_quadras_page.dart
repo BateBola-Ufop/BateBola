@@ -202,7 +202,7 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
               FilledButton(
                 key: const ValueKey('nova-quadra'),
                 style: estiloPrincipalCompacto,
-                onPressed: () => context.go(AppRoutes.proprietarioAnunciar),
+                onPressed: () => context.go(AppRoutes.proprietarioQuadraNova),
                 child: const Text('Anunciar minha quadra'),
               ),
             ],
@@ -281,7 +281,7 @@ class _PrimeiroAnuncio extends StatelessWidget {
               FilledButton(
                 key: const ValueKey('nova-quadra'),
                 style: estiloPrincipalCompacto,
-                onPressed: () => context.go(AppRoutes.proprietarioAnunciar),
+                onPressed: () => context.go(AppRoutes.proprietarioQuadraNova),
                 child: const Text('Anunciar minha quadra'),
               ),
             ],

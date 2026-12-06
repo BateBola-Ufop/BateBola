@@ -45,8 +45,8 @@ quem ainda precisa entrar para `/proprietario/entrar`.
 | Endereço | Tela | Task | Situação |
 | --- | --- | --- | --- |
 | `/proprietario/quadras` | Minhas quadras: cartões com foto, situação (publicada/desativada) e horários; desativar pede confirmação | T20, T22 | Simulada |
-| `/proprietario/anunciar` | Início do anúncio: apresenta as etapas e leva ao formulário. "Anunciar minha quadra" (topo, menu do avatar e gaveta) abre antes a modal de acesso do proprietário quando não há login | Figma | Pronta |
-| `/proprietario/quadras/nova` | Anúncio em 5 etapas (Figma): dados, localização (endereço completo), foto, funcionamento (com "Todos os dias" e "Usar horário em todos os dias abertos") e revisão | T21, T23 | Simulada |
+| `/proprietario/anunciar` | Endereço antigo do início do anúncio (tela removida): redireciona para `/proprietario/quadras/nova`, pedindo antes o login do proprietário | Figma | Redireciona |
+| `/proprietario/quadras/nova` | Anúncio em 5 etapas (Figma): dados, localização (endereço completo), foto, funcionamento (com "Todos os dias" e "Usar horário em todos os dias abertos") e revisão. Breadcrumb "Anunciar quadra › etapa atual". "Anunciar minha quadra" (topo, menu do avatar e gaveta) abre esta tela direto; sem login, abre antes o modal de acesso do proprietário | T21, T23 | Simulada |
 | `/proprietario/quadras/:quadraId/editar` | Edita dados, foto, horários de funcionamento e datas bloqueadas | T21, T23 | Simulada |
 | `/proprietario/quadras/:quadraId/:resultado` | Confirmação depois de publicar (`publicada`), salvar (`salva`) ou desativar (`desativada`) | Figma | Pronta |
 | `/proprietario/visao-geral` | Visão geral do ano: reservas, horas, quadras publicadas, ocupação e reservas por mês | Figma | Pronta |

@@ -24,7 +24,6 @@ import '../../features/painel/presentation/pages/detalhes_agendamento_page.dart'
 import '../../features/perfil/presentation/pages/meu_perfil_page.dart';
 import '../../features/quadras/presentation/pages/anunciar_quadra_page.dart';
 import '../../features/quadras/presentation/pages/editar_quadra_page.dart';
-import '../../features/quadras/presentation/pages/inicio_anuncio_page.dart';
 import '../../features/quadras/presentation/pages/painel_quadras_page.dart';
 import '../../features/quadras/presentation/pages/resultado_quadra_page.dart';
 import '../../features/relatorios/presentation/pages/relatorio_page.dart';
@@ -40,7 +39,7 @@ const _menuCliente = [
   ),
   NavItem(
     label: 'Anunciar minha quadra',
-    path: AppRoutes.proprietarioAnunciar,
+    path: AppRoutes.proprietarioQuadraNova,
     icon: Icons.storefront_outlined,
   ),
 ];
@@ -69,7 +68,7 @@ const _menuProprietario = [
   ),
   NavItem(
     label: 'Anunciar minha quadra',
-    path: AppRoutes.proprietarioAnunciar,
+    path: AppRoutes.proprietarioQuadraNova,
     icon: Icons.add,
   ),
 ];
@@ -101,7 +100,7 @@ ButtonStyle _estiloBotaoTopo(BuildContext context) => FilledButton.styleFrom(
 /// Links do menu do avatar do proprietário (Figma "Minha conta").
 final _atalhosProprietario = [
   for (final item in _menuProprietario)
-    if (item.path != AppRoutes.proprietarioAnunciar) item,
+    if (item.path != AppRoutes.proprietarioQuadraNova) item,
 ];
 
 /// Páginas do cliente montadas sobre a lista de quadras (com o rodapé dela).
@@ -160,17 +159,17 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
     final conta = jogador.value;
     final proprietario = auth.logado;
     final logado = proprietario || conta != null;
-    // Sem login de proprietário, "Anunciar minha quadra" abre o acesso do
-    // proprietário (entrar ou criar conta) e, depois dele, segue para a área
-    // do proprietário.
+    // "Anunciar minha quadra" abre direto a primeira etapa do cadastro. Sem
+    // login de proprietário, abre antes o acesso (entrar ou criar conta); se
+    // o login falhar, a pessoa continua no modal, com a mensagem de erro.
     Future<void> anunciar() async {
       if (!auth.logado && !await mostrarAcessoProprietario(context)) return;
-      if (context.mounted) context.go(AppRoutes.proprietarioAnunciar);
+      if (context.mounted) context.go(AppRoutes.proprietarioQuadraNova);
     }
 
     void entrar() => entrarJogador(context);
     void navegar(String caminho) {
-      if (caminho == AppRoutes.proprietarioAnunciar) {
+      if (caminho == AppRoutes.proprietarioQuadraNova) {
         anunciar();
       } else if (caminho == AppRoutes.perfil && !logado) {
         entrarJogador(context);
@@ -412,9 +411,12 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
             path: AppRoutes.proprietarioQuadras,
             builder: (context, state) => const PainelQuadrasPage(),
           ),
+          // Endereço antigo da tela de abertura do anúncio (removida): leva ao
+          // cadastro. Sem login, o redirect do roteador manda antes para o
+          // login, que depois volta aqui e segue para o cadastro.
           GoRoute(
             path: AppRoutes.proprietarioAnunciar,
-            builder: (context, state) => const InicioAnuncioPage(),
+            redirect: (context, state) => AppRoutes.proprietarioQuadraNova,
           ),
           GoRoute(
             path: AppRoutes.proprietarioQuadraNova,
