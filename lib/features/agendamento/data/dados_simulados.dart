@@ -195,7 +195,8 @@ class DadosSimulados {
   /// Só as quadras ativas aparecem para o cliente.
   static List<Quadra> quadrasAtivas({DateTime? data}) => [
     for (final quadra in quadras)
-      if (quadra.ativa && (data == null || !dataBloqueada(quadra.id, data)))
+      if (quadra.ativa &&
+          (data == null || horariosLivres(quadra, data).isNotEmpty))
         quadra,
   ];
 

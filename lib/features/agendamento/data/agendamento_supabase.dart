@@ -47,18 +47,17 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
       return [for (final linha in linhas) quadraDaLinha(linha)];
     }
 
-    final linhasBloqueadas = await _db.rpc<List<dynamic>>(
-      'quadras_bloqueadas_na_data',
-      params: {'p_data': dataDoBanco(data)},
-    );
-    final idsBloqueados = {
-      for (final linha in linhasBloqueadas)
-        (linha as Map<String, dynamic>)['quadra_id'] as String,
-    };
-    return [
+    final disponibilidade = await Future.wait([
       for (final linha in linhas)
-        if (!idsBloqueados.contains(linha['id'] as String))
-          quadraDaLinha(linha),
+        () async {
+          final quadra = quadraDaLinha(linha);
+          final horarios = await buscarHorariosLivres(quadra, data);
+          return (quadra: quadra, temHorario: horarios.isNotEmpty);
+        }(),
+    ]);
+    return [
+      for (final item in disponibilidade)
+        if (item.temHorario) item.quadra,
     ];
   }
 
