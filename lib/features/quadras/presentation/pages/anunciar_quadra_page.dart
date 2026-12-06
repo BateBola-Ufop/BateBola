@@ -7,10 +7,14 @@ import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/breadcrumb.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../data/quadras_repositorio.dart';
+import '../../domain/endereco.dart';
+import '../rascunho_anuncio.dart';
 import '../widgets/campo_foto.dart';
 import '../widgets/campos_endereco.dart';
 import '../widgets/editor_janelas.dart';
@@ -43,17 +47,30 @@ class AnunciarQuadraPage extends StatefulWidget {
 
 class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
   final _formKey = GlobalKey<FormState>();
-  final _nome = TextEditingController();
-  final _descricao = TextEditingController();
-  final _formEndereco = GlobalKey<FormState>();
-  final _endereco = ControlesEndereco();
-  final _foto = EstadoFoto();
-  final List<(int, int)?> _janelas = List<(int, int)?>.filled(7, null);
 
-  EtapaAnuncio _etapa = EtapaAnuncio.dados;
+  /// Rascunho salvo por "Salvar e sair": o cadastro continua de onde parou.
+  final RascunhoAnuncio? _rascunho = RascunhoAnuncio.ler();
+
+  late final _nome = TextEditingController(text: _rascunho?.nome);
+  late final _descricao = TextEditingController(text: _rascunho?.descricao);
+  final _formEndereco = GlobalKey<FormState>();
+  late final _endereco = ControlesEndereco(
+    _rascunho?.endereco ?? const Endereco(),
+  );
+  final _foto = EstadoFoto();
+  late List<DiaFuncionamento> _dias = _rascunho?.dias ?? diasFechados();
+
+  late EtapaAnuncio _etapa = switch (_rascunho?.etapa) {
+    final i? when i >= 0 && i < EtapaAnuncio.values.length =>
+      EtapaAnuncio.values[i],
+    _ => EtapaAnuncio.dados,
+  };
 
   /// Etapas já preenchidas (podem ser abertas pela lista ao lado).
-  final _concluidas = <EtapaAnuncio>{};
+  late final _concluidas = <EtapaAnuncio>{
+    for (final i in _rascunho?.concluidas ?? const <int>[])
+      if (i >= 0 && i < EtapaAnuncio.values.length) EtapaAnuncio.values[i],
+  };
 
   bool _faltaNome = false;
   bool _faltaEndereco = false;
@@ -94,7 +111,7 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
         setState(() => _faltaEndereco = !valido);
         if (!valido) return;
       case EtapaAnuncio.funcionamento:
-        final erro = validarJanelas(_janelas);
+        final erro = validarJanelas(faixasDosDias(_dias));
         setState(() => _erroJanelas = erro);
         if (erro != null) return;
       case EtapaAnuncio.fotos:
@@ -107,6 +124,25 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
     } else {
       _irPara(EtapaAnuncio.values[_etapa.index + 1]);
     }
+  }
+
+  /// Guarda o que foi preenchido (menos a foto) e volta para "Minhas
+  /// quadras". Ao abrir o cadastro de novo, ele continua desta etapa.
+  void _salvarESair() {
+    RascunhoAnuncio(
+      nome: _nome.text,
+      descricao: _descricao.text,
+      endereco: _endereco.valor,
+      dias: _dias,
+      etapa: _etapa.index,
+      concluidas: [for (final etapa in _concluidas) etapa.index],
+    ).gravar();
+    mostrarToast(
+      context,
+      titulo: 'Rascunho salvo',
+      mensagem: 'Continue de onde parou em "Anunciar minha quadra".',
+    );
+    context.go(AppRoutes.proprietarioQuadras);
   }
 
   void _voltar() {
@@ -126,10 +162,11 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
       final id = await QuadrasRepositorio.atual.cadastrar(
         nome: _nome.text.trim(),
         descricao: _descricao.text.trim(),
-        janelas: janelasDoEditor(_janelas),
+        janelas: janelasDoEditor(faixasDosDias(_dias)),
         foto: _foto.nova,
         endereco: _endereco.valor,
       );
+      RascunhoAnuncio.apagar();
       if (!mounted) return;
       context.go(AppRoutes.resultadoDaQuadra(id, 'publicada'));
     } on NomeQuadraEmUsoException catch (erro) {
@@ -190,18 +227,29 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Figma: "Anunciar quadra › <etapa atual>"; o primeiro item volta
-          // para a primeira etapa.
-          Breadcrumb(
+          // Figma: "Anunciar quadra › <etapa atual>" à esquerda (o primeiro
+          // item volta para a primeira etapa) e "Salvar e sair" à direita.
+          Row(
             key: _topo,
-            itens: [
-              ItemBreadcrumb(
-                'Anunciar quadra',
-                onTap: _etapa == EtapaAnuncio.dados || _publicando
-                    ? null
-                    : () => _irPara(EtapaAnuncio.dados),
+            children: [
+              Expanded(
+                child: Breadcrumb(
+                  itens: [
+                    ItemBreadcrumb(
+                      'Anunciar quadra',
+                      onTap: _etapa == EtapaAnuncio.dados || _publicando
+                          ? null
+                          : () => _irPara(EtapaAnuncio.dados),
+                    ),
+                    ItemBreadcrumb(_etapa.titulo),
+                  ],
+                ),
               ),
-              ItemBreadcrumb(_etapa.titulo),
+              TextButton(
+                key: const Key('salvar-e-sair-topo'),
+                onPressed: _publicando ? null : _salvarESair,
+                child: const Text('Salvar e sair'),
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -414,10 +462,6 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
   }
 
   Widget _etapaFuncionamento(BuildContext context) {
-    final fechados = [
-      for (final dia in ordemDosDias)
-        if (_janelas[dia] == null) diasDaSemana[dia],
-    ];
     final erro = _erroJanelas;
 
     return Column(
@@ -431,26 +475,15 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
         ),
         const SizedBox(height: AppSpacing.lg),
         EditorJanelas(
-          janelas: _janelas,
-          onChanged: (dia, faixa) => setState(() {
-            _janelas[dia] = faixa;
+          dias: _dias,
+          onChanged: (dia, valor) => setState(() {
+            _dias = [..._dias]..[dia] = valor;
             _erroJanelas = null;
           }),
         ),
         if (erro != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(erro, style: const TextStyle(color: AppColors.required)),
-        ],
-        if (fechados.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.lg),
-          CaixaInfo(
-            titulo: fechados.length == 7
-                ? 'Todos os dias fechados'
-                : '${fechados.join(', ')} · fechado',
-            texto:
-                'Os horários desses dias não serão oferecidos aos jogadores. '
-                'Você pode mudar isso depois.',
-          ),
         ],
         const SizedBox(height: AppSpacing.md),
         Text(
@@ -530,7 +563,7 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
               ),
               RotuloValor(
                 rotulo: 'Funcionamento',
-                valor: resumoFuncionamento(_janelas),
+                valor: resumoFuncionamento(faixasDosDias(_dias)),
               ),
               const RotuloValor(rotulo: 'Reservas', valor: regraDasReservas),
               TextButton(
@@ -563,17 +596,31 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
           onPressed: _publicando ? null : _voltar,
           child: const Text('Voltar'),
         ),
-        const Spacer(),
-        Flexible(
-          child: FilledButton(
-            key: Key(ultima ? 'publicar' : 'continuar'),
-            style: estiloPrincipalCompacto,
-            onPressed: _publicando ? null : _continuar,
-            child: Text(
-              ultima
-                  ? (_publicando ? 'Publicando...' : 'Publicar quadra')
-                  : 'Continuar',
-            ),
+        const SizedBox(width: AppSpacing.sm),
+        // Os dois botões ficam à direita; em tela estreita, quebram a linha.
+        Expanded(
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              OutlinedButton(
+                key: const Key('salvar-e-sair'),
+                style: estiloContornoCompacto,
+                onPressed: _publicando ? null : _salvarESair,
+                child: const Text('Salvar e sair'),
+              ),
+              FilledButton(
+                key: Key(ultima ? 'publicar' : 'continuar'),
+                style: estiloPrincipalCompacto,
+                onPressed: _publicando ? null : _continuar,
+                child: Text(
+                  ultima
+                      ? (_publicando ? 'Publicando...' : 'Publicar quadra')
+                      : 'Continuar',
+                ),
+              ),
+            ],
           ),
         ),
       ],
