@@ -3,27 +3,28 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/layout/breakpoints.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/animacao_modal.dart';
+import 'busca_local.dart';
 import 'filtros_data.dart';
 
-/// Busca escolhida no modal: texto e data (opcional).
-typedef BuscaQuadras = ({String texto, DateTime? data});
+/// Busca escolhida no modal: nome, cidade ou estado e data (opcional).
+typedef BuscaQuadras = ({String texto, String local, DateTime? data});
 
-/// Abre o "Modal de busca" do Figma logo abaixo do topo: nome da quadra, data,
-/// atalhos Hoje/Amanhã e o botão Buscar.
+/// Abre o "Modal de busca" do Figma logo abaixo do topo: cidade ou estado,
+/// nome do estabelecimento, "Usar minha localização", data, atalhos
+/// Hoje/Amanhã e o botão Buscar.
 ///
-/// O Figma também tem a aba "Jogadores" e a busca por cidade; elas ficaram de
-/// fora porque o app não tem contas de jogadores nem vários endereços.
 /// Devolve `null` se a pessoa fechar sem buscar.
 Future<BuscaQuadras?> mostrarModalBusca(
   BuildContext context, {
   required DateTime hoje,
 }) {
-  return showGeneralDialog<BuscaQuadras>(
-    context: context,
-    barrierDismissible: true,
+  return mostrarModalAnimado<BuscaQuadras>(
+    context,
+    entrada: EntradaModal.topo,
     barrierLabel: 'Fechar busca',
     barrierColor: Colors.black26,
-    pageBuilder: (context, _, _) => _ModalBusca(hoje: hoje),
+    builder: (context) => _ModalBusca(hoje: hoje),
   );
 }
 
@@ -38,16 +39,20 @@ class _ModalBusca extends StatefulWidget {
 
 class _ModalBuscaState extends State<_ModalBusca> {
   final _texto = TextEditingController();
+  final _local = TextEditingController();
+  final _focoLocal = FocusNode();
   DateTime? _data;
 
   @override
   void dispose() {
     _texto.dispose();
+    _local.dispose();
+    _focoLocal.dispose();
     super.dispose();
   }
 
-  void _buscar() =>
-      Navigator.of(context).pop((texto: _texto.text.trim(), data: _data));
+  void _buscar() => Navigator.of(context)
+      .pop((texto: _texto.text.trim(), local: _local.text.trim(), data: _data));
 
   @override
   Widget build(BuildContext context) {
@@ -72,8 +77,25 @@ class _ModalBuscaState extends State<_ModalBusca> {
       chave: const Key('data-modal'),
       data: _data,
       hoje: widget.hoje,
-      largura: estreito ? double.infinity : 150,
+      largura: estreito ? double.infinity : 180,
       onData: (data) => setState(() => _data = data),
+    );
+    final campoLocal = CampoLocal(
+      key: const Key('local-modal'),
+      controller: _local,
+      focusNode: _focoLocal,
+      onSubmitted: (_) => _buscar(),
+    );
+    final campoNome = TextField(
+      key: const Key('busca-modal'),
+      controller: _texto,
+      autofocus: true,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => _buscar(),
+      decoration: const InputDecoration(
+        hintText: 'Buscar estabelecimento por nome...',
+        suffixIcon: Icon(Icons.search, size: 20),
+      ),
     );
     final atalhos = AtalhosData(
       hoje: widget.hoje,
@@ -106,17 +128,20 @@ class _ModalBuscaState extends State<_ModalBusca> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextField(
-                    key: const Key('busca-modal'),
-                    controller: _texto,
-                    autofocus: true,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => _buscar(),
-                    decoration: const InputDecoration(
-                      hintText: 'Buscar quadra por nome...',
-                      suffixIcon: Icon(Icons.search, size: 20),
+                  if (estreito) ...[
+                    campoLocal,
+                    const SizedBox(height: AppSpacing.sm),
+                    campoNome,
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(flex: 281, child: campoLocal),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(flex: 338, child: campoNome),
+                      ],
                     ),
-                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  LinkUsarLocalizacao(campoLocal: _focoLocal),
                   const SizedBox(height: AppSpacing.md),
                   if (estreito) ...[
                     atalhos,

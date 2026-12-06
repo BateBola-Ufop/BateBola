@@ -26,19 +26,27 @@ do arquivo **Bate Bola** no Figma.
 | `AppPrimaryButton`, `AppSecondaryButton` | `app_buttons.dart` | Botões da tela |
 | `AppTextField` | `app_text_field.dart` | Campo de texto com rótulo e asterisco de obrigatório |
 | `AppPhoneField` | `app_phone_field.dart` | Celular com DDD, máscara `(00) 00000-0000` |
-| `AppDateField` | `app_date_field.dart` | Campo que abre o seletor de data, em português (exibe dd/MM/aaaa) |
+| `AppDateField` | `app_date_field.dart` | Campo que abre o calendário do Figma logo abaixo dele, em português (exibe dd/MM/aaaa) |
+| `mostrarCalendario`, `CalendarioMes` | `calendario_suspenso.dart` | Calendário do Figma ("Calendar_responsive"): abre colado embaixo do campo ou botão que o chamou, sem escurecer a tela, e só deixa escolher os dias do período. Usado em todos os campos de data |
 | `LoadingView` | `state_views.dart` | Estado de carregamento |
 | `ErrorView` | `state_views.dart` | Estado de erro, com botão "Tentar novamente" (`onRetry`) |
 | `EmptyView` | `state_views.dart` | Estado vazio, com ação opcional |
 | `PageBody` | `lib/core/layout/page_body.dart` | Corpo de página com largura máxima e rolagem |
+| `TituloPagina`, `CaixaInfo`, `CartaoContorno`, `EtiquetaSituacao`, `RotuloValor`, `DuasColunas` | `painel_widgets.dart` | Peças das telas do proprietário (Figma P00–P24): título com subtítulo, caixa azul de aviso, cartão com borda, etiqueta "Publicada"/"Desativada", rótulo e valor, duas colunas que empilham em tela estreita |
+| `Paginacao` | `core/widgets/paginacao.dart` | Setas e números de página do Figma (atual em azul, "..." entre as distantes). Usada na busca de quadras (8 por página) e no relatório de locações (10 por página) |
+| `MenuAvatar` | `lib/core/layout/menu_avatar.dart` | Avatar do topo do proprietário: nome e e-mail da conta, atalhos do painel e "Sair da conta" |
+| `EditorJanelas` | `features/quadras/presentation/widgets/editor_janelas.dart` | Dias e horários de funcionamento, com "Todos os dias" (abre ou fecha a semana) e "Usar horário em todos os dias abertos" |
 
 ## Janelas do Figma
 
 | Componente | Onde fica | Para quê |
 | --- | --- | --- |
+| Animação dos modais | `core/widgets/animacao_modal.dart` (`mostrarModalAnimado`) | Todos os modais abrem com fade e crescendo um pouco (no centro) ou descendo (modal de busca), em 260 ms; com "reduzir movimento" no aparelho, só o fade |
 | Alert Box | `core/widgets/app_alert_box.dart` (`mostrarAlerta`) | Aviso com ícone, título, mensagem, botão principal e "Fechar". Usado nos erros da reserva |
 | Modal Sheet | `core/widgets/app_modal_sheet.dart` (`mostrarModalSheet`) | Janela com título, conteúdo e dois botões. Usada no convite da reserva confirmada |
-| Modal de busca | `features/agendamento/presentation/widgets/modal_busca.dart` | Abre ao tocar na busca do topo: nome, data e atalhos Hoje/Amanhã |
+| Modal de busca | `features/agendamento/presentation/widgets/modal_busca.dart` | Abre ao tocar na busca do topo: cidade ou estado, nome, "Usar minha localização", data e atalhos Hoje/Amanhã |
+| `CampoLocal`, `LinkUsarLocalizacao` | `features/agendamento/presentation/widgets/busca_local.dart` | Campo "Buscar por cidade ou estado..." e o link "Usar minha localização" (abre o aviso do Figma e leva o cursor ao campo de cidade), na tela inicial e no modal |
+| `CamposEndereco`, `ControlesEndereco` | `features/quadras/presentation/widgets/campos_endereco.dart` | Endereço da quadra na ordem do Figma (P04 "Onde a quadra fica?"): CEP e Cidade, Estado (lista com os nomes) e Bairro, Rua / avenida e Número, e Complemento. Usado na etapa "Localização" do anúncio e na edição |
 
 As etapas da reserva (horários, responsável, resumo e confirmada) abrem num
 painel ao lado da lista de quadras; no celular, o painel aparece sozinho.

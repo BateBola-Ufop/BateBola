@@ -12,10 +12,13 @@ Ao criar uma tela nova: registre a rota nos dois arquivos, troque o
 | Endereço | Tela | Task | Situação |
 | --- | --- | --- | --- |
 | `/` | Redireciona para `/quadras` | T09 | Pronta |
-| `/quadras` | Lista de quadras ativas | T62, T25 | Simulada |
+| `/quadras` | Lista de quadras ativas, com busca por cidade ou estado, nome e data. Aceita `?local=...`, `&busca=...` e `&data=aaaa-mm-dd` | T62, T25 | Simulada |
 | `/quadras/:quadraId/horarios` | Painel da quadra ao lado da lista (Figma): faixa de dias e horários livres. Aceita `?data=aaaa-mm-dd` e `&hora=9` | T62, T26 | Simulada |
 | `/reserva` | Painel "Adicionar responsável" (nome e telefone) e "Resumo da reserva" (Figma) | T62, T28 | Simulada |
 | `/confirmacao` | Painel "Reserva confirmada!" (Figma): Google Agenda e convite para os jogadores | T62, T30 | Simulada |
+| `/minhas-reservas` | Minhas reservas: as reservas feitas neste aparelho e a busca pelo telefone (reservas de hoje em diante), com quem confirmou pelo convite e os jogos em que o telefone é convidado, sem login | T72, #73 | Pronta |
+| `/fale-conosco` | Página de contato com acesso ao canal público do projeto | | Pronta |
+| `/convite/:codigo` | Convite da reserva: quadra, horário e confirmados; o amigo confirma presença com nome e telefone | #73 | Pronta |
 | `/proprietario/entrar` | Login do proprietário | T18 | Pronta |
 | `/proprietario/cadastro` | Cadastro do proprietário (nome do espaço, e-mail e senha) | T67 | Pronta |
 
@@ -27,16 +30,24 @@ As telas `/reserva` e `/confirmacao` recebem os dados pela navegação interna;
 se forem abertas direto pelo endereço (ou a página for recarregada), mostram
 uma mensagem e um botão para voltar às quadras.
 
+O botão **Entrar** no cabeçalho e no menu do avatar abre o modal com nome e
+celular. Ele identifica o jogador na sessão atual e abre **Minhas reservas**
+com a busca pelo telefone já iniciada. **Anunciar minha quadra** dá acesso ao
+fluxo do proprietário, que usa e-mail e senha.
+
 ## Proprietário
 
-A proteção por login ainda não existe (`TODO(back-end)` em `app_router.dart`).
+As telas desta área exigem a sessão do proprietário. O roteador encaminha
+quem ainda precisa entrar para `/proprietario/entrar`.
 
 | Endereço | Tela | Task | Situação |
 | --- | --- | --- | --- |
-| `/proprietario/quadras` | Lista as quadras, com nome, descrição e situação | T20 | Simulada |
-| `/proprietario/quadras/nova` | Cadastra uma quadra (nome, descrição e horários por dia da semana) | T21, T23 | Simulada |
-| `/proprietario/quadras/:quadraId/editar` | Edita uma quadra existente | T21, T23 | Simulada |
-| `/proprietario/visao-geral` | Visão geral: números do período e locações por dia da semana | Figma | Pronta |
+| `/proprietario/quadras` | Minhas quadras: cartões com foto, situação (publicada/desativada) e horários; desativar pede confirmação | T20, T22 | Simulada |
+| `/proprietario/anunciar` | Início do anúncio: apresenta as etapas e leva ao formulário | Figma | Pronta |
+| `/proprietario/quadras/nova` | Anúncio em 5 etapas (Figma): dados, localização (endereço completo), foto, funcionamento (com "Todos os dias" e "Usar horário em todos os dias abertos") e revisão | T21, T23 | Simulada |
+| `/proprietario/quadras/:quadraId/editar` | Edita dados, foto, horários de funcionamento e datas bloqueadas | T21, T23 | Simulada |
+| `/proprietario/quadras/:quadraId/:resultado` | Confirmação depois de publicar (`publicada`), salvar (`salva`) ou desativar (`desativada`) | Figma | Pronta |
+| `/proprietario/visao-geral` | Visão geral do ano: reservas, horas, quadras publicadas, ocupação e reservas por mês | Figma | Pronta |
 | `/proprietario/agendamentos` | Lista de agendamentos | T31 | Pronta |
 | `/proprietario/agendamentos/:reservaId` | Detalhes de um agendamento, com botão de WhatsApp | Figma | Pronta |
 | `/proprietario/relatorios` | Relatório por período | T32 | Provisória |

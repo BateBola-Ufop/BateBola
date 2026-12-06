@@ -1,26 +1,27 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../core/layout/page_body.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/data_hora.dart';
-import '../../../../core/widgets/app_buttons.dart';
-import '../../../../core/widgets/app_date_field.dart';
+import '../../../../core/utils/datas.dart';
+import '../../../../core/widgets/painel_widgets.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../agendamento/domain/reserva.dart';
 import '../../../painel/data/agendamentos_proprietario.dart';
+import '../../../painel/presentation/widgets/filtro_quadra.dart';
+import '../../../quadras/domain/quadra.dart';
 import '../../domain/resumo_locacoes.dart';
 
-const _diasCurtos = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-
-/// Visão geral do proprietário: números do período e locações por dia da
-/// semana (tela "Visão geral" do Figma).
+/// "Visão geral" do proprietário (Figma P15): números do ano e reservas por
+/// mês, para todas as quadras ou uma delas.
 class VisaoGeralPage extends StatefulWidget {
-  const VisaoGeralPage({super.key, this.deInicial, this.ateInicial});
+  const VisaoGeralPage({super.key, this.anoInicial});
 
-  /// Período mostrado ao abrir. Padrão: o mês atual inteiro.
-  final DateTime? deInicial;
-  final DateTime? ateInicial;
+  /// Ano mostrado ao abrir. Padrão: o ano atual.
+  final int? anoInicial;
 
   @override
   State<VisaoGeralPage> createState() => _VisaoGeralPageState();
@@ -28,12 +29,12 @@ class VisaoGeralPage extends StatefulWidget {
 
 class _VisaoGeralPageState extends State<VisaoGeralPage> {
   final DateTime _hoje = hojeEmBrasilia();
-  late DateTime _de = widget.deInicial ?? DateTime(_hoje.year, _hoje.month);
-  late DateTime _ate =
-      widget.ateInicial ?? DateTime(_hoje.year, _hoje.month + 1, 0);
+  late int _ano = widget.anoInicial ?? _hoje.year;
+  String? _quadraId;
 
-  String? _erroPeriodo;
-  Future<List<Reserva>>? _reservas;
+  late final Future<List<Quadra>> _quadras = AgendamentosProprietario.atual
+      .buscarQuadras();
+  late Future<(List<Reserva>, List<Quadra>)> _dados;
 
   @override
   void initState() {
@@ -42,181 +43,245 @@ class _VisaoGeralPageState extends State<VisaoGeralPage> {
   }
 
   void _carregar() {
-    if (_ate.isBefore(_de)) {
-      _erroPeriodo = 'A data final deve ser igual ou depois da inicial.';
-      _reservas = null;
-      return;
-    }
-    _erroPeriodo = null;
-    _reservas = AgendamentosProprietario.atual.buscarReservas(
-      de: _de,
-      ate: _ate,
-    );
+    final ano = _ano;
+    final quadraId = _quadraId;
+    _dados = () async {
+      final reservas = await AgendamentosProprietario.atual.buscarReservas(
+        de: DateTime(ano),
+        ate: DateTime(ano, 12, 31),
+        quadraId: quadraId,
+      );
+      final quadras = [
+        for (final quadra in await _quadras)
+          if (quadraId == null || quadra.id == quadraId) quadra,
+      ];
+      return (reservas, quadras);
+    }();
   }
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final primeira = DateTime(_hoje.year - 1, _hoje.month, _hoje.day);
-    final ultima = DateTime(_hoje.year + 1, _hoje.month, _hoje.day);
-    final erro = _erroPeriodo;
+    final anos = {_hoje.year - 1, _hoje.year, _hoje.year + 1, _ano}.toList()
+      ..sort();
 
     return PageBody(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Visão geral',
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          const TituloPagina(
+            titulo: 'Visão geral',
+            subtitulo:
+                'Veja como suas quadras estão sendo utilizadas e acompanhe as '
+                'reservas.',
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text('Como estão as locações no período.', style: text.bodyLarge),
           const SizedBox(height: AppSpacing.lg),
           Wrap(
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.md,
             crossAxisAlignment: WrapCrossAlignment.end,
             children: [
+              SizedBox(width: 280, child: _campoAno(anos)),
               SizedBox(
-                width: 220,
-                child: AppDateField(
-                  key: const Key('visao-de'),
-                  label: 'De',
-                  value: _de,
-                  isRequired: false,
-                  firstDate: primeira,
-                  lastDate: ultima,
-                  onChanged: (data) => setState(() => _de = data),
+                width: 360,
+                child: FiltroQuadra(
+                  quadras: _quadras,
+                  valor: _quadraId,
+                  onChanged: (id) => setState(() => _quadraId = id),
                 ),
               ),
-              SizedBox(
-                width: 220,
-                child: AppDateField(
-                  key: const Key('visao-ate'),
-                  label: 'Até',
-                  value: _ate,
-                  isRequired: false,
-                  firstDate: primeira,
-                  lastDate: ultima,
-                  onChanged: (data) => setState(() => _ate = data),
-                ),
-              ),
-              SizedBox(
-                width: 200,
-                child: AppPrimaryButton(
-                  label: 'Atualizar',
-                  onPressed: () => setState(_carregar),
-                ),
+              OutlinedButton(
+                key: const Key('atualizar'),
+                style: estiloContornoMedio,
+                onPressed: () => setState(_carregar),
+                child: const Text('Atualizar'),
               ),
             ],
           ),
-          if (erro != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(erro, style: const TextStyle(color: AppColors.required)),
-          ],
           const SizedBox(height: AppSpacing.lg),
-          if (_reservas != null)
-            FutureBuilder<List<Reserva>>(
-              future: _reservas,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const LoadingView(message: 'Carregando números...');
-                }
-                if (snapshot.hasError) {
-                  return ErrorView(
-                    message: 'Não foi possível carregar a visão geral.',
-                    onRetry: () => setState(_carregar),
-                  );
-                }
-                return _Painel(
-                  resumo: ResumoLocacoes(snapshot.data ?? const []),
+          FutureBuilder<(List<Reserva>, List<Quadra>)>(
+            future: _dados,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const LoadingView(message: 'Carregando números...');
+              }
+              if (snapshot.hasError) {
+                return ErrorView(
+                  message: 'Não foi possível carregar a visão geral.',
+                  onRetry: () => setState(_carregar),
                 );
-              },
-            ),
+              }
+              final (reservas, quadras) = snapshot.data!;
+              return _Painel(
+                ano: _ano,
+                resumo: ResumoLocacoes(reservas),
+                quadras: quadras,
+              );
+            },
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _campoAno(List<int> anos) {
+    final estilo = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(fontWeight: FontWeight.w600);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            text: 'Período',
+            style: estilo,
+            children: const [
+              TextSpan(
+                text: ' *',
+                style: TextStyle(color: AppColors.required),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        DropdownButtonFormField<int>(
+          key: const Key('filtro-ano'),
+          initialValue: _ano,
+          isExpanded: true,
+          items: [
+            for (final ano in anos)
+              DropdownMenuItem(value: ano, child: Text('$ano')),
+          ],
+          onChanged: (ano) => setState(() => _ano = ano ?? _ano),
+        ),
+      ],
     );
   }
 }
 
 class _Painel extends StatelessWidget {
-  const _Painel({required this.resumo});
+  const _Painel({
+    required this.ano,
+    required this.resumo,
+    required this.quadras,
+  });
 
+  final int ano;
   final ResumoLocacoes resumo;
+  final List<Quadra> quadras;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final hora = resumo.horaMaisProcurada;
+    final publicadas = quadras.where((q) => q.ativa).length;
+    final disponiveis = horasDisponiveisNoAno(quadras, ano);
+    final taxa = disponiveis == 0
+        ? '–'
+        : '${(resumo.total * 100 / disponiveis).round()}%';
+
+    final numeros = [
+      _Numero(
+        key: const Key('numero-reservas'),
+        rotulo: 'Reservas no ano',
+        valor: '${resumo.total}',
+        detalhe: 'reservas realizadas',
+      ),
+      _Numero(
+        key: const Key('numero-horas'),
+        rotulo: 'Horas reservadas',
+        valor: '${resumo.total} h',
+        detalhe: 'em períodos de 1 hora',
+      ),
+      _Numero(
+        key: const Key('numero-quadras'),
+        rotulo: 'Quadras publicadas',
+        valor: '$publicadas',
+        detalhe: 'disponíveis para reserva',
+      ),
+      _Numero(
+        key: const Key('numero-ocupacao'),
+        rotulo: 'Taxa de ocupação',
+        valor: taxa,
+        detalhe: 'das horas disponibilizadas',
+      ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final colunas = constraints.maxWidth >= 900
+                ? 4
+                : (constraints.maxWidth >= 480 ? 2 : 1);
+            final largura =
+                (constraints.maxWidth - AppSpacing.md * (colunas - 1)) /
+                colunas;
+            return Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.md,
+              children: [
+                for (final numero in numeros)
+                  SizedBox(width: largura, child: numero),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        CartaoContorno(
+          child: _GraficoMensal(ano: ano, porMes: resumo.porMes),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
           children: [
-            _Numero(
-              key: const Key('numero-locacoes'),
-              rotulo: 'Locações',
-              valor: '${resumo.total}',
+            FilledButton(
+              key: const Key('ver-agendamentos'),
+              style: estiloPrincipalCompacto,
+              onPressed: () => context.go(AppRoutes.proprietarioAgendamentos),
+              child: const Text('Ver agendamentos'),
             ),
-            _Numero(
-              key: const Key('numero-clientes'),
-              rotulo: 'Clientes',
-              valor: '${resumo.clientes}',
-            ),
-            _Numero(
-              key: const Key('numero-horario'),
-              rotulo: 'Horário mais procurado',
-              valor: hora == null ? '–' : rotuloInicio(hora),
-            ),
-            _Numero(
-              key: const Key('numero-quadra'),
-              rotulo: 'Quadra mais reservada',
-              valor: resumo.quadraMaisReservada ?? '–',
+            OutlinedButton(
+              key: const Key('abrir-relatorio'),
+              style: estiloContornoMedio,
+              onPressed: () => context.go(AppRoutes.proprietarioRelatorios),
+              child: const Text('Abrir relatório'),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xl),
-        Text(
-          'Locações por dia da semana',
-          style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        if (resumo.total == 0)
-          Text('Nenhuma locação neste período.', style: text.bodyLarge)
-        else
-          _Grafico(porDia: resumo.porDiaDaSemana),
       ],
     );
   }
 }
 
 class _Numero extends StatelessWidget {
-  const _Numero({super.key, required this.rotulo, required this.valor});
+  const _Numero({
+    super.key,
+    required this.rotulo,
+    required this.valor,
+    required this.detalhe,
+  });
 
   final String rotulo;
   final String valor;
+  final String detalhe;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Container(
-      width: 220,
+    return CartaoContorno(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radius),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(rotulo, style: text.bodyMedium),
-          const SizedBox(height: AppSpacing.xs),
+          Text(rotulo, style: text.bodyLarge?.copyWith(fontSize: 18)),
+          const SizedBox(height: AppSpacing.md),
           Text(
             valor,
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+            style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            detalhe,
+            style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -224,53 +289,149 @@ class _Numero extends StatelessWidget {
   }
 }
 
-/// Barras simples, sem pacote de gráfico: altura proporcional ao maior dia.
-class _Grafico extends StatelessWidget {
-  const _Grafico({required this.porDia});
+/// "Reservas por mês": barras de janeiro a dezembro com linhas de grade,
+/// sem pacote de gráfico.
+class _GraficoMensal extends StatelessWidget {
+  const _GraficoMensal({required this.ano, required this.porMes});
 
-  final Map<int, int> porDia;
+  final int ano;
+  final Map<int, int> porMes;
 
-  static const _alturaMaxima = 160.0;
+  static const _altura = 180.0;
+
+  /// Passo do eixo: 1, 2, 5, 10, 20, 50... de modo que 4 passos cubram o
+  /// maior mês.
+  int get _passo {
+    final maior = porMes.values.fold(0, (a, b) => a > b ? a : b);
+    var passo = 1;
+    for (var base = 1; ; base *= 10) {
+      for (final fator in const [1, 2, 5]) {
+        passo = base * fator;
+        if (passo * 4 >= maior) return passo;
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final maior = porDia.values.fold(0, (a, b) => a > b ? a : b);
+    final eixo = text.bodyMedium?.copyWith(color: AppColors.textSecondary);
+    final passo = _passo;
+    final topo = passo * 4;
 
-    return SizedBox(
-      height: _alturaMaxima + 56,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var dia = 0; dia < 7; dia++)
-            SizedBox(
-              width: 56,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text('Reservas por mês', style: text.titleLarge),
                   Text(
-                    '${porDia[dia] ?? 0}',
-                    key: ValueKey('barra-$dia'),
-                    style: text.bodySmall,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Container(
-                    width: 32,
-                    height: maior == 0
-                        ? 0
-                        : _alturaMaxima * (porDia[dia] ?? 0) / maior,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(4),
+                    'Quantidade de reservas · $ano',
+                    style: text.bodyMedium?.copyWith(
+                      color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(_diasCurtos[dia], style: text.bodySmall),
                 ],
               ),
             ),
-        ],
-      ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primaryHover,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Text('Reservas', style: text.bodySmall),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        SizedBox(
+          height: _altura + 10 + 28,
+          child: Stack(
+            children: [
+              // Valor e linha de grade de cada passo, de cima (topo) a baixo (0).
+              for (var i = 0; i <= 4; i++)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 10 + _altura * i / 4 - 10,
+                  height: 20,
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 32,
+                        child: Text('${topo - passo * i}', style: eixo),
+                      ),
+                      Expanded(
+                        child: Container(height: 1, color: AppColors.divider),
+                      ),
+                    ],
+                  ),
+                ),
+              Positioned(
+                left: 32,
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var mes = 1; mes <= 12; mes++)
+                      Expanded(child: _barra(context, mes, topo)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _barra(BuildContext context, int mes, int topo) {
+    final quantidade = porMes[mes] ?? 0;
+    final rotulo = Theme.of(context).textTheme.bodyMedium;
+    return Column(
+      children: [
+        SizedBox(
+          height: _altura + 10,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Tooltip(
+              message:
+                  '${Datas.mesCurto(mes)}: $quantidade '
+                  '${quantidade == 1 ? 'reserva' : 'reservas'}',
+              child: Container(
+                key: ValueKey('barra-mes-$mes'),
+                width: 32,
+                height: _altura * quantidade / topo,
+                decoration: const BoxDecoration(
+                  color: AppColors.primaryHover,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        // Em tela estreita o rótulo encolhe em vez de quebrar a linha.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(Datas.mesCurto(mes), style: rotulo, maxLines: 1),
+        ),
+      ],
     );
   }
 }

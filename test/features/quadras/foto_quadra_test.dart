@@ -5,10 +5,12 @@ import 'package:batebola/core/utils/arquivo/escolher_imagem.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
 import 'package:batebola/features/auth/data/autenticacao.dart';
 import 'package:batebola/features/quadras/domain/quadra.dart';
-import 'package:batebola/features/quadras/presentation/pages/formulario_quadra_page.dart';
+import 'package:batebola/features/quadras/presentation/widgets/campo_foto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'preencher_endereco.dart';
 
 /// PNG de 1x1 pixel.
 final _png = base64Decode(
@@ -37,7 +39,7 @@ Future<void> _tocar(WidgetTester tester, Finder alvo) async {
 
 /// O seletor de imagem devolve [imagem] (no teste não há navegador).
 void _escolherComo(ImagemEscolhida? imagem) {
-  FormularioQuadraPage.escolherFoto = () async => imagem;
+  EstadoFoto.escolher = () async => imagem;
 }
 
 void main() {
@@ -50,7 +52,7 @@ void main() {
   tearDown(() {
     DadosSimulados.reiniciar();
     Autenticacao.atual = AutenticacaoSimulada();
-    FormularioQuadraPage.escolherFoto = escolherImagem;
+    EstadoFoto.escolher = escolherImagem;
   });
 
   testWidgets('cadastrar quadra com foto: a foto aparece para o cliente', (
@@ -62,17 +64,25 @@ void main() {
     await _abrirApp(tester);
     await _irPara(tester, '/proprietario/quadras/nova');
 
+    await tester.enterText(find.byType(TextFormField).at(0), 'Quadra Nova');
+    await _tocar(tester, find.byKey(const Key('continuar')));
+    await preencherEndereco(tester);
+    await _tocar(tester, find.byKey(const Key('continuar')));
+
+    // Etapa "Fotos".
     expect(find.text('Sem foto: os clientes veem a foto padrão.'), findsOne);
     await _tocar(tester, find.byKey(const Key('escolher-foto')));
 
     expect(find.byKey(const Key('previa-foto-nova')), findsOneWidget);
     expect(find.text('Trocar foto'), findsOneWidget);
+    expect(find.text('Foto de capa'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextFormField).at(0), 'Quadra Nova');
-    await tester.ensureVisible(find.byKey(const ValueKey('dia-2')));
-    await tester.tap(find.byKey(const ValueKey('dia-2')));
-    await tester.pump();
-    await _tocar(tester, find.text('Salvar'));
+    await _tocar(tester, find.byKey(const Key('continuar')));
+    await _tocar(tester, find.byKey(const ValueKey('dia-2')));
+    await _tocar(tester, find.byKey(const Key('continuar')));
+    // A revisão mostra a foto nova.
+    expect(find.byKey(const Key('previa-foto-nova')), findsOneWidget);
+    await _tocar(tester, find.byKey(const Key('publicar')));
 
     final quadra = DadosSimulados.todasQuadras().firstWhere(
       (q) => q.nome == 'Quadra Nova',
@@ -93,7 +103,7 @@ void main() {
       ImagemEscolhida(nome: 'quadra.gif', tipo: 'image/gif', bytes: _png),
     );
     await _abrirApp(tester);
-    await _irPara(tester, '/proprietario/quadras/nova');
+    await _irPara(tester, '/proprietario/quadras/1/editar');
 
     await _tocar(tester, find.byKey(const Key('escolher-foto')));
 
@@ -114,7 +124,7 @@ void main() {
 
     await _tocar(tester, find.byKey(const Key('remover-foto')));
     expect(find.text('Sem foto: os clientes veem a foto padrão.'), findsOne);
-    await _tocar(tester, find.text('Salvar'));
+    await _tocar(tester, find.byKey(const Key('salvar')));
 
     expect(DadosSimulados.quadraPorId('1')!.fotoUrl, isNull);
   });
@@ -132,7 +142,7 @@ void main() {
     await _irPara(tester, '/proprietario/quadras/1/editar');
 
     await tester.enterText(find.byType(TextFormField).at(1), 'Saibro novo');
-    await _tocar(tester, find.text('Salvar'));
+    await _tocar(tester, find.byKey(const Key('salvar')));
 
     final quadra = DadosSimulados.quadraPorId('1')!;
     expect(quadra.descricao, 'Saibro novo');

@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/datas.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/calendario_suspenso.dart';
 import '../../../../core/widgets/foto_quadra.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../quadras/domain/quadra.dart';
@@ -152,6 +153,32 @@ class _HorariosPageState extends State<HorariosPage> {
                   Text(quadra.nome, style: text.titleLarge),
                   if (quadra.descricao.isNotEmpty)
                     Text(quadra.descricao, style: text.bodyLarge),
+                  if (quadra.endereco.completo.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      key: const Key('endereco-painel'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Icon(
+                            Icons.location_on_outlined,
+                            size: 16,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            quadra.endereco.completo,
+                            style: text.bodyMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -279,6 +306,19 @@ class _FaixaDiasState extends State<_FaixaDias> {
   /// Quantos dias cabem na faixa (calculado no último build).
   int _visiveis = 10;
 
+  /// Pede para a faixa mostrar o dia escolhido no próximo build. Vale ao
+  /// abrir e quando o dia muda (toque num dia ou no calendário); as setas não
+  /// mexem nele, para a faixa poder andar sem voltar para o dia escolhido.
+  bool _irParaEscolhido = true;
+
+  @override
+  void didUpdateWidget(_FaixaDias antigo) {
+    super.didUpdateWidget(antigo);
+    if (!DateUtils.isSameDay(antigo.data, widget.data)) {
+      _irParaEscolhido = true;
+    }
+  }
+
   DateTime _somar(DateTime dia, int dias) =>
       DateTime(dia.year, dia.month, dia.day + dias);
 
@@ -301,12 +341,13 @@ class _FaixaDiasState extends State<_FaixaDias> {
     if (data.isBefore(_inicio) || data.isAfter(fim)) _inicio = _limitar(data);
   }
 
-  Future<void> _abrirCalendario() async {
-    final escolhida = await showDatePicker(
-      context: context,
-      initialDate: widget.data,
-      firstDate: widget.primeiro,
-      lastDate: widget.ultimo,
+  /// Calendário do Figma, aberto logo abaixo do botão do mês ([ancora]).
+  Future<void> _abrirCalendario(BuildContext ancora) async {
+    final escolhida = await mostrarCalendario(
+      ancora,
+      selecionada: widget.data,
+      primeiro: widget.primeiro,
+      ultimo: widget.ultimo,
     );
     if (escolhida != null) widget.onData(escolhida);
   }
@@ -317,11 +358,19 @@ class _FaixaDiasState extends State<_FaixaDias> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        _visiveis = math.max(
+        final visiveis = math.max(
           5,
           math.min(10, (constraints.maxWidth / 52).floor()),
         );
-        _mostrarEscolhido();
+        if (visiveis != _visiveis) {
+          // A largura mudou: a faixa continua dentro do período.
+          _visiveis = visiveis;
+          _inicio = _limitar(_inicio);
+        }
+        if (_irParaEscolhido) {
+          _irParaEscolhido = false;
+          _mostrarEscolhido();
+        }
         final podeVoltar = _inicio.isAfter(widget.primeiro);
         final podeAvancar = _inicio.isBefore(_inicioMaximo);
 
@@ -342,15 +391,17 @@ class _FaixaDiasState extends State<_FaixaDias> {
                 ),
                 Expanded(
                   child: Center(
-                    child: TextButton.icon(
-                      key: const Key('mes-calendario'),
-                      onPressed: _abrirCalendario,
-                      iconAlignment: IconAlignment.end,
-                      icon: const Icon(Icons.keyboard_arrow_down, size: 20),
-                      label: Text(Datas.mesAno(widget.data)),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.primaryDark,
-                        textStyle: text.titleMedium,
+                    child: Builder(
+                      builder: (ancora) => TextButton.icon(
+                        key: const Key('mes-calendario'),
+                        onPressed: () => _abrirCalendario(ancora),
+                        iconAlignment: IconAlignment.end,
+                        icon: const Icon(Icons.keyboard_arrow_down, size: 20),
+                        label: Text(Datas.mesAno(widget.data)),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.primaryDark,
+                          textStyle: text.titleMedium,
+                        ),
                       ),
                     ),
                   ),

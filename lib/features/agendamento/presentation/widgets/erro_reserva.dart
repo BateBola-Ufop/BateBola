@@ -17,6 +17,8 @@ Future<AcaoErroReserva> mostrarErroReserva(
   final titulo = switch (codigo) {
     CodigoErroAgendamento.limiteDiario => 'Limite diário atingido',
     CodigoErroAgendamento.horarioOcupado => 'Horário indisponível',
+    CodigoErroAgendamento.quadraBloqueadaData =>
+      'Quadra indisponível nesta data',
     CodigoErroAgendamento.dadosObrigatorios => 'Confira seus dados',
     _ => 'Não foi possível reservar',
   };

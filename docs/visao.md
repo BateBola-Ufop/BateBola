@@ -25,6 +25,8 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | P11 | A reserva pode ser feita com até 30 dias de antecedência |
 | P12 | O nome do cliente tem nome e sobrenome (ao menos um espaço, de 5 a 120 caracteres) |
 | P13 | Quadra com histórico de reservas não é excluída, só desativada; desativada, some da lista do cliente |
+| P14 | O cliente consulta as próprias reservas sem login, só pelo telefone, em qualquer aparelho; as feitas no aparelho também ficam guardadas nele (mudança #121). A busca mostra só as reservas de hoje em diante; o risco de alguém consultar o telefone de outra pessoa foi aceito pela PM (R7, LGPD) |
+| P15 | Cada reserva tem um link de convite (`/convite/<código da reserva>`). Quem recebe confirma presença com nome e telefone, sem login; cabem até 3 amigos (com quem reservou, 4 jogadores). O link mostra só o primeiro nome das pessoas. O convidado vê os jogos confirmados em Minhas reservas, com o próprio telefone (mudança #73) |
 
 ## Restrições
 
@@ -36,7 +38,7 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | R4 | Orçamento limitado: ferramentas gratuitas sempre que possível |
 | R5 | O cliente não cria conta; informa só nome completo e telefone |
 | R6 | Cada reserva tem 1 hora; no máximo 2 horários por dia por cliente |
-| R7 | Só nome e telefone do cliente são coletados (LGPD) |
+| R7 | Só nome e telefone do cliente, e dos amigos que confirmam presença pelo convite, são coletados (LGPD) |
 | R8 | Código no GitHub, com link no relatório final |
 
 ## Requisitos funcionais
@@ -55,6 +57,8 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | RF10 | Consultar as reservas, com filtro por data e por quadra | Proprietário |
 | RF11 | Relatório de locações por período, com quadra, data, horário, nome e telefone | Proprietário |
 | RF12 | Cadastro do proprietário pelo site (nome do espaço, e-mail e senha), com acesso só às próprias quadras e reservas (mudança #112) | Proprietário |
+| RF13 | Consultar as próprias reservas sem login (Minhas reservas): as do aparelho e, em qualquer aparelho, pelo telefone (mudança #121) | Cliente |
+| RF14 | Convidar amigos pelo link da reserva: o amigo confirma presença com nome e telefone, quem reservou vê os confirmados em Minhas reservas, e o convidado vê ali os jogos em que confirmou presença (mudança #73) | Cliente |
 
 ## Histórias de usuário (escopo desta versão)
 
@@ -72,8 +76,11 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | HU10 | proprietário | gerar um relatório das locações de um período | saber quem alugou cada quadra | #50 |
 | HU41 | proprietário | criar minha conta pelo site, informando o nome do meu espaço | começar a usar o sistema sem depender da equipe | #114 |
 | HU42 | proprietário | ver e gerenciar só as minhas quadras e reservas | proteger os dados dos meus clientes | #113, #115 |
+| HU43 | cliente | ver as reservas que fiz, sem criar conta | lembrar onde e quando vou jogar | #122, #123 |
+| HU44 | cliente | mandar um link para meus amigos confirmarem que vão jogar | saber quem vai | #73 |
+| HU45 | convidado | ver os jogos em que confirmei presença, com o meu telefone | lembrar onde e quando vou jogar | #73 |
 
-Os critérios de aceitação de cada história estão nas issues. As histórias HU11 a HU40 (administrador, pagamento, convites, avaliações, limpeza, manutenção e check-in) estão fora do escopo e ficam registradas na issue #71. HU41 e HU42 entraram pela mudança #112 (cadastro do proprietário).
+Os critérios de aceitação de cada história estão nas issues. As histórias HU11 a HU40 (administrador, pagamento, convites, avaliações, limpeza, manutenção e check-in) estão fora do escopo e ficam registradas na issue #71. HU41 e HU42 entraram pela mudança #112 (cadastro do proprietário), HU43 pela mudança #121 (Minhas reservas) e HU44 e HU45 pela mudança #73 (convite).
 
 ## Cenários de teste
 
@@ -89,6 +96,9 @@ Os critérios de aceitação de cada história estão nas issues. As histórias 
 | CT08 | Relatório do período lista as locações e o total, sem reservas de fora | HU10 |
 | CT09 | Cadastro com nome do espaço, e-mail e senha cria a conta e abre o painel; e-mail já usado é recusado | HU41 |
 | CT10 | Um proprietário não vê as quadras nem as reservas de outro; o cliente vê as quadras dos dois, com o nome do espaço | HU42 |
+| CT11 | A reserva feita aparece em Minhas reservas no mesmo aparelho; em outro, a busca pelo telefone traz as reservas de hoje em diante, e um telefone sem reservas mostra aviso | HU43 |
+| CT12 | O amigo abre o link do convite, confirma presença com nome e telefone, e aparece para quem reservou em Minhas reservas; telefone repetido, jogo completo (3 amigos) ou já começado são recusados | HU44 |
+| CT13 | O convidado que confirmou presença busca o próprio telefone em Minhas reservas e vê o jogo, com o nome de quem reservou e o link para ver quem vai jogar; jogo que já passou não aparece | HU45 |
 
 O texto completo de cada cenário (Dado/Quando/Então) está nas issues das histórias.
 

@@ -5,9 +5,11 @@ import 'package:batebola/features/quadras/domain/quadra.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Widget _pagina({String busca = ''}) => MaterialApp(
+Widget _pagina({String busca = '', DateTime? data}) => MaterialApp(
   theme: AppTheme.light,
-  home: Scaffold(body: ListaQuadrasPage(buscaInicial: busca)),
+  home: Scaffold(
+    body: ListaQuadrasPage(buscaInicial: busca, dataInicial: data),
+  ),
 );
 
 List<Quadra> _quadras(int n) => [
@@ -80,6 +82,25 @@ void main() {
     expect(find.text('Quadra 1'), findsOneWidget);
     expect(find.text('Quadra 3'), findsOneWidget);
     expect(find.text('Quadra 4'), findsNothing);
+  });
+
+  testWidgets('data escolhida omite quadras bloqueadas apenas naquele dia', (
+    tester,
+  ) async {
+    final data = DateTime(2026, 12, 2);
+    DadosSimulados.agora = () => DateTime(2026, 12, 1, 9);
+    DadosSimulados.bloquearData(id: '1', data: data);
+
+    await tester.pumpWidget(_pagina(data: data));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quadra 1'), findsNothing);
+    expect(find.text('Quadra 3'), findsOneWidget);
+
+    await tester.pumpWidget(_pagina(data: DateTime(2026, 12, 3)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quadra 1'), findsOneWidget);
   });
 
   testWidgets('mostra "Carregando quadras..." enquanto busca', (tester) async {

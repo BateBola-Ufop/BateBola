@@ -9,6 +9,9 @@ class AppRoutes {
   static const horarios = '/quadras/:quadraId/horarios';
   static const reserva = '/reserva';
   static const confirmacao = '/confirmacao';
+  static const minhasReservas = '/minhas-reservas';
+  static const faleConosco = '/fale-conosco';
+  static const convite = '/convite/:codigo';
 
   // Proprietário
   static const proprietarioEntrar = '/proprietario/entrar';
@@ -17,17 +20,29 @@ class AppRoutes {
   static const proprietarioQuadraNova = '/proprietario/quadras/nova';
   static const proprietarioQuadraEditar =
       '/proprietario/quadras/:quadraId/editar';
+  static const proprietarioAnunciar = '/proprietario/anunciar';
+
+  /// Resultado de uma ação na quadra (Figma: "Quadra publicada", "Alterações
+  /// salvas", "Quadra desativada"); ver [ResultadoQuadra].
+  static const proprietarioQuadraResultado =
+      '/proprietario/quadras/:quadraId/:resultado';
   static const proprietarioVisaoGeral = '/proprietario/visao-geral';
   static const proprietarioAgendamentos = '/proprietario/agendamentos';
   static const proprietarioAgendamento =
       '/proprietario/agendamentos/:reservaId';
   static const proprietarioRelatorios = '/proprietario/relatorios';
 
-  /// Endereço da lista de quadras já filtrada pela busca do topo: texto e,
-  /// se houver, a data (`?busca=...&data=aaaa-mm-dd`).
-  static String quadrasComBusca(String busca, {DateTime? data}) {
+  /// Endereço da lista de quadras já filtrada pela busca do topo: texto,
+  /// cidade ou estado e, se houver, a data
+  /// (`?busca=...&local=...&data=aaaa-mm-dd`).
+  static String quadrasComBusca(
+    String busca, {
+    String local = '',
+    DateTime? data,
+  }) {
     final query = {
       if (busca.isNotEmpty) 'busca': busca,
+      if (local.isNotEmpty) 'local': local,
       if (data != null) 'data': _isoData(data),
     };
     return query.isEmpty
@@ -77,6 +92,9 @@ class AppRoutes {
     ).toString();
   }
 
+  /// Endereço do convite de uma reserva (preenche o :codigo).
+  static String conviteDaReserva(String codigo) => '/convite/$codigo';
+
   /// Endereço dos detalhes de um agendamento (preenche o :reservaId).
   static String detalhesDoAgendamento(String reservaId) =>
       '/proprietario/agendamentos/$reservaId';
@@ -84,4 +102,8 @@ class AppRoutes {
   /// Endereço para editar uma quadra (preenche o :quadraId).
   static String editarQuadra(String quadraId) =>
       '/proprietario/quadras/$quadraId/editar';
+
+  /// Endereço da tela de resultado de uma ação na quadra.
+  static String resultadoDaQuadra(String quadraId, String resultado) =>
+      '/proprietario/quadras/$quadraId/$resultado';
 }

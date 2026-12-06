@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import '../../../core/utils/data_hora.dart';
 import '../../quadras/domain/quadra.dart';
 import '../domain/agendamento_erro.dart';
+import '../domain/convite.dart';
 import '../domain/reserva.dart';
 
 /// Reserva do seed (docs/db/seed_v1.md). [dias] conta a partir da segunda-feira
@@ -37,6 +40,15 @@ class DadosSimulados {
       id: '1',
       nome: 'Quadra 1',
       descricao: 'Saibro, coberta',
+      endereco: Endereco(
+        rua: 'Rua das Quadras',
+        numero: '120',
+        complemento: 'Entrada pela portaria principal',
+        bairro: 'Centro',
+        cidade: 'Ouro Preto',
+        uf: 'MG',
+        cep: '35400000',
+      ),
       janelas: [
         JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
         JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
@@ -51,6 +63,14 @@ class DadosSimulados {
       id: '3',
       nome: 'Quadra 3',
       descricao: 'Rápida, descoberta',
+      endereco: Endereco(
+        rua: 'Avenida Wilson Alvarenga',
+        numero: '850',
+        bairro: 'Novo Horizonte',
+        cidade: 'João Monlevade',
+        uf: 'MG',
+        cep: '35930060',
+      ),
       janelas: [
         JanelaFuncionamento(diaSemana: 1, horaInicio: 8, horaFim: 18),
         JanelaFuncionamento(diaSemana: 2, horaInicio: 8, horaFim: 18),
@@ -60,7 +80,20 @@ class DadosSimulados {
       ],
     ),
     // Desativada: serve para mostrar que ela não aparece para o cliente.
-    Quadra(id: '4', nome: 'Quadra 4', descricao: 'Em manutenção', ativa: false),
+    Quadra(
+      id: '4',
+      nome: 'Quadra 4',
+      descricao: 'Em manutenção',
+      ativa: false,
+      endereco: Endereco(
+        rua: 'Rua das Quadras',
+        numero: '200',
+        bairro: 'Centro',
+        cidade: 'Ouro Preto',
+        uf: 'MG',
+        cep: '35400000',
+      ),
+    ),
   ];
 
   /// Até quantos dias à frente é possível agendar.
@@ -132,6 +165,8 @@ class DadosSimulados {
   static bool simularFalha = false;
 
   static final List<Reserva> _reservas = [];
+  static final List<Reserva> _reservasArquivadas = [];
+  static final Map<String, Set<DateTime>> _datasBloqueadas = {};
   static int _contador = 0;
 
   /// Próximo id de quadra cadastrada no painel (as do seed vão até 4).
@@ -140,6 +175,9 @@ class DadosSimulados {
   /// Volta ao estado inicial (só para testes).
   static void reiniciar() {
     _reservas.clear();
+    _reservasArquivadas.clear();
+    _datasBloqueadas.clear();
+    _convidados.clear();
     quadras = List.of(_quadrasIniciais);
     _contador = 0;
     _contadorQuadras = 4;
@@ -155,21 +193,22 @@ class DadosSimulados {
   static List<Quadra> todasQuadras() => List.unmodifiable(quadras);
 
   /// Só as quadras ativas aparecem para o cliente.
-  static List<Quadra> quadrasAtivas() => [
+  static List<Quadra> quadrasAtivas({DateTime? data}) => [
     for (final quadra in quadras)
-      if (quadra.ativa) quadra,
+      if (quadra.ativa && (data == null || !dataBloqueada(quadra.id, data)))
+        quadra,
   ];
 
   /// Versão assíncrona de [quadrasAtivas], como será a leitura no banco: demora
   /// um pouco e pode falhar.
-  static Future<List<Quadra>> buscarQuadrasAtivas() async {
+  static Future<List<Quadra>> buscarQuadrasAtivas({DateTime? data}) async {
     if (atraso != Duration.zero) {
       await Future<void>.delayed(atraso);
     }
     if (simularFalha) {
       throw Exception('Falha simulada ao buscar as quadras.');
     }
-    return quadrasAtivas();
+    return quadrasAtivas(data: data);
   }
 
   static Quadra? quadraPorId(String id) {
@@ -197,6 +236,7 @@ class DadosSimulados {
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     String? fotoUrl,
+    Endereco endereco = const Endereco(),
   }) {
     final quadra = Quadra(
       id: '${++_contadorQuadras}',
@@ -204,6 +244,7 @@ class DadosSimulados {
       descricao: descricao,
       janelas: janelas,
       fotoUrl: fotoUrl,
+      endereco: endereco.limpo(),
     );
     quadras.add(quadra);
     return quadra;
@@ -218,16 +259,16 @@ class DadosSimulados {
     required List<JanelaFuncionamento> janelas,
     String? fotoUrl,
     bool removerFoto = false,
+    Endereco? endereco,
   }) {
     final indice = quadras.indexWhere((quadra) => quadra.id == id);
-    final atual = quadras[indice];
-    final editada = Quadra(
-      id: atual.id,
+    final editada = quadras[indice].copiar(
       nome: nome,
       descricao: descricao,
-      ativa: atual.ativa,
       janelas: janelas,
-      fotoUrl: fotoUrl ?? (removerFoto ? null : atual.fotoUrl),
+      fotoUrl: fotoUrl,
+      removerFoto: removerFoto,
+      endereco: endereco?.limpo(),
     );
     quadras[indice] = editada;
     return editada;
@@ -237,22 +278,51 @@ class DadosSimulados {
   /// do cliente; as reservas já feitas não são alteradas.
   static Quadra alterarSituacao({required String id, required bool ativa}) {
     final indice = quadras.indexWhere((quadra) => quadra.id == id);
-    final atual = quadras[indice];
-    final alterada = Quadra(
-      id: atual.id,
-      nome: atual.nome,
-      descricao: atual.descricao,
-      ativa: ativa,
-      janelas: atual.janelas,
-      fotoUrl: atual.fotoUrl,
-    );
+    final alterada = quadras[indice].copiar(ativa: ativa);
     quadras[indice] = alterada;
     return alterada;
   }
 
+  /// Remove uma quadra da lista simulada, preservando as reservas existentes.
+  static void removerQuadra(String id) {
+    _reservasArquivadas.addAll(
+      _reservasDoSeed().where((reserva) => reserva.horario.quadra.id == id),
+    );
+    quadras.removeWhere((quadra) => quadra.id == id);
+  }
+
+  /// Conta reservas da quadra a partir de hoje, inclusive, no horário local.
+  static int contarReservasFuturas(String id) {
+    final hojeData = hoje();
+    return _todasAsReservas()
+        .where(
+          (reserva) =>
+              reserva.horario.quadra.id == id &&
+              !reserva.horario.data.isBefore(hojeData),
+        )
+        .length;
+  }
+
+  /// Datas em que a quadra está fechada para novas reservas.
+  static List<DateTime> datasBloqueadas(String id) =>
+      [...(_datasBloqueadas[id] ?? const <DateTime>{})]..sort();
+
+  /// Bloqueia o dia inteiro sem cancelar reservas já feitas.
+  static void bloquearData({required String id, required DateTime data}) {
+    _datasBloqueadas.putIfAbsent(id, () => <DateTime>{}).add(_soData(data));
+  }
+
+  /// Reabre a quadra para novas reservas nessa data.
+  static void desbloquearData({required String id, required DateTime data}) {
+    _datasBloqueadas[id]?.remove(_soData(data));
+  }
+
+  static bool dataBloqueada(String id, DateTime data) =>
+      _datasBloqueadas[id]?.contains(_soData(data)) ?? false;
+
   /// Horas livres (início de cada horário de 1 hora) da quadra na data.
   static List<int> horariosLivres(Quadra quadra, DateTime data) {
-    if (!quadra.ativa) return const [];
+    if (!quadra.ativa || dataBloqueada(quadra.id, data)) return const [];
     final dia = _soData(data);
     return [
       for (final hora in _horasDeFuncionamento(quadra, dia))
@@ -327,6 +397,12 @@ class DadosSimulados {
         'Esta quadra não está disponível para agendamento.',
       );
     }
+    if (dataBloqueada(quadra.id, dia)) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.quadraBloqueadaData,
+        'Esta quadra está bloqueada para novas reservas nesta data.',
+      );
+    }
     if (!_horasDeFuncionamento(quadra, dia).contains(hora)) {
       throw const AgendamentoException(
         CodigoErroAgendamento.foraDaDisponibilidade,
@@ -367,9 +443,149 @@ class DadosSimulados {
       horario: HorarioEscolhido(quadra: quadra, data: dia, hora: hora),
       nomeCliente: nomeLimpo,
       telefone: digitos,
+      codigo: gerarCodigoReserva(),
     );
     _reservas.add(reserva);
     return reserva;
+  }
+
+  /// Convidados de cada reserva (id da reserva → nome e telefone).
+  static final Map<String, List<({String nome, String telefone})>> _convidados =
+      {};
+
+  static Reserva? _reservaDoCodigo(String codigo) {
+    final procurado = normalizarCodigoReserva(codigo);
+    if (procurado.isEmpty) return null;
+    for (final reserva in _todasAsReservas()) {
+      if (reserva.codigo == procurado) return reserva;
+    }
+    return null;
+  }
+
+  /// O convite da reserva com o [codigo], ou `null`.
+  static Convite? verConvite(String codigo) {
+    final reserva = _reservaDoCodigo(codigo);
+    if (reserva == null) return null;
+    final lista = _convidados[reserva.id] ?? const [];
+    return Convite(
+      codigo: reserva.codigo,
+      quadraNome: reserva.horario.quadra.nome,
+      nomeEspaco: reserva.horario.quadra.nomeEspaco,
+      data: reserva.horario.data,
+      hora: reserva.horario.hora,
+      responsavel: primeiroNome(reserva.nomeCliente),
+      convidados: [for (final c in lista) primeiroNome(c.nome)],
+      vagas: maxConvidados - lista.length,
+      encerrado: jogoComecou(reserva, agora()),
+    );
+  }
+
+  /// Confirma presença no convite, com as mesmas regras de
+  /// `entrar_no_convite` no banco.
+  static Future<void> entrarNoConvite({
+    required String codigo,
+    required String nome,
+    required String telefone,
+  }) async {
+    await Future<void>.delayed(atraso);
+    final nomeLimpo = nome.trim();
+    var digitos = telefone.replaceAll(RegExp(r'\D'), '');
+    if ((digitos.length == 12 || digitos.length == 13) &&
+        digitos.startsWith('55')) {
+      digitos = digitos.substring(2);
+    }
+    if (nomeLimpo.length < 2 ||
+        nomeLimpo.length > 120 ||
+        !RegExp(r'^\d{10,11}$').hasMatch(digitos)) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.dadosObrigatorios,
+        'Informe seu nome e um telefone válido, com DDD.',
+      );
+    }
+    final reserva = _reservaDoCodigo(codigo);
+    if (reserva == null) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.conviteInvalido,
+        'Convite não encontrado. Confira o link.',
+      );
+    }
+    if (jogoComecou(reserva, agora())) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.conviteEncerrado,
+        'Este jogo já começou ou já passou.',
+      );
+    }
+    final lista = _convidados.putIfAbsent(reserva.id, () => []);
+    if (reserva.telefone == digitos ||
+        lista.any((c) => c.telefone == digitos)) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.jaConfirmado,
+        'Este telefone já está confirmado neste jogo.',
+      );
+    }
+    if (lista.length >= maxConvidados) {
+      throw const AgendamentoException(
+        CodigoErroAgendamento.conviteLotado,
+        'O jogo já está completo.',
+      );
+    }
+    lista.add((nome: nomeLimpo, telefone: digitos));
+  }
+
+  /// Nome completo dos convidados de cada reserva do telefone, de hoje em
+  /// diante (Minhas reservas).
+  static Map<String, List<String>> convidadosDoTelefone(String telefone) => {
+    for (final reserva in consultarReservas(telefone: telefone))
+      if (_convidados[reserva.id] case final lista? when lista.isNotEmpty)
+        reserva.id: [for (final c in lista) c.nome],
+  };
+
+  /// Jogos de hoje em diante em que o telefone confirmou presença como
+  /// convidado. O nome em cada reserva é o primeiro nome de quem reservou.
+  static List<Reserva> reservasComoConvidado(String telefone) {
+    var digitos = telefone.replaceAll(RegExp(r'\D'), '');
+    if ((digitos.length == 12 || digitos.length == 13) &&
+        digitos.startsWith('55')) {
+      digitos = digitos.substring(2);
+    }
+    final hojeData = hoje();
+    return [
+      for (final reserva in _todasAsReservas())
+        if (!reserva.horario.data.isBefore(hojeData) &&
+            (_convidados[reserva.id] ?? const []).any(
+              (c) => c.telefone == digitos,
+            ))
+          Reserva(
+            id: reserva.id,
+            codigo: reserva.codigo,
+            horario: reserva.horario,
+            nomeCliente: primeiroNome(reserva.nomeCliente),
+            telefone: digitos,
+          ),
+    ]..sort((a, b) {
+      final porData = a.horario.data.compareTo(b.horario.data);
+      return porData != 0 ? porData : a.horario.hora.compareTo(b.horario.hora);
+    });
+  }
+
+  /// Reservas do telefone de hoje em diante, em ordem (Minhas reservas).
+  static List<Reserva> consultarReservas({required String telefone}) {
+    final digitos = telefone.replaceAll(RegExp(r'\D'), '');
+    final numero =
+        (digitos.length == 12 || digitos.length == 13) &&
+            digitos.startsWith('55')
+        ? digitos.substring(2)
+        : digitos;
+    final hojeData = hoje();
+    return [
+      for (final reserva in _todasAsReservas())
+        if (reserva.telefone == numero &&
+            !reserva.horario.data.isBefore(hojeData))
+          reserva,
+    ]..sort((a, b) {
+      final porData = a.horario.data.compareTo(b.horario.data);
+      return porData != 0 ? porData : a.horario.hora.compareTo(b.horario.hora);
+    });
   }
 
   static DateTime _soData(DateTime data) =>
@@ -403,12 +619,18 @@ class DadosSimulados {
             ),
             nomeCliente: item.nome,
             telefone: item.telefone,
+            codigo: codigoDoSeed(item.dias, item.quadraId, item.hora),
           ),
     ];
   }
 
+  /// Código fixo de cada reserva do seed, para os testes e a demonstração.
+  static String codigoDoSeed(int dias, String quadraId, int hora) =>
+      gerarCodigoReserva(Random(dias * 1000 + int.parse(quadraId) * 24 + hora));
+
   static List<Reserva> _todasAsReservas() => [
     ..._reservasDoSeed(),
+    ..._reservasArquivadas,
     ..._reservas,
   ];
 

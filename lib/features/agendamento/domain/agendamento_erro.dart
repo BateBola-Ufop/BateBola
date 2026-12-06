@@ -5,11 +5,18 @@
 enum CodigoErroAgendamento {
   dadosObrigatorios('DADOS_OBRIGATORIOS'),
   quadraIndisponivel('QUADRA_INDISPONIVEL'),
+  quadraBloqueadaData('QUADRA_BLOQUEADA_DATA'),
   foraDaDisponibilidade('FORA_DA_DISPONIBILIDADE'),
   horarioPassado('HORARIO_PASSADO'),
   horizonteExcedido('HORIZONTE_EXCEDIDO'),
   limiteDiario('LIMITE_DIARIO'),
   horarioOcupado('HORARIO_OCUPADO'),
+
+  // Convite da reserva (`entrar_no_convite`).
+  conviteInvalido('CONVITE_INVALIDO'),
+  conviteEncerrado('CONVITE_ENCERRADO'),
+  conviteLotado('CONVITE_LOTADO'),
+  jaConfirmado('JA_CONFIRMADO'),
 
   /// Falha de rede ou erro inesperado: não vem do banco, é do aplicativo.
   semConexao('SEM_CONEXAO');

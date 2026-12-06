@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/data_hora.dart';
 import '../../quadras/domain/quadra.dart';
 import '../domain/agendamento_erro.dart';
+import '../domain/convite.dart';
 import '../domain/reserva.dart';
 import 'agendamento_repositorio.dart';
 
@@ -23,7 +24,7 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
   static const _diasParaProcurar = 7;
 
   /// Colunas lidas pelo cliente, com o nome do espaço do proprietário e,
-  /// se o banco já tiver a coluna, a foto ([comFotoSeExistir]).
+  /// se o banco já tiver a coluna, a foto ([comColunasOpcionais]).
   static String _colunasPublicas(String foto) =>
       'id, nome, descricao, ativa$foto, proprietarios(nome_espaco)';
 
@@ -31,8 +32,8 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
   DateTime hoje() => hojeEmBrasilia();
 
   @override
-  Future<List<Quadra>> buscarQuadrasAtivas() async {
-    final linhas = await comFotoSeExistir(
+  Future<List<Quadra>> buscarQuadrasAtivas({DateTime? data}) async {
+    final linhas = await comColunasOpcionais(
       (foto) => _db
           .from('quadras')
           .select(_colunasPublicas(foto))
@@ -42,12 +43,28 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
           .isFilter('excluida_em', null)
           .order('nome', ascending: true),
     );
-    return [for (final linha in linhas) quadraDaLinha(linha)];
+    if (data == null) {
+      return [for (final linha in linhas) quadraDaLinha(linha)];
+    }
+
+    final linhasBloqueadas = await _db.rpc<List<dynamic>>(
+      'quadras_bloqueadas_na_data',
+      params: {'p_data': dataDoBanco(data)},
+    );
+    final idsBloqueados = {
+      for (final linha in linhasBloqueadas)
+        (linha as Map<String, dynamic>)['quadra_id'] as String,
+    };
+    return [
+      for (final linha in linhas)
+        if (!idsBloqueados.contains(linha['id'] as String))
+          quadraDaLinha(linha),
+    ];
   }
 
   @override
   Future<Quadra?> buscarQuadra(String id) async {
-    final linha = await comFotoSeExistir(
+    final linha = await comColunasOpcionais(
       (foto) => _db
           .from('quadras')
           .select(_colunasPublicas(foto))
@@ -109,8 +126,129 @@ class AgendamentoSupabase implements AgendamentoRepositorio {
       horario: horario,
       nomeCliente: nome.trim(),
       telefone: somenteDigitos(telefone),
+      codigo: (linha['codigo'] as String?) ?? '',
     );
   }
+
+  @override
+  Future<List<Reserva>> consultarReservas({required String telefone}) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'consultar_reservas',
+      params: {'p_telefone': somenteDigitos(telefone)},
+    );
+    return [
+      for (final item in linhas)
+        reservaDaConsulta(item as Map<String, dynamic>, telefone),
+    ];
+  }
+
+  @override
+  Future<Convite?> verConvite(String codigo) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'ver_convite',
+      params: {'p_codigo': normalizarCodigoReserva(codigo)},
+    );
+    if (linhas.isEmpty) return null;
+    return conviteDaLinha(linhas.first as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> entrarNoConvite({
+    required String codigo,
+    required String nome,
+    required String telefone,
+  }) async {
+    try {
+      await _db.rpc<void>(
+        'entrar_no_convite',
+        params: {
+          'p_codigo': normalizarCodigoReserva(codigo),
+          'p_nome': nome.trim(),
+          'p_telefone': somenteDigitos(telefone),
+        },
+      );
+    } on PostgrestException catch (erro) {
+      throw erroDoBanco(erro);
+    }
+  }
+
+  @override
+  Future<Map<String, List<String>>> convidadosDoTelefone(
+    String telefone,
+  ) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'convidados_do_telefone',
+      params: {'p_telefone': somenteDigitos(telefone)},
+    );
+    final porReserva = <String, List<String>>{};
+    for (final item in linhas) {
+      final linha = item as Map<String, dynamic>;
+      porReserva
+          .putIfAbsent(linha['agendamento_id'] as String, () => [])
+          .add(linha['nome'] as String);
+    }
+    return porReserva;
+  }
+
+  @override
+  Future<List<Reserva>> reservasComoConvidado(String telefone) async {
+    final linhas = await _db.rpc<List<dynamic>>(
+      'reservas_como_convidado',
+      params: {'p_telefone': somenteDigitos(telefone)},
+    );
+    return [
+      for (final item in linhas)
+        reservaComoConvidado(item as Map<String, dynamic>, telefone),
+    ];
+  }
+}
+
+/// Converte uma linha de `reservas_como_convidado`: o nome é o de quem
+/// reservou (só o primeiro) e o telefone é o do convidado.
+Reserva reservaComoConvidado(Map<String, dynamic> linha, String telefone) =>
+    reservaDaConsulta({
+      ...linha,
+      'nome_cliente': linha['responsavel'],
+    }, telefone);
+
+/// Converte uma linha de `ver_convite`.
+Convite conviteDaLinha(Map<String, dynamic> linha) {
+  final data = DateTime.parse(linha['data'] as String);
+  return Convite(
+    codigo: linha['codigo'] as String,
+    quadraNome: linha['quadra_nome'] as String,
+    nomeEspaco: ((linha['nome_espaco'] as String?) ?? '').trim(),
+    data: DateTime(data.year, data.month, data.day),
+    hora: (linha['hora_inicio'] as num).toInt(),
+    responsavel: linha['responsavel'] as String,
+    convidados: [
+      for (final nome in (linha['convidados'] as List<dynamic>? ?? []))
+        nome as String,
+    ],
+    vagas: (linha['vagas'] as num).toInt(),
+    encerrado: linha['encerrado'] as bool,
+  );
+}
+
+/// Converte uma linha de `consultar_reservas` (Minhas reservas).
+Reserva reservaDaConsulta(Map<String, dynamic> linha, String telefone) {
+  final data = DateTime.parse(linha['data'] as String);
+  return Reserva(
+    id: linha['agendamento_id'] as String,
+    codigo: (linha['codigo'] as String?) ?? '',
+    horario: HorarioEscolhido(
+      quadra: Quadra(
+        id: linha['quadra_id'] as String,
+        nome: linha['quadra_nome'] as String,
+        descricao: '',
+        nomeEspaco: ((linha['nome_espaco'] as String?) ?? '').trim(),
+      ),
+      data: DateTime(data.year, data.month, data.day),
+      hora: (linha['hora_inicio'] as num).toInt(),
+    ),
+    nomeCliente: linha['nome_cliente'] as String,
+    telefone: somenteDigitos(telefone),
+  );
 }
 
 /// Converte uma linha da tabela `quadras`. As janelas de funcionamento não vêm
@@ -123,23 +261,37 @@ Quadra quadraDaLinha(Map<String, dynamic> linha) => Quadra(
   ativa: (linha['ativa'] as bool?) ?? true,
   nomeEspaco: _nomeEspaco(linha['proprietarios']),
   fotoUrl: linha['foto_url'] as String?,
+  endereco: Endereco.daLinha(linha),
 );
 
 String _nomeEspaco(Object? proprietario) => proprietario is Map
     ? ((proprietario['nome_espaco'] as String?) ?? '').trim()
     : '';
 
-/// Faz a consulta pedindo também `foto_url`; se o banco ainda não tiver essa
-/// coluna (migration `20261205210000_quadras_foto.sql` não aplicada), repete
-/// sem ela e as quadras ficam com a foto padrão.
-Future<T> comFotoSeExistir<T>(Future<T> Function(String foto) consulta) async {
-  try {
-    return await consulta(', foto_url');
-  } on PostgrestException catch (erro) {
-    // 42703 = coluna inexistente.
-    if (erro.code != '42703') rethrow;
-    return consulta('');
+/// Colunas opcionais da quadra, da mais nova para a mais antiga: o endereço
+/// (migration `20261206050000_enderecos_quadras.sql`) e a foto
+/// (`20261205210000_quadras_foto.sql`).
+final colunasOpcionaisQuadra = [
+  ', foto_url, ${Endereco.colunas.join(', ')}',
+  ', foto_url',
+  '',
+];
+
+/// Faz a consulta pedindo também as colunas opcionais da quadra; se o banco
+/// ainda não tiver alguma delas (migration não aplicada), repete pedindo
+/// menos. Sem as colunas, a quadra fica com a foto padrão e sem endereço.
+Future<T> comColunasOpcionais<T>(
+  Future<T> Function(String extras) consulta,
+) async {
+  for (final extras in colunasOpcionaisQuadra) {
+    try {
+      return await consulta(extras);
+    } on PostgrestException catch (erro) {
+      // 42703 = coluna inexistente.
+      if (erro.code != '42703' || extras.isEmpty) rethrow;
+    }
   }
+  throw StateError('colunasOpcionaisQuadra termina com a consulta sem extras');
 }
 
 /// Data no formato do Postgres (`2026-12-05`).

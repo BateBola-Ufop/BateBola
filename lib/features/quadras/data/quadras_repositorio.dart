@@ -1,9 +1,20 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase/supabase_config.dart';
+import '../../../core/utils/data_hora.dart';
 import '../../agendamento/data/agendamento_supabase.dart';
 import '../../agendamento/data/dados_simulados.dart';
 import '../domain/quadra.dart';
+
+/// O endereço foi preenchido, mas o banco ainda não tem as colunas dele
+/// (migration de endereço não aplicada).
+class EnderecoQuadraSchemaAusenteException implements Exception {
+  const EnderecoQuadraSchemaAusenteException();
+
+  String get mensagem =>
+      'Aplique a migration 20261206050000_enderecos_quadras.sql para salvar '
+      'o endereço da quadra.';
+}
 
 /// Nome de quadra que já existe (no banco o nome é único).
 class NomeQuadraEmUsoException implements Exception {
@@ -26,13 +37,14 @@ abstract class QuadrasRepositorio {
   /// A quadra com as janelas, ou `null` se não existir.
   Future<Quadra?> buscar(String id);
 
-  /// Cadastra uma quadra ativa, com a [foto] se houver. Lança
-  /// [NomeQuadraEmUsoException].
-  Future<void> cadastrar({
+  /// Cadastra uma quadra ativa, com a [foto] se houver, e devolve o id dela.
+  /// Lança [NomeQuadraEmUsoException].
+  Future<String> cadastrar({
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
+    Endereco endereco = const Endereco(),
   });
 
   /// Troca nome, descrição e janelas. Com [foto], troca a foto; com
@@ -45,6 +57,26 @@ abstract class QuadrasRepositorio {
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
     bool removerFoto = false,
+    Endereco? endereco,
+  });
+
+  /// Remove a quadra (exclusão lógica): ela some da lista do cliente e do
+  /// painel, mas o histórico de agendamentos e o relatório continuam intactos.
+  Future<void> remover({required String id});
+
+  /// Quantidade de agendamentos de hoje em diante nesta quadra.
+  Future<int> contarReservasFuturas({required String id});
+
+  /// Datas bloqueadas para novas reservas nesta quadra.
+  Future<List<DateTime>> datasBloqueadas(String quadraId);
+
+  /// Bloqueia o dia inteiro sem cancelar reservas já existentes.
+  Future<void> bloquearData({required String quadraId, required DateTime data});
+
+  /// Remove o bloqueio do dia para permitir novas reservas.
+  Future<void> desbloquearData({
+    required String quadraId,
+    required DateTime data,
   });
 
   /// Ativa ou desativa (T22). Desativada, some da lista do cliente.
@@ -61,20 +93,23 @@ class QuadrasSimuladas implements QuadrasRepositorio {
   Future<Quadra?> buscar(String id) async => DadosSimulados.quadraPorId(id);
 
   @override
-  Future<void> cadastrar({
+  Future<String> cadastrar({
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
+    Endereco endereco = const Endereco(),
   }) async {
     if (DadosSimulados.nomeEmUso(nome)) throw const NomeQuadraEmUsoException();
     // Sem Storage, a foto fica na memória como `data:` URL.
-    DadosSimulados.cadastrarQuadra(
+    final quadra = DadosSimulados.cadastrarQuadra(
       nome: nome,
       descricao: descricao,
       janelas: janelas,
       fotoUrl: foto?.dataUrl,
+      endereco: endereco,
     );
+    return quadra.id;
   }
 
   @override
@@ -85,6 +120,7 @@ class QuadrasSimuladas implements QuadrasRepositorio {
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
     bool removerFoto = false,
+    Endereco? endereco,
   }) async {
     if (DadosSimulados.nomeEmUso(nome, ignorarId: id)) {
       throw const NomeQuadraEmUsoException();
@@ -96,7 +132,37 @@ class QuadrasSimuladas implements QuadrasRepositorio {
       janelas: janelas,
       fotoUrl: foto?.dataUrl,
       removerFoto: removerFoto,
+      endereco: endereco,
     );
+  }
+
+  @override
+  Future<void> remover({required String id}) async {
+    DadosSimulados.removerQuadra(id);
+  }
+
+  @override
+  Future<int> contarReservasFuturas({required String id}) async =>
+      DadosSimulados.contarReservasFuturas(id);
+
+  @override
+  Future<List<DateTime>> datasBloqueadas(String quadraId) async =>
+      DadosSimulados.datasBloqueadas(quadraId);
+
+  @override
+  Future<void> bloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    DadosSimulados.bloquearData(id: quadraId, data: data);
+  }
+
+  @override
+  Future<void> desbloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    DadosSimulados.desbloquearData(id: quadraId, data: data);
   }
 
   @override
@@ -132,7 +198,7 @@ class QuadrasSupabase implements QuadrasRepositorio {
 
   @override
   Future<List<Quadra>> todas() async {
-    final linhas = await comFotoSeExistir(
+    final linhas = await comColunasOpcionais(
       (foto) => _db
           .from('quadras')
           .select(_colunas(foto))
@@ -145,7 +211,7 @@ class QuadrasSupabase implements QuadrasRepositorio {
 
   @override
   Future<Quadra?> buscar(String id) async {
-    final linha = await comFotoSeExistir(
+    final linha = await comColunasOpcionais(
       (foto) => _db
           .from('quadras')
           .select(_colunas(foto))
@@ -158,25 +224,27 @@ class QuadrasSupabase implements QuadrasRepositorio {
   }
 
   @override
-  Future<void> cadastrar({
+  Future<String> cadastrar({
     required String nome,
     required String descricao,
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
+    Endereco endereco = const Endereco(),
   }) async {
     final Map<String, dynamic> linha;
     try {
-      linha = await _db
-          .from('quadras')
-          .insert({'nome': nome, 'descricao': descricao})
-          .select('id')
-          .single();
+      linha = await _semEnderecoSeFaltar({
+        'nome': nome,
+        'descricao': descricao,
+        ...endereco.paraBanco(),
+      }, (dados) => _db.from('quadras').insert(dados).select('id').single());
     } on PostgrestException catch (erro) {
       throw _traduzir(erro);
     }
     final id = linha['id'] as String;
     await _gravarJanelas(id, janelas);
     if (foto != null) await _gravarFoto(id, foto);
+    return id;
   }
 
   @override
@@ -187,16 +255,15 @@ class QuadrasSupabase implements QuadrasRepositorio {
     required List<JanelaFuncionamento> janelas,
     FotoQuadra? foto,
     bool removerFoto = false,
+    Endereco? endereco,
   }) async {
     try {
-      await _db
-          .from('quadras')
-          .update({
-            'nome': nome,
-            'descricao': descricao,
-            if (removerFoto && foto == null) 'foto_url': null,
-          })
-          .eq('id', id);
+      await _semEnderecoSeFaltar({
+        'nome': nome,
+        'descricao': descricao,
+        if (removerFoto && foto == null) 'foto_url': null,
+        ...?endereco?.paraBanco(),
+      }, (dados) => _db.from('quadras').update(dados).eq('id', id));
     } on PostgrestException catch (erro) {
       throw _traduzir(erro);
     }
@@ -204,6 +271,30 @@ class QuadrasSupabase implements QuadrasRepositorio {
     await _db.from('disponibilidades').delete().eq('quadra_id', id);
     await _gravarJanelas(id, janelas);
     if (foto != null) await _gravarFoto(id, foto);
+  }
+
+  /// Grava [dados]; se o banco ainda não tiver as colunas do endereço
+  /// (migration `20261206050000_enderecos_quadras.sql` não aplicada), grava
+  /// de novo sem elas. Se algum campo do endereço foi preenchido, avisa com
+  /// [EnderecoQuadraSchemaAusenteException] em vez de perdê-lo sem aviso.
+  static Future<T> _semEnderecoSeFaltar<T>(
+    Map<String, dynamic> dados,
+    Future<T> Function(Map<String, dynamic> dados) gravar,
+  ) async {
+    try {
+      return await gravar(dados);
+    } on PostgrestException catch (erro) {
+      final temEndereco = Endereco.colunas.any(dados.containsKey);
+      if (erro.code != '42703' || !temEndereco) rethrow;
+      final preenchido = Endereco.colunas.any(
+        (coluna) => dados[coluna] != null,
+      );
+      if (preenchido) throw const EnderecoQuadraSchemaAusenteException();
+      return gravar(
+        {...dados}
+          ..removeWhere((coluna, _) => Endereco.colunas.contains(coluna)),
+      );
+    }
   }
 
   /// Envia a foto para o Storage e grava o endereço público na quadra. O
@@ -222,6 +313,64 @@ class QuadrasSupabase implements QuadrasRepositorio {
         .from('quadras')
         .update({'foto_url': storage.getPublicUrl(caminho)})
         .eq('id', quadraId);
+  }
+
+  @override
+  Future<void> remover({required String id}) async {
+    // A exclusão lógica preserva o histórico e evita a restrição da chave estrangeira.
+    final alteradas = await _db
+        .from('quadras')
+        .update({'excluida_em': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', id)
+        .eq('proprietario_id', _dono)
+        .isFilter('excluida_em', null)
+        .select('id');
+
+    if (alteradas.isEmpty) {
+      throw StateError('A quadra não existe ou não pôde ser removida.');
+    }
+  }
+
+  @override
+  Future<int> contarReservasFuturas({required String id}) async => _db
+      .from('agendamentos')
+      .count()
+      .eq('quadra_id', id)
+      .gte('data', dataDoBanco(hojeEmBrasilia()));
+
+  @override
+  Future<List<DateTime>> datasBloqueadas(String quadraId) async {
+    final linhas = await _db
+        .from('bloqueios_quadras')
+        .select('data')
+        .eq('quadra_id', quadraId)
+        .order('data');
+    return [
+      for (final linha in linhas) DateTime.parse(linha['data'] as String),
+    ];
+  }
+
+  @override
+  Future<void> bloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    await _db.from('bloqueios_quadras').insert({
+      'quadra_id': quadraId,
+      'data': dataDoBanco(data),
+    });
+  }
+
+  @override
+  Future<void> desbloquearData({
+    required String quadraId,
+    required DateTime data,
+  }) async {
+    await _db
+        .from('bloqueios_quadras')
+        .delete()
+        .eq('quadra_id', quadraId)
+        .eq('data', dataDoBanco(data));
   }
 
   @override
@@ -260,6 +409,7 @@ Quadra quadraComJanelas(Map<String, dynamic> linha) {
     descricao: base.descricao,
     ativa: base.ativa,
     fotoUrl: base.fotoUrl,
+    endereco: base.endereco,
     janelas: [
       for (final item in disponibilidades.cast<Map<String, dynamic>>())
         JanelaFuncionamento(

@@ -1,22 +1,32 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout/menu_avatar.dart';
 import '../../core/layout/responsive_scaffold.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/animacao_modal.dart';
+import '../../core/widgets/fale_conosco_page.dart';
 import '../../core/widgets/not_found_page.dart';
 import '../../features/agendamento/data/agendamento_repositorio.dart';
 import '../../features/agendamento/domain/reserva.dart';
 import '../../features/agendamento/presentation/pages/confirmacao_page.dart';
+import '../../features/agendamento/presentation/pages/convite_page.dart';
 import '../../features/agendamento/presentation/pages/horarios_page.dart';
 import '../../features/agendamento/presentation/pages/lista_quadras_page.dart';
+import '../../features/agendamento/presentation/pages/minhas_reservas_page.dart';
 import '../../features/agendamento/presentation/pages/reserva_page.dart';
 import '../../features/agendamento/presentation/widgets/modal_busca.dart';
+import '../../features/agendamento/presentation/widgets/modal_entrada_jogador.dart';
 import '../../features/auth/data/autenticacao.dart';
 import '../../features/auth/presentation/pages/cadastro_page.dart';
 import '../../features/auth/presentation/pages/entrar_page.dart';
 import '../../features/painel/presentation/pages/agendamentos_page.dart';
 import '../../features/painel/presentation/pages/detalhes_agendamento_page.dart';
-import '../../features/quadras/presentation/pages/formulario_quadra_page.dart';
+import '../../features/quadras/presentation/pages/anunciar_quadra_page.dart';
+import '../../features/quadras/presentation/pages/editar_quadra_page.dart';
+import '../../features/quadras/presentation/pages/inicio_anuncio_page.dart';
 import '../../features/quadras/presentation/pages/painel_quadras_page.dart';
+import '../../features/quadras/presentation/pages/resultado_quadra_page.dart';
 import '../../features/relatorios/presentation/pages/relatorio_page.dart';
 import '../../features/visao_geral/presentation/pages/visao_geral_page.dart';
 import 'app_routes.dart';
@@ -24,34 +34,87 @@ import 'app_routes.dart';
 const _menuCliente = [
   NavItem(label: 'Quadras', path: AppRoutes.quadras, icon: Icons.sports_tennis),
   NavItem(
-    label: 'Área do proprietário',
-    path: AppRoutes.proprietarioEntrar,
+    label: 'Minhas reservas',
+    path: AppRoutes.minhasReservas,
+    icon: Icons.confirmation_number_outlined,
+  ),
+  NavItem(
+    label: 'Anunciar minha quadra',
+    path: AppRoutes.proprietarioAnunciar,
     icon: Icons.storefront_outlined,
   ),
 ];
 
+/// Atalhos do perfil do proprietário e da gaveta no celular.
 const _menuProprietario = [
   NavItem(
-    label: 'Visão geral',
-    path: AppRoutes.proprietarioVisaoGeral,
-    icon: Icons.insights_outlined,
-  ),
-  NavItem(
-    label: 'Quadras',
+    label: 'Minhas quadras',
     path: AppRoutes.proprietarioQuadras,
     icon: Icons.sports_tennis,
   ),
   NavItem(
     label: 'Agendamentos',
     path: AppRoutes.proprietarioAgendamentos,
-    icon: Icons.event_note_outlined,
+    icon: Icons.calendar_today_outlined,
   ),
   NavItem(
     label: 'Relatórios',
     path: AppRoutes.proprietarioRelatorios,
-    icon: Icons.bar_chart_outlined,
+    icon: Icons.bar_chart,
+  ),
+  NavItem(
+    label: 'Visão geral',
+    path: AppRoutes.proprietarioVisaoGeral,
+    icon: Icons.dashboard_outlined,
+  ),
+  NavItem(
+    label: 'Anunciar minha quadra',
+    path: AppRoutes.proprietarioAnunciar,
+    icon: Icons.add,
   ),
 ];
+
+/// Abre o modal de busca do topo e leva à lista de quadras filtrada.
+Future<void> _abrirBusca(BuildContext context) async {
+  final busca = await mostrarModalBusca(
+    context,
+    hoje: AgendamentoRepositorio.atual.hoje(),
+  );
+  if (busca == null || !context.mounted) return;
+  context.go(
+    AppRoutes.quadrasComBusca(
+      busca.texto,
+      local: busca.local,
+      data: busca.data,
+    ),
+  );
+}
+
+ButtonStyle _estiloBotaoTopo(BuildContext context) => FilledButton.styleFrom(
+  minimumSize: const Size(0, 40),
+  visualDensity: VisualDensity.standard,
+  padding: const EdgeInsets.symmetric(horizontal: 16),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+  textStyle: Theme.of(context).textTheme.labelLarge,
+);
+
+Future<void> _abrirPerfilProprietario(BuildContext context) async {
+  final destino = await mostrarModalAnimado<String>(
+    context,
+    builder: (modalContext) => SimpleDialog(
+      title: const Text('Meu perfil'),
+      children: [
+        for (final item in _menuProprietario)
+          SimpleDialogOption(
+            key: ValueKey('menu:${item.path}'),
+            onPressed: () => Navigator.of(modalContext).pop(item.path),
+            child: ListTile(leading: Icon(item.icon), title: Text(item.label)),
+          ),
+      ],
+    ),
+  );
+  if (destino != null && context.mounted) context.go(destino);
+}
 
 /// Páginas do cliente montadas sobre a lista de quadras (com o rodapé dela).
 bool _temRodapeFigma(String caminho) =>
@@ -65,9 +128,99 @@ bool _temRodapeFigma(String caminho) =>
 /// do login, volta para a página pedida.
 GoRouter createAppRouter({Autenticacao? autenticacao}) {
   final auth = autenticacao ?? Autenticacao.atual;
+  final jogador = ValueNotifier<DadosJogador?>(null);
+
+  Future<void> entrarJogador(BuildContext context) async {
+    final dados = await mostrarEntradaJogador(context);
+    if (dados == null || !context.mounted) return;
+    jogador.value = dados;
+    context.go(AppRoutes.minhasReservas);
+  }
+
+  Future<void> sair(BuildContext context) async {
+    jogador.value = null;
+    if (auth.logado) {
+      await auth.sair();
+    } else {
+      context.go(AppRoutes.quadras);
+    }
+  }
+
+  Widget estrutura(
+    BuildContext context,
+    GoRouterState state,
+    Widget child, {
+    bool painel = false,
+  }) {
+    final conta = jogador.value;
+    final proprietario = auth.logado;
+    final logado = proprietario || conta != null;
+    void anunciar() => context.go(AppRoutes.proprietarioAnunciar);
+    void entrar() => entrarJogador(context);
+    void navegar(String caminho) {
+      if (caminho == AppRoutes.minhasReservas && !logado) {
+        entrar();
+      } else {
+        context.go(caminho);
+      }
+    }
+
+    final avatar = MenuAvatar(
+      nome: proprietario ? auth.nomeEspaco ?? 'Minha conta' : conta?.nome,
+      detalhe: proprietario
+          ? auth.email
+          : (conta == null ? null : Formatters.phone(conta.telefone)),
+      onEntrar: entrar,
+      onAnunciar: anunciar,
+      onContato: () => context.go(AppRoutes.faleConosco),
+      onPerfil: () {
+        if (proprietario) {
+          _abrirPerfilProprietario(context);
+        } else {
+          context.go(AppRoutes.minhasReservas);
+        }
+      },
+      onSair: () => sair(context),
+    );
+    final botaoEntrar = FilledButton(
+      key: const Key('entrar-topo'),
+      onPressed: entrar,
+      style: _estiloBotaoTopo(context),
+      child: const Text('Entrar'),
+    );
+
+    return ResponsiveScaffold(
+      items: painel ? _menuProprietario : _menuCliente,
+      currentPath: state.uri.path,
+      homePath: AppRoutes.quadras,
+      onAbrirBusca: () => _abrirBusca(context),
+      onNavegar: navegar,
+      onSair: logado ? () => sair(context) : null,
+      acoes: [
+        if (!logado) ...[
+          OutlinedButton(
+            key: const Key('anunciar-topo'),
+            onPressed: anunciar,
+            style: _estiloBotaoTopo(context),
+            child: const Text('Anunciar minha quadra'),
+          ),
+          botaoEntrar,
+        ],
+        avatar,
+      ],
+      acoesCompactas: [
+        if (!logado) botaoEntrar,
+        avatar,
+        const SizedBox(width: 8),
+      ],
+      mostrarVersao: !_temRodapeFigma(state.uri.path),
+      child: child,
+    );
+  }
+
   return GoRouter(
     initialLocation: AppRoutes.inicio,
-    refreshListenable: auth,
+    refreshListenable: Listenable.merge([auth, jogador]),
     redirect: (context, state) {
       final caminho = state.uri.path;
       // Entrar e se cadastrar são as duas telas públicas do proprietário.
@@ -95,43 +248,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
 
       // ---- Área do cliente (não exige login) ----
       ShellRoute(
-        builder: (context, state, child) => ResponsiveScaffold(
-          items: _menuCliente,
-          currentPath: state.uri.path,
-          homePath: AppRoutes.quadras,
-          dicaBusca: 'Buscar quadras...',
-          onAbrirBusca: () async {
-            final busca = await mostrarModalBusca(
-              context,
-              hoje: AgendamentoRepositorio.atual.hoje(),
-            );
-            if (busca == null || !context.mounted) return;
-            context.go(
-              AppRoutes.quadrasComBusca(busca.texto, data: busca.data),
-            );
-          },
-          // Na própria tela de entrar, o botão do topo sairia repetido.
-          acoes: [
-            if (state.uri.path != AppRoutes.proprietarioEntrar)
-              FilledButton(
-                key: const Key('entrar-topo'),
-                onPressed: () => context.go(AppRoutes.proprietarioEntrar),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  textStyle: Theme.of(context).textTheme.labelLarge,
-                ),
-                child: const Text('Entrar'),
-              ),
-          ],
-          // A home e as etapas da reserva têm o rodapé do Figma, que já
-          // mostra a versão.
-          mostrarVersao: !_temRodapeFigma(state.uri.path),
-          child: child,
-        ),
+        builder: (context, state, child) => estrutura(context, state, child),
         routes: [
           // As etapas da reserva abrem num painel ao lado da lista de quadras
           // (Figma), sem animação de troca de página.
@@ -140,6 +257,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
             pageBuilder: (context, state) => NoTransitionPage(
               child: ListaQuadrasPage(
                 buscaInicial: state.uri.queryParameters['busca'] ?? '',
+                localInicial: state.uri.queryParameters['local'] ?? '',
                 dataInicial: AppRoutes.lerData(
                   state.uri.queryParameters['data'],
                 ),
@@ -191,6 +309,25 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
             },
           ),
           GoRoute(
+            path: AppRoutes.minhasReservas,
+            builder: (context, state) {
+              final telefone = auth.logado ? null : jogador.value?.telefone;
+              return MinhasReservasPage(
+                key: ValueKey(telefone),
+                telefoneInicial: telefone,
+              );
+            },
+          ),
+          GoRoute(
+            path: AppRoutes.faleConosco,
+            builder: (context, state) => const FaleConoscoPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.convite,
+            builder: (context, state) =>
+                ConvitePage(codigo: state.pathParameters['codigo']!),
+          ),
+          GoRoute(
             path: AppRoutes.proprietarioEntrar,
             builder: (context, state) =>
                 EntrarPage(destino: state.uri.queryParameters['de']),
@@ -204,27 +341,32 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
 
       // ---- Área do proprietário (exige login; ver o redirect acima) ----
       ShellRoute(
-        builder: (context, state, child) => ResponsiveScaffold(
-          items: _menuProprietario,
-          currentPath: state.uri.path,
-          homePath: AppRoutes.proprietarioQuadras,
-          // Ao sair, o redirect leva de volta à tela de entrar.
-          onSair: auth.sair,
-          child: child,
-        ),
+        builder: (context, state, child) =>
+            estrutura(context, state, child, painel: true),
         routes: [
           GoRoute(
             path: AppRoutes.proprietarioQuadras,
             builder: (context, state) => const PainelQuadrasPage(),
           ),
           GoRoute(
+            path: AppRoutes.proprietarioAnunciar,
+            builder: (context, state) => const InicioAnuncioPage(),
+          ),
+          GoRoute(
             path: AppRoutes.proprietarioQuadraNova,
-            builder: (context, state) => const FormularioQuadraPage(),
+            builder: (context, state) => const AnunciarQuadraPage(),
           ),
           GoRoute(
             path: AppRoutes.proprietarioQuadraEditar,
-            builder: (context, state) => FormularioQuadraPage(
+            builder: (context, state) =>
+                EditarQuadraPage(quadraId: state.pathParameters['quadraId']!),
+          ),
+          // Depois de "editar": só recebe os outros finais.
+          GoRoute(
+            path: AppRoutes.proprietarioQuadraResultado,
+            builder: (context, state) => ResultadoQuadraPage(
               quadraId: state.pathParameters['quadraId']!,
+              resultado: state.pathParameters['resultado']!,
             ),
           ),
           GoRoute(

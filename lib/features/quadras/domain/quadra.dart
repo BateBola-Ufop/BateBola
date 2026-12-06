@@ -1,5 +1,9 @@
 import 'dart:typed_data';
 
+import 'endereco.dart';
+
+export 'endereco.dart';
+
 /// Janela de funcionamento de uma quadra em um dia da semana.
 class JanelaFuncionamento {
   const JanelaFuncionamento({
@@ -27,6 +31,7 @@ class Quadra {
     this.janelas = const [],
     this.nomeEspaco = '',
     this.fotoUrl,
+    this.endereco = const Endereco(),
   });
 
   final String id;
@@ -46,6 +51,69 @@ class Quadra {
 
   /// Endereço da foto enviada pelo proprietário; `null` usa a foto padrão.
   final String? fotoUrl;
+
+  /// Endereço informado pelo proprietário (etapa "Localização" do anúncio).
+  /// Vazio nas quadras cadastradas antes dele.
+  final Endereco endereco;
+
+  /// Cidade e estado (sigla), usados na busca por localização.
+  String get cidade => endereco.cidade;
+  String get uf => endereco.uf;
+
+  /// Atalhos para as outras partes do endereço.
+  String get rua => endereco.rua;
+  String get numero => endereco.numero;
+  String get complemento => endereco.complemento;
+  String get bairro => endereco.bairro;
+  String get cep => endereco.cep;
+
+  /// "João Monlevade - MG", só a cidade ou só a UF; vazio sem nenhum dos dois.
+  String get localidade => endereco.localidade;
+
+  /// Se a quadra fica no local digitado na busca ("ouro preto", "MG",
+  /// "Ouro Preto, MG", "minas gerais"...). Ignora acentos e maiúsculas; busca vazia aceita
+  /// todas.
+  bool ficaEm(String busca) {
+    final palavras = semAcentos(busca)
+        .split(RegExp(r'[\s,\-/]+'))
+        .where((p) => p.isNotEmpty);
+    if (palavras.isEmpty) return true;
+    final local = semAcentos('$cidade $uf ${endereco.nomeEstado}');
+    return palavras.every(local.contains);
+  }
+
+  /// Cópia com os campos informados trocados.
+  Quadra copiar({
+    String? nome,
+    String? descricao,
+    bool? ativa,
+    List<JanelaFuncionamento>? janelas,
+    String? fotoUrl,
+    bool removerFoto = false,
+    Endereco? endereco,
+  }) => Quadra(
+    id: id,
+    nome: nome ?? this.nome,
+    descricao: descricao ?? this.descricao,
+    ativa: ativa ?? this.ativa,
+    janelas: janelas ?? this.janelas,
+    nomeEspaco: nomeEspaco,
+    fotoUrl: fotoUrl ?? (removerFoto ? null : this.fotoUrl),
+    endereco: endereco ?? this.endereco,
+  );
+}
+
+/// Texto em minúsculas e sem acentos, para comparar buscas.
+String semAcentos(String texto) {
+  const de = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
+  const para = 'aaaaaeeeeiiiiooooouuuucn';
+  final minusculo = texto.toLowerCase();
+  final saida = StringBuffer();
+  for (final letra in minusculo.split('')) {
+    final i = de.indexOf(letra);
+    saida.write(i < 0 ? letra : para[i]);
+  }
+  return saida.toString();
 }
 
 /// Foto nova escolhida no formulário, ainda não enviada.

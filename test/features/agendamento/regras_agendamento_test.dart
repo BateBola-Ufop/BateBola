@@ -81,6 +81,18 @@ void main() {
       expect(DadosSimulados.horariosLivres(quadra, _quarta), isEmpty);
     });
 
+    test('data bloqueada não aparece e não oferece horários', () {
+      final quadra = DadosSimulados.quadraPorId('1')!;
+      DadosSimulados.bloquearData(id: quadra.id, data: _quarta);
+
+      expect(
+        DadosSimulados.quadrasAtivas(data: _quarta),
+        isNot(contains(quadra)),
+      );
+      expect(DadosSimulados.horariosLivres(quadra, _quarta), isEmpty);
+      expect(DadosSimulados.quadrasAtivas(data: _quinta), contains(quadra));
+    });
+
     test('buscarHorariosLivres devolve o mesmo que horariosLivres', () async {
       final quadra = DadosSimulados.quadraPorId('1')!;
 
@@ -113,6 +125,17 @@ void main() {
       expect(
         DadosSimulados.horariosLivres(quadra, _quarta),
         isNot(contains(10)),
+      );
+    });
+
+    test('bloqueio preserva reservas existentes e recusa novas', () async {
+      final existente = await _agendar(data: _quarta, hora: 10);
+      DadosSimulados.bloquearData(id: '1', data: _quarta);
+
+      expect(DadosSimulados.todasAsReservas(), contains(existente));
+      await expectLater(
+        _agendar(data: _quarta, hora: 11, telefone: '31999990001'),
+        _erroComCodigo(CodigoErroAgendamento.quadraBloqueadaData),
       );
     });
 

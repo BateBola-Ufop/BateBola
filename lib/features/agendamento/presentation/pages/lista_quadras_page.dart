@@ -10,10 +10,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_footer.dart';
+import '../../../../core/widgets/paginacao.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../quadras/domain/quadra.dart';
 import '../../data/agendamento_repositorio.dart';
+import '../widgets/busca_local.dart';
 import '../widgets/filtros_data.dart';
+import '../widgets/quadra_animada_home.dart';
 import '../widgets/quadra_card.dart';
 
 /// Porta de entrada do cliente (Figma "Home pública"): saudação, busca por
@@ -22,6 +25,7 @@ class ListaQuadrasPage extends StatefulWidget {
   const ListaQuadrasPage({
     super.key,
     this.buscaInicial = '',
+    this.localInicial = '',
     this.dataInicial,
     this.painel,
     this.quadraSelecionada,
@@ -29,6 +33,9 @@ class ListaQuadrasPage extends StatefulWidget {
 
   /// Texto vindo da busca do topo (`/quadras?busca=...`).
   final String buscaInicial;
+
+  /// Cidade ou estado vindo da busca do topo (`/quadras?local=...`).
+  final String localInicial;
 
   /// Data vinda da busca do topo (`/quadras?data=aaaa-mm-dd`); fora do
   /// período de agendamento, é ignorada.
@@ -55,6 +62,7 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
   AgendamentoRepositorio get _repositorio => AgendamentoRepositorio.atual;
 
   late Future<List<Quadra>> _quadras;
+  int _idCarregamento = 0;
 
   /// Última lista carregada: a lista ao lado do painel é recriada a cada
   /// etapa da reserva e assim não pisca enquanto recarrega.
@@ -63,6 +71,11 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     text: widget.buscaInicial,
   );
   late String _filtro = widget.buscaInicial;
+  late final TextEditingController _local = TextEditingController(
+    text: widget.localInicial,
+  );
+  late String _filtroLocal = widget.localInicial;
+  final _focoLocal = FocusNode();
 
   /// Data escolhida; `null` deixa a tela de horários abrir no primeiro dia
   /// com horário livre.
@@ -78,6 +91,8 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
   @override
   void dispose() {
     _busca.dispose();
+    _local.dispose();
+    _focoLocal.dispose();
     super.dispose();
   }
 
@@ -103,10 +118,18 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
     }
     if (antiga.dataInicial != widget.dataInicial) {
       _data = _dataValida(widget.dataInicial);
+      _pagina = 0;
+      _ultimas = null;
+      _carregar();
     }
     if (antiga.buscaInicial != widget.buscaInicial) {
       _busca.text = widget.buscaInicial;
       _filtro = widget.buscaInicial;
+      _pagina = 0;
+    }
+    if (antiga.localInicial != widget.localInicial) {
+      _local.text = widget.localInicial;
+      _filtroLocal = widget.localInicial;
       _pagina = 0;
     }
   }
@@ -121,26 +144,38 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
   }
 
   void _carregar() {
-    _quadras = _repositorio.buscarQuadrasAtivas().then((quadras) {
-      _ultimas = quadras;
+    final idCarregamento = ++_idCarregamento;
+    _quadras = _repositorio.buscarQuadrasAtivas(data: _data).then((quadras) {
+      if (idCarregamento == _idCarregamento) _ultimas = quadras;
       return quadras;
     });
   }
 
   void _buscar() => setState(() {
     _filtro = _busca.text.trim();
+    _filtroLocal = _local.text.trim();
     _pagina = 0;
   });
 
-  void _escolherData(DateTime? data) => setState(() => _data = data);
+  void _escolherData(DateTime? data) {
+    final novaData = _dataValida(data);
+    if (novaData == _data) return;
+    setState(() {
+      _data = novaData;
+      _pagina = 0;
+      _ultimas = null;
+      _carregar();
+    });
+  }
 
+  /// Nome (da quadra ou do espaço, ou a descrição) e cidade/estado.
   List<Quadra> _filtrar(List<Quadra> quadras) {
-    final termo = _semAcento(_filtro.toLowerCase());
-    if (termo.isEmpty) return quadras;
+    final termo = semAcentos(_filtro.trim());
     return [
       for (final q in quadras)
-        if (_semAcento('${q.nome} ${q.descricao}'.toLowerCase())
-            .contains(termo))
+        if (semAcentos('${q.nome} ${q.nomeEspaco} ${q.descricao}')
+                .contains(termo) &&
+            q.ficaEm(_filtroLocal))
           q,
     ];
   }
@@ -194,20 +229,43 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
 
   List<Widget> _cabecalho(BuildContext context, bool desktop) {
     final text = Theme.of(context).textTheme;
+    final abertura = widget.painel == null;
+    final alinhamento = abertura ? TextAlign.center : TextAlign.start;
+    final saudacao = Text(
+      'Hoje é um ótimo dia para jogar tênis!',
+      textAlign: alinhamento,
+      style: text.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w400,
+        height: abertura ? 22 / 20 : null,
+      ),
+    );
+    final titulo = Text(
+      'Reserve uma quadra',
+      textAlign: alinhamento,
+      style: desktop
+          ? AppTypography.pageTitle
+          : AppTypography.pageTitle.copyWith(fontSize: 32, height: 1.3),
+    );
+
     return [
-      Text(
-        'Hoje é um ótimo dia para jogar tênis!',
-        style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w400),
-      ),
-      Text(
-        'Reserve uma quadra',
-        style: desktop
-            ? AppTypography.pageTitle
-            : AppTypography.pageTitle.copyWith(fontSize: 32, height: 1.3),
-      ),
+      if (abertura)
+        RepaintBoundary(
+          child: QuadraAnimadaHome(
+            cabecalho: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [saudacao, titulo],
+            ),
+          ),
+        )
+      else ...[
+        saudacao,
+        titulo,
+      ],
       const SizedBox(height: AppSpacing.lg),
       _BarraFiltros(
         busca: _busca,
+        local: _local,
+        focoLocal: _focoLocal,
         data: _data,
         hoje: _repositorio.hoje(),
         desktop: desktop,
@@ -279,7 +337,7 @@ class _ListaQuadrasPageState extends State<ListaQuadrasPage> {
             if (paginas > 1) ...[
               const SizedBox(height: AppSpacing.lg),
               Center(
-                child: _Paginacao(
+                child: Paginacao(
                   pagina: pagina,
                   total: paginas,
                   onPagina: (p) => setState(() => _pagina = p),
@@ -321,21 +379,13 @@ String _rotuloResultados(int mostrando, int total) => total == 1
     ? '$total resultados'
     : '$mostrando de $total resultados';
 
-String _semAcento(String s) {
-  const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
-  const para = 'aaaaaeeeeiiiiooooouuuuc';
-  final buffer = StringBuffer();
-  for (final c in s.split('')) {
-    final i = de.indexOf(c);
-    buffer.write(i < 0 ? c : para[i]);
-  }
-  return buffer.toString();
-}
-
-/// Busca por nome, data, atalhos Hoje/Amanhã/depois e o botão Buscar.
+/// Busca do Figma ("Frame 8"): cidade ou estado, nome, data, atalhos
+/// Hoje/Amanhã/depois, o botão Buscar e "Usar minha localização".
 class _BarraFiltros extends StatelessWidget {
   const _BarraFiltros({
     required this.busca,
+    required this.local,
+    required this.focoLocal,
     required this.data,
     required this.hoje,
     required this.desktop,
@@ -344,6 +394,8 @@ class _BarraFiltros extends StatelessWidget {
   });
 
   final TextEditingController busca;
+  final TextEditingController local;
+  final FocusNode focoLocal;
   final DateTime? data;
   final DateTime hoje;
   final bool desktop;
@@ -359,10 +411,19 @@ class _BarraFiltros extends StatelessWidget {
       onChanged: (_) => onBuscar(),
       onSubmitted: (_) => onBuscar(),
       decoration: const InputDecoration(
-        hintText: 'Buscar quadra por nome...',
+        hintText: 'Buscar estabelecimento por nome...',
         suffixIcon: Icon(Icons.search, size: 20),
       ),
     );
+
+    final campoLocal = CampoLocal(
+      key: const Key('busca-local'),
+      controller: local,
+      focusNode: focoLocal,
+      onChanged: (_) => onBuscar(),
+      onSubmitted: (_) => onBuscar(),
+    );
+    final usarLocalizacao = LinkUsarLocalizacao(campoLocal: focoLocal);
 
     final campoData = CampoData(
       data: data,
@@ -394,15 +455,24 @@ class _BarraFiltros extends StatelessWidget {
     );
 
     if (desktop) {
-      return Row(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: campoBusca),
-          const SizedBox(width: AppSpacing.sm),
-          campoData,
-          const SizedBox(width: AppSpacing.sm),
-          atalhos,
-          const SizedBox(width: AppSpacing.sm),
-          botao,
+          Row(
+            children: [
+              Expanded(child: campoLocal),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: campoBusca),
+              const SizedBox(width: AppSpacing.sm),
+              campoData,
+              const SizedBox(width: AppSpacing.sm),
+              atalhos,
+              const SizedBox(width: AppSpacing.sm),
+              botao,
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          usarLocalizacao,
         ],
       );
     }
@@ -410,6 +480,10 @@ class _BarraFiltros extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        campoLocal,
+        const SizedBox(height: AppSpacing.xs),
+        usarLocalizacao,
+        const SizedBox(height: AppSpacing.sm),
         campoBusca,
         const SizedBox(height: AppSpacing.sm),
         atalhos,
@@ -450,97 +524,6 @@ class _Grade extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-/// Paginação do Figma: setas e números, com a página atual em azul.
-class _Paginacao extends StatelessWidget {
-  const _Paginacao({
-    required this.pagina,
-    required this.total,
-    required this.onPagina,
-  });
-
-  final int pagina;
-  final int total;
-  final ValueChanged<int> onPagina;
-
-  /// Páginas mostradas: primeira, última e vizinhas da atual; `null` = "...".
-  List<int?> _itens() {
-    final itens = <int?>[];
-    for (var i = 0; i < total; i++) {
-      final perto = (i - pagina).abs() <= 1;
-      if (i == 0 || i == total - 1 || perto) {
-        itens.add(i);
-      } else if (itens.isNotEmpty && itens.last != null) {
-        itens.add(null);
-      }
-    }
-    return itens;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme.bodySmall;
-
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: AppSpacing.xs,
-      children: [
-        IconButton(
-          key: const Key('pagina-anterior'),
-          tooltip: 'Página anterior',
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.keyboard_arrow_left),
-          onPressed: pagina > 0 ? () => onPagina(pagina - 1) : null,
-        ),
-        for (final i in _itens())
-          if (i == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-              child: Text('...', style: text),
-            )
-          else
-            Material(
-              color: i == pagina ? AppColors.primary : Colors.transparent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                side: i == pagina
-                    ? BorderSide.none
-                    : const BorderSide(color: AppColors.border),
-              ),
-              child: InkWell(
-                key: ValueKey('pagina:${i + 1}'),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                onTap: () => onPagina(i),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: AppSpacing.xs,
-                  ),
-                  child: Text(
-                    '${i + 1}',
-                    style: text?.copyWith(
-                      color: i == pagina
-                          ? AppColors.onPrimary
-                          : AppColors.textPrimary,
-                      fontWeight: i == pagina
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        IconButton(
-          key: const Key('pagina-seguinte'),
-          tooltip: 'Próxima página',
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.keyboard_arrow_right),
-          onPressed: pagina < total - 1 ? () => onPagina(pagina + 1) : null,
-        ),
-      ],
     );
   }
 }
