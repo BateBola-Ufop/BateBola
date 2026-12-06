@@ -17,6 +17,7 @@ class AppPhoneField extends StatefulWidget {
     this.textInputAction = TextInputAction.next,
     this.suffixIcon,
     this.isRequired = true,
+    this.onSubmitted,
   });
 
   final TextEditingController? controller;
@@ -25,6 +26,9 @@ class AppPhoneField extends StatefulWidget {
   final TextInputAction textInputAction;
   final Widget? suffixIcon;
   final bool isRequired;
+
+  /// Enter no campo.
+  final ValueChanged<String>? onSubmitted;
 
   @override
   State<AppPhoneField> createState() => _AppPhoneFieldState();
@@ -48,6 +52,7 @@ class _AppPhoneFieldState extends State<AppPhoneField> {
       textInputAction: widget.textInputAction,
       suffixIcon: widget.suffixIcon,
       isRequired: widget.isRequired,
+      onSubmitted: widget.onSubmitted,
     );
   }
 }
