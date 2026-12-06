@@ -186,7 +186,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('modal-busca')), findsNothing);
-    expect(_endereco(tester), '/quadras?busca=Quadra+3');
+    expect(_endereco(tester), '/busca?busca=Quadra+3');
     expect(find.byKey(const ValueKey('ver-horarios-3')), findsOneWidget);
     expect(find.byKey(const ValueKey('ver-horarios-1')), findsNothing);
   });
@@ -208,7 +208,7 @@ void main() {
     await tester.tap(find.byKey(const Key('buscar-modal')));
     await tester.pumpAndSettle();
 
-    expect(_endereco(tester), '/quadras?data=2026-12-02');
+    expect(_endereco(tester), '/busca?data=2026-12-02');
     expect(find.text('02/12/2026'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('ver-horarios-1')));
@@ -250,7 +250,7 @@ void main() {
     await tester.tap(find.byKey(const Key('buscar-modal')));
     await tester.pumpAndSettle();
 
-    expect(_endereco(tester), '/quadras?local=Ouro+Preto');
+    expect(_endereco(tester), '/busca?local=Ouro+Preto');
     expect(find.byKey(const ValueKey('ver-horarios-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('ver-horarios-3')), findsNothing);
   });
