@@ -435,12 +435,11 @@ class QuadrasSupabase implements QuadrasRepositorio {
   }
 
   /// 23505 = violação de índice único (o nome da quadra, por proprietário).
-  Exception _traduzir(PostgrestException erro) =>
-      switch (erro.code) {
-        '23505' => const NomeQuadraEmUsoException(),
-        '42501' => const QuadraSemAcessoException(),
-        _ => erro,
-      };
+  Exception _traduzir(PostgrestException erro) => switch (erro.code) {
+    '23505' => const NomeQuadraEmUsoException(),
+    '42501' => const QuadraSemAcessoException(),
+    _ => erro,
+  };
 }
 
 /// Converte uma linha de `quadras` com as `disponibilidades` embutidas.
