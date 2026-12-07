@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
+import '../widgets/app_footer.dart';
 import 'breakpoints.dart';
 
 /// Corpo padrão de toda tela: rolagem, largura máxima e margens que
@@ -10,7 +11,8 @@ class PageBody extends StatelessWidget {
 
   final Widget child;
 
-  /// Rodapé opcional, em largura total, depois do conteúdo (rola junto).
+  /// Rodapé em largura total, depois do conteúdo (rola junto). Sem informar,
+  /// é o rodapé do site ([AppFooter]).
   final Widget? footer;
 
   @override
@@ -37,16 +39,27 @@ class PageBody extends StatelessWidget {
           ),
         );
 
+        // Em páginas curtas, o rodapé desce até o fim da janela.
         return SingleChildScrollView(
-          child: footer == null
-              ? conteudo
-              : Column(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: constraints.hasBoundedHeight
+                  ? constraints.maxHeight
+                  : 0,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                conteudo,
+                Column(
                   children: [
-                    conteudo,
                     const SizedBox(height: AppSpacing.xxl),
-                    footer!,
+                    footer ?? const AppFooter(),
                   ],
                 ),
+              ],
+            ),
+          ),
         );
       },
     );

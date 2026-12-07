@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="743.328" height="189.992" viewBox="0 0 743.328 189.992" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 1000006177">
+<path id="Rectangle 3" d="M180.978 0H743.328V189.992H0L180.978 0Z" fill="#0B3365"/>
+<g id="Rectangle 4">
+<path d="M193.459 13.8681H743.328V176.124H41.6042L193.459 13.8681Z" fill="#DB5224"/>
+<mask id="stroke0_0_68" fill="white">
+<path d="M193.459 13.8681H743.328V176.124H41.6042L193.459 13.8681Z"/>
+</mask>
+<path d="M193.459 13.8681H743.328V176.124H41.6042L193.459 13.8681Z" stroke-width="11.0944" stroke="white" mask="url(#stroke0_0_68)"/>
+</g>
+<mask id="stroke1_0_68" fill="white">
+<path d="M174.044 34.6701H743.328V156.709H59.6326L174.044 34.6701Z"/>
+</mask>
+<path id="Rectangle 6" d="M174.044 34.6701H743.328V156.709H59.6326L174.044 34.6701Z" stroke-width="11.0944" stroke="white" mask="url(#stroke1_0_68)"/>
+<rect id="Rectangle 7" x="445.69" y="34.6701" width="8.2157" height="130.718" transform="rotate(25.0889 445.69 34.6701)" fill="white"/>
+<rect id="Rectangle 8" x="421.589" y="92.916" width="321.739" height="5.54722" fill="white"/>
+</g>
+</svg>
