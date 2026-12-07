@@ -1,6 +1,7 @@
 import 'package:batebola/app/app.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
 import 'package:batebola/features/auth/data/autenticacao.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -128,6 +129,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(_modal, findsNothing);
     expect(Autenticacao.atual.logado, isFalse);
+    expect(_caminho(tester), '/quadras');
+  });
+
+  testWidgets('Escape fecha o modal de acesso do proprietário', (tester) async {
+    await _abrirApp(tester);
+
+    await _tocar(tester, find.byKey(const Key('anunciar-topo')));
+    expect(_modal, findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(_modal, findsNothing);
     expect(_caminho(tester), '/quadras');
   });
 
