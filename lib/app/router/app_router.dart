@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/layout/menu_avatar.dart';
 import '../../core/layout/responsive_scaffold.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_footer.dart';
 import '../../core/widgets/fale_conosco_page.dart';
 import '../../core/widgets/not_found_page.dart';
 import '../../features/agendamento/data/agendamento_repositorio.dart';
@@ -224,44 +225,49 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
       child: const Text('Entrar'),
     );
 
-    return ResponsiveScaffold(
-      // O proprietário também reserva quadras: nas telas do cliente (busca,
-      // horários, reserva) ele continua com o menu de proprietário.
-      items: painel || proprietario ? _menuProprietario : _menuCliente,
-      currentPath: state.uri.path,
-      homePath: AppRoutes.quadras,
-      onAbrirBusca: () => _abrirBusca(context),
-      // As telas da lista de quadras têm os filtros no conteúdo: a busca do
-      // topo só aparece quando eles saem de vista.
-      buscaComecaOculta: _temRodapeFigma(state.uri.path),
-      onNavegar: navegar,
-      onSair: logado ? () => sair(context) : null,
-      acoes: [
-        if (!logado) ...[
-          OutlinedButton(
-            key: const Key('anunciar-topo'),
-            onPressed: anunciar,
-            style: _estiloBotaoTopo(context),
-            child: const Text('Anunciar minha quadra'),
-          ),
-          botaoEntrar,
+    return AcoesRodape(
+      onVerQuadras: () => context.go(AppRoutes.quadras),
+      onAnunciar: anunciar,
+      child: ResponsiveScaffold(
+        // O proprietário também reserva quadras: nas telas do cliente (busca,
+        // horários, reserva) ele continua com o menu de proprietário.
+        items: painel || proprietario ? _menuProprietario : _menuCliente,
+        currentPath: state.uri.path,
+        homePath: AppRoutes.quadras,
+        onAbrirBusca: () => _abrirBusca(context),
+        // As telas da lista de quadras têm os filtros no conteúdo: a busca do
+        // topo só aparece quando eles saem de vista.
+        buscaComecaOculta: _temRodapeFigma(state.uri.path),
+        onNavegar: navegar,
+        onSair: logado ? () => sair(context) : null,
+        acoes: [
+          if (!logado) ...[
+            OutlinedButton(
+              key: const Key('anunciar-topo'),
+              onPressed: anunciar,
+              style: _estiloBotaoTopo(context),
+              child: const Text('Anunciar minha quadra'),
+            ),
+            botaoEntrar,
+          ],
+          if (proprietario && cadastro.concluido)
+            OutlinedButton(
+              key: const Key('gerenciar-quadras-topo'),
+              onPressed: () => context.go(AppRoutes.proprietarioVisaoGeral),
+              style: _estiloBotaoTopo(context),
+              child: const Text('Gerenciar Quadras'),
+            ),
+          avatar,
         ],
-        if (proprietario && cadastro.concluido)
-          OutlinedButton(
-            key: const Key('gerenciar-quadras-topo'),
-            onPressed: () => context.go(AppRoutes.proprietarioVisaoGeral),
-            style: _estiloBotaoTopo(context),
-            child: const Text('Gerenciar Quadras'),
-          ),
-        avatar,
-      ],
-      acoesCompactas: [
-        if (!logado) botaoEntrar,
-        avatar,
-        const SizedBox(width: 8),
-      ],
-      mostrarVersao: !_temRodapeFigma(state.uri.path),
-      child: child,
+        acoesCompactas: [
+          if (!logado) botaoEntrar,
+          avatar,
+          const SizedBox(width: 8),
+        ],
+        // A versão aparece no rodapé de todas as páginas.
+        mostrarVersao: false,
+        child: child,
+      ),
     );
   }
 

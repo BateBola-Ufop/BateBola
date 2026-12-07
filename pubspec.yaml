@@ -34,6 +34,7 @@ flutter:
     - assets/images/quadra-abertura.png
     - assets/images/bola-abertura.png
     - assets/images/bola-gigante.svg
+    - assets/images/rodape/
 
   # Fontes do guia visual (T63). Licença em assets/fonts/OFL.txt.
   fonts:
