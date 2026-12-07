@@ -9,7 +9,7 @@ Clientes consultam as quadras, reservam horários e convidam os amigos sem preci
 > Prof. Igor Muzetti Pereira
 
 🌐 **Aplicação publicada:** https://batebola-ufop.github.io/BateBola/
-📄 **Relatório final:** [docs/relatorio-final.md](docs/relatorio-final.md) · **Toda a documentação:** [docs/](docs/README.md)
+📄 **Relatório final:** [docs/relatorio-final.md](docs/relatorio-final.md) ([PDF entregue no Moodle](docs/BateBola_Relatorio_Final.pdf)) · **Toda a documentação:** [docs/](docs/README.md)
 
 ---
 

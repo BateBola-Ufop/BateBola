@@ -39,7 +39,5 @@ flowchart TD
 | 3. Módulo do proprietário | 3 | [#3](https://github.com/BateBola-Ufop/BateBola/issues/3) | RF07–RF09 |
 | 4. Módulo do cliente | 4 | [#4](https://github.com/BateBola-Ufop/BateBola/issues/4) | RF01–RF06 |
 | 5. Consultas e relatórios | 2 | [#5](https://github.com/BateBola-Ufop/BateBola/issues/5) | RF10, RF11 |
-| 6. Testes e qualidade | 3 | [#6](https://github.com/BateBola-Ufop/BateBola/issues/6) | CT01–CT08 |
+| 6. Testes e qualidade | 3 | [#6](https://github.com/BateBola-Ufop/BateBola/issues/6) | CT01–CT13 |
 | 7. Encerramento | 2 | [#7](https://github.com/BateBola-Ufop/BateBola/issues/7) | Entrega no Moodle |
-
-O GitHub desenha o diagrama acima. Para o relatório em PDF, abra este arquivo no GitHub e salve a imagem do diagrama, ou cole o bloco `mermaid` em [mermaid.live](https://mermaid.live) e exporte em PNG.
