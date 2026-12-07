@@ -24,6 +24,15 @@ class Validators {
     return null;
   }
 
+  /// Nome completo do proprietário, limitado ao tamanho da coluna do perfil.
+  static String? nomeCompletoProprietario(String? value) {
+    final erro = nomeCompleto(value);
+    if (erro != null) return erro;
+    return value!.trim().length <= 80
+        ? null
+        : 'O nome pode ter no máximo 80 caracteres';
+  }
+
   /// Telefone com DDD: 10 dígitos (fixo) ou 11 (celular).
   static String? phone(String? value) {
     if (required(value) != null) return 'Informe o telefone';

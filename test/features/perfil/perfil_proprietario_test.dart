@@ -109,6 +109,22 @@ void main() {
     );
   });
 
+  testWidgets('valida o limite do nome do proprietário antes de salvar', (
+    tester,
+  ) async {
+    await _abrirPerfil(tester);
+
+    await tester.enterText(_campo('perfil-nome'), 'Maria ${'S' * 75}');
+    await _tocar(tester, find.byKey(const Key('salvar-perfil')));
+
+    expect(
+      find.text('O nome pode ter no máximo 80 caracteres'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('perfil-salvo')), findsNothing);
+    expect((await auth.carregarPerfil()).nomeCompleto, isEmpty);
+  });
+
   testWidgets('salva o nome do espaço separado dos dados pessoais', (
     tester,
   ) async {

@@ -298,7 +298,7 @@ class _PerfilProprietarioPageState extends State<PerfilProprietarioPage> {
                 label: 'Nome completo',
                 hint: 'Digite seu nome completo',
                 controller: _nome,
-                validator: Validators.nomeCompleto,
+                validator: Validators.nomeCompletoProprietario,
               ),
               direita: AppPhoneField(
                 key: const Key('perfil-telefone'),
