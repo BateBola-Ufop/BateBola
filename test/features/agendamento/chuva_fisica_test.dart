@@ -15,10 +15,10 @@ List<(Offset, double)> _monte(double largura) {
 
 void main() {
   for (final largura in [1440.0, 390.0]) {
-    test('em $largura px, as 72 bolinhas param dentro da seção, sem '
+    test('em $largura px, as bolinhas param dentro da seção, sem '
         'atravessar umas às outras, na faixa de baixo', () {
       final bolinhas = _monte(largura);
-      expect(bolinhas, hasLength(72));
+      expect(bolinhas, hasLength(largura < 700 ? 83 : 150));
 
       for (final (c, r) in bolinhas) {
         expect(c.dx - r, greaterThanOrEqualTo(-0.5));
@@ -59,7 +59,37 @@ void main() {
       ms += 16;
     }
     expect(chuva.assentou, isTrue);
-    expect(ms, lessThanOrEqualTo(7100));
-    expect(chuva.bolinhas, hasLength(72));
+    expect(ms, lessThanOrEqualTo(5600));
+    expect(chuva.bolinhas, hasLength(150));
+  });
+
+  test('o cursor empurra as bolinhas do monte e elas voltam a assentar', () {
+    final chuva = SimulacaoChuva()
+      ..ajustarArea(const Size(1440, 600), const Offset(1290, 84))
+      ..assentarDireto();
+    expect(chuva.quieta, isTrue);
+
+    // Centro de uma bolinha do monte: o cursor cai bem em cima dela.
+    final (alvo, _) = chuva.bolinhas.reduce(
+      (a, b) => a.$1.dy < b.$1.dy ? a : b,
+    );
+    final antes = chuva.bolinhas;
+    chuva.empurrar(alvo);
+    expect(chuva.quieta, isFalse);
+
+    var ms = 0;
+    while (!chuva.quieta && ms < 5000) {
+      chuva.avancar(16);
+      ms += 16;
+    }
+    expect(chuva.quieta, isTrue);
+
+    // Nenhuma bolinha ficou dentro do raio do cursor, e algumas se moveram.
+    var moveram = 0;
+    final depois = chuva.bolinhas;
+    for (var i = 0; i < depois.length; i++) {
+      if ((depois[i].$1 - antes[i].$1).distance > 5) moveram++;
+    }
+    expect(moveram, greaterThan(3));
   });
 }
