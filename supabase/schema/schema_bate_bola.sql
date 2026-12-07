@@ -3,11 +3,19 @@
 create extension if not exists btree_gist with schema extensions;
 
 create table public.proprietarios (
-  user_id     uuid primary key references auth.users (id) on delete cascade,
-  created_at  timestamptz not null default now(),
-  nome_espaco text check (
+  user_id       uuid primary key references auth.users (id) on delete cascade,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  nome_espaco   text check (
     nome_espaco is null
     or char_length(btrim(nome_espaco)) between 2 and 80
+  ),
+  nome_completo text check (
+    nome_completo is null
+    or char_length(btrim(nome_completo)) between 2 and 80
+  ),
+  telefone text check (
+    telefone is null or telefone ~ '^[0-9]{10,11}$'
   )
 );
 
@@ -19,6 +27,72 @@ as $$
   select exists (
     select 1 from public.proprietarios p where p.user_id = (select auth.uid())
   );
+$$;
+
+create or replace function public.meu_perfil_proprietario()
+returns table (nome_completo text, telefone text, nome_espaco text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.nome_completo, p.telefone, p.nome_espaco
+  from public.proprietarios p
+  where p.user_id = (select auth.uid());
+$$;
+
+create or replace function public.salvar_perfil_proprietario(
+  p_nome_completo text,
+  p_telefone text
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_nome text := btrim(coalesce(p_nome_completo, ''));
+  v_telefone text := regexp_replace(coalesce(p_telefone, ''), '\D', '', 'g');
+begin
+  if not (select public.is_proprietario()) then
+    raise exception 'Apenas proprietários podem alterar o perfil.'
+      using errcode = '42501';
+  end if;
+  if char_length(v_nome) < 2 or char_length(v_nome) > 80 then
+    raise exception 'Informe o nome completo.' using errcode = '22023';
+  end if;
+  if v_telefone !~ '^[0-9]{10,11}$' then
+    raise exception 'Informe um telefone válido, com DDD.'
+      using errcode = '22023';
+  end if;
+
+  update public.proprietarios
+  set nome_completo = v_nome, telefone = v_telefone
+  where user_id = (select auth.uid());
+end;
+$$;
+
+create or replace function public.salvar_nome_espaco(p_nome_espaco text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_nome text := btrim(coalesce(p_nome_espaco, ''));
+begin
+  if not (select public.is_proprietario()) then
+    raise exception 'Apenas proprietários podem alterar o espaço.'
+      using errcode = '42501';
+  end if;
+  if char_length(v_nome) < 2 or char_length(v_nome) > 80 then
+    raise exception 'Informe o nome do espaço.' using errcode = '22023';
+  end if;
+
+  update public.proprietarios
+  set nome_espaco = v_nome
+  where user_id = (select auth.uid());
+end;
 $$;
 
 create table public.quadras (
@@ -75,6 +149,10 @@ $$;
 
 create trigger quadras_set_updated_at
   before update on public.quadras
+  for each row execute function public.set_updated_at();
+
+create trigger proprietarios_set_updated_at
+  before update on public.proprietarios
   for each row execute function public.set_updated_at();
 
 create or replace function public.gerar_codigo_reserva()
@@ -372,12 +450,21 @@ revoke all on function public.quadras_bloqueadas_na_data(date) from public, serv
 revoke all on function public.validar_agendamento() from service_role;
 revoke all on function public.serializar_bloqueio_data()
   from public, anon, authenticated, service_role;
+revoke all on function public.meu_perfil_proprietario()
+  from public, anon, service_role;
+revoke all on function public.salvar_perfil_proprietario(text, text)
+  from public, anon, service_role;
+revoke all on function public.salvar_nome_espaco(text)
+  from public, anon, service_role;
 
 grant execute on function public.horarios_disponiveis(uuid, date) to anon, authenticated;
 grant execute on function public.agendar_horario(uuid, date, smallint, text, text) to anon, authenticated;
 grant execute on function public.is_proprietario() to anon, authenticated;
 grant execute on function public.e_dono_da_quadra(uuid) to authenticated;
 grant execute on function public.quadras_bloqueadas_na_data(date) to anon, authenticated;
+grant execute on function public.meu_perfil_proprietario() to authenticated;
+grant execute on function public.salvar_perfil_proprietario(text, text) to authenticated;
+grant execute on function public.salvar_nome_espaco(text) to authenticated;
 
 alter table public.proprietarios    enable row level security;
 alter table public.quadras          enable row level security;

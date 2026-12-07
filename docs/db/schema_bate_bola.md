@@ -27,9 +27,13 @@ Usuários do Supabase Auth que têm acesso à área restrita. O e-mail fica em `
 | --- | --- | --- |
 | `user_id` | uuid | Chave primária e FK para `auth.users` (`on delete cascade`) |
 | `nome_espaco` | text | Nome do espaço, 2 a 80 caracteres; aparece para o cliente no cartão da quadra (RF12) |
-| `created_at` | timestamptz | |
+| `nome_completo` | text | Dados pessoais do proprietário, alteráveis pelas RPCs autenticadas |
+| `telefone` | text | Telefone para localizar reservas; 10 ou 11 dígitos |
+| `created_at`, `updated_at` | timestamptz | `updated_at` é atualizado automaticamente quando o perfil muda |
 
 A linha é criada pelo gatilho `proprietarios_criar_no_cadastro` quando a conta é criada pelo site com os metadados `tipo = proprietario` (RF12, migração `20261205200000_proprietario_cadastro.sql`).
+
+O nome completo e o telefone são atualizados por `salvar_perfil_proprietario`; o nome do espaço é atualizado por `salvar_nome_espaco`. O trigger `proprietarios_set_updated_at` mantém `updated_at`.
 
 ### 2.2 `quadras` (RF01, RF08, RF09)
 
@@ -191,6 +195,7 @@ Para o "Meu perfil", do lado do convidado: os jogos de hoje em diante em que o t
 - `is_proprietario()`: devolve se o usuário logado está em `proprietarios`. É usada pelas policies.
 - `e_dono_da_quadra(quadra_id)`: devolve se a quadra é do proprietário logado. Filtra `disponibilidades` e `agendamentos` por dono.
 - `criar_proprietario_no_cadastro()`: gatilho em `auth.users` que cria a linha em `proprietarios` no cadastro pelo site.
+- `meu_perfil_proprietario()`, `salvar_perfil_proprietario(nome, telefone)` e `salvar_nome_espaco(nome)`: consultam e atualizam os dados do proprietário autenticado.
 - `set_updated_at()`: trigger que atualiza `quadras.updated_at`.
 - `primeiro_nome(nome)`: primeiro nome, usado por `ver_convite`. Sem permissão de execução pela API.
 - `gerar_codigo_reserva()`: gera o código da reserva com bytes aleatórios de `gen_random_uuid()`. Sem permissão de execução pela API.
@@ -224,8 +229,8 @@ O proprietário se cadastra pelo site (`/proprietario/cadastro`, P7 revisada). P
 7. Para o convite (mudança #73), rodar `supabase/migrations/20261206020000_convite_reserva.sql`.
 8. A migration `20261206030000_convidado_ve_reservas.sql` cria `reservas_como_convidado(p_telefone)`, para o convidado encontrar no "Meu perfil" os jogos em que confirmou presença. Ela depende da migration do convite.
 9. A migration `20261206040000_bloqueios_data.sql` cria os bloqueios por data e atualiza a consulta e a validação de horários. (Ela tinha a versão `20261206030000`, repetida com `convidado_ve_reservas`; ganhou uma versão própria porque o Supabase exige versões únicas.)
-10. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
-11. Se o painel não permitir editar, ativar/desativar ou remover quadras, rode `supabase/migrations/20261206060000_restaurar_policy_quadras_proprietario.sql`. Ela restaura a policy de escrita do proprietário em `quadras`, sem permitir alterações em quadras de outros proprietários.
+10. Para o perfil do proprietário, rode `20261206060000_perfil_proprietario.sql` e depois `20261206232400_proprietarios_updated_at.sql`. A primeira cria as RPCs de leitura e gravação; a segunda adiciona `updated_at` e o trigger que o atualiza.
+11. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
 
 Uma conta criada à mão em **Authentication > Users** continua podendo virar proprietária:
 
