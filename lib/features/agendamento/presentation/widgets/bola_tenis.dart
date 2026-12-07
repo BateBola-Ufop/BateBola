@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -72,4 +73,23 @@ class _PintorBola extends CustomPainter {
 
   @override
   bool shouldRepaint(_PintorBola old) => old.rotacao != rotacao;
+}
+
+/// Bola gigante da home: o SVG exato do Figma ("Bola gigante · identidade
+/// BateBola"), que gira em [rotacao] radianos.
+class BolaGigante extends StatelessWidget {
+  const BolaGigante({super.key, required this.tamanho, this.rotacao = 0});
+
+  final double tamanho;
+  final double rotacao;
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: rotacao,
+    child: SvgPicture.asset(
+      'assets/images/bola-gigante.svg',
+      width: tamanho,
+      height: tamanho,
+    ),
+  );
 }
