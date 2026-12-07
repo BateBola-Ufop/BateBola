@@ -457,7 +457,11 @@ class _BarraFiltros extends StatelessWidget {
       onChanged: (_) => onBuscar(),
       onSubmitted: (_) => onConfirmar(),
     );
-    final usarLocalizacao = LinkUsarLocalizacao(campoLocal: focoLocal);
+    final usarLocalizacao = LinkUsarLocalizacao(
+      campoLocal: focoLocal,
+      controller: local,
+      onLocal: onBuscar,
+    );
 
     final campoData = CampoData(
       data: data,

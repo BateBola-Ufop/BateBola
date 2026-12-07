@@ -48,7 +48,7 @@ do arquivo **Bate Bola** no Figma.
 | Alert Box | `core/widgets/app_alert_box.dart` (`mostrarAlerta`) | Aviso com ícone, título, mensagem, botão principal e "Fechar". Usado nos erros da reserva |
 | Modal Sheet | `core/widgets/app_modal_sheet.dart` (`mostrarModalSheet`) | Janela com título, conteúdo e dois botões. Usada no convite da reserva confirmada |
 | Modal de busca | `features/agendamento/presentation/widgets/modal_busca.dart` | Abre ao tocar na busca do topo: cidade ou estado, nome, "Usar minha localização", data e atalhos Hoje/Amanhã |
-| `CampoLocal`, `LinkUsarLocalizacao` | `features/agendamento/presentation/widgets/busca_local.dart` | Campo "Buscar por cidade ou estado..." e o link "Usar minha localização" (abre o aviso do Figma e leva o cursor ao campo de cidade), na tela inicial e no modal |
+| `CampoLocal`, `LinkUsarLocalizacao` | `features/agendamento/presentation/widgets/busca_local.dart` | Campo "Buscar por cidade ou estado..." e o link "Usar minha localização" (abre o aviso do Figma, pede a posição ao navegador e preenche a cidade pela geocodificação reversa da BigDataCloud; se não der, leva o cursor ao campo de cidade com um aviso), na tela inicial e no modal |
 | `CamposEndereco`, `ControlesEndereco` | `features/quadras/presentation/widgets/campos_endereco.dart` | Endereço da quadra na ordem do Figma (P04 "Onde a quadra fica?"): CEP e Cidade, Estado (lista com os nomes) e Bairro, Rua / avenida e Número, e Complemento. Usado na etapa "Localização" do anúncio e na edição |
 
 As etapas da reserva (horários, responsável, resumo e confirmada) abrem num
@@ -60,3 +60,4 @@ painel ao lado da lista de quadras; no celular, o painel aparece sozinho.
 - Para guardar o telefone padronizado, use `Validators.onlyDigits(controller.text)`.
 - `Formatters.date` e `Formatters.dateLong` em `lib/core/utils/formatters.dart`.
 - `hojeEmBrasilia()` em `lib/core/utils/data_hora.dart`. Veja `docs/idioma-e-datas.md`.
+- `ServicoLocalizacao.atual` em `lib/core/utils/localizacao/servico_localizacao.dart`: descobre a cidade da pessoa (`navigator.geolocation` + BigDataCloud, sem chave). Fora da web sempre falha; os testes trocam por um falso.
