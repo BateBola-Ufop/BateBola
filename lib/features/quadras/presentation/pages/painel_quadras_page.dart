@@ -9,6 +9,7 @@ import '../../../../core/widgets/animacao_modal.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../data/cadastro_de_quadras.dart';
 import '../../data/quadras_repositorio.dart';
 import '../../domain/quadra.dart';
 import '../widgets/cartao_minha_quadra.dart';
@@ -138,6 +139,8 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
       return;
     }
 
+    // Se foi a última quadra, o atalho "Gerenciar Quadras" some do cabeçalho.
+    CadastroDeQuadras.atual.atualizar();
     if (!mounted) return;
     setState(_carregar);
     mostrarToast(

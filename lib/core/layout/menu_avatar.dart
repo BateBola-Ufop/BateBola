@@ -21,7 +21,14 @@ class MenuAvatar extends StatelessWidget {
     this.detalhe,
     this.atalhos = const [],
     this.onAtalho,
+    this.caminhoAtual,
+    this.caminhoPerfil,
   });
+
+  /// Página aberta e endereço de "Meu perfil": o item da página aberta fica
+  /// destacado (azul); os outros, só texto.
+  final String? caminhoAtual;
+  final String? caminhoPerfil;
 
   final List<NavItem> atalhos;
   final ValueChanged<String>? onAtalho;
@@ -35,6 +42,12 @@ class MenuAvatar extends StatelessWidget {
   final VoidCallback onSair;
 
   static const _largura = 284.0;
+
+  bool _estaEm(String? caminho) {
+    final atual = caminhoAtual;
+    if (atual == null || caminho == null) return false;
+    return atual == caminho || atual.startsWith('$caminho/');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -124,21 +137,20 @@ class MenuAvatar extends StatelessWidget {
                     ],
                   ),
                 const SizedBox(height: AppSpacing.md),
-                _AcaoPrincipal(
+                _ItemMenu(
                   chave: Key(nome == null ? 'entrar-avatar' : 'perfil-avatar'),
                   rotulo: nome == null ? 'Entrar' : 'Meu perfil',
                   acao: fecharEExecutar(nome == null ? onEntrar : onPerfil),
+                  destacado: nome == null || _estaEm(caminhoPerfil),
                 ),
                 if (atalhos.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.sm),
                   for (final item in atalhos)
-                    TextButton(
-                      key: ValueKey('menu:${item.path}'),
-                      onPressed: fecharEExecutar(
-                        () => onAtalho?.call(item.path),
-                      ),
-                      style: _estiloAcaoAvatar(context),
-                      child: Text(item.label),
+                    _ItemMenu(
+                      chave: ValueKey('menu:${item.path}'),
+                      rotulo: item.label,
+                      acao: fecharEExecutar(() => onAtalho?.call(item.path)),
+                      destacado: _estaEm(item.path),
                     ),
                 ],
                 SizedBox(
@@ -226,6 +238,36 @@ ButtonStyle _estiloAcaoAvatar(BuildContext context) => ButtonStyle(
     ),
   ),
 );
+
+/// Item do menu: azul cheio na página aberta, só texto nas outras.
+class _ItemMenu extends StatelessWidget {
+  const _ItemMenu({
+    required this.chave,
+    required this.rotulo,
+    required this.acao,
+    required this.destacado,
+  });
+
+  final Key chave;
+  final String rotulo;
+  final VoidCallback acao;
+  final bool destacado;
+
+  @override
+  Widget build(BuildContext context) => destacado
+      ? FilledButton(
+          key: chave,
+          onPressed: acao,
+          style: _estiloAcaoAvatar(context),
+          child: Text(rotulo),
+        )
+      : TextButton(
+          key: chave,
+          onPressed: acao,
+          style: _estiloAcaoAvatar(context),
+          child: Text(rotulo),
+        );
+}
 
 class _AcaoPrincipal extends StatelessWidget {
   const _AcaoPrincipal({
