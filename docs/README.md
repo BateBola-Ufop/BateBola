@@ -3,6 +3,7 @@
 | Documento | Conteúdo |
 | --- | --- |
 | **[Relatório final](relatorio-final.md)** | **Visão geral do trabalho: premissas, os 7 artefatos, execução, controle e conclusão** |
+| [Relatório final em PDF](BateBola_Relatorio_Final.pdf) | Versão entregue no Moodle, com os artefatos completos como apêndices |
 | [Visão e requisitos](visao.md) | Problema, premissas, restrições, RF, histórias de usuário, cenários de teste e RNF |
 | [Decisões técnicas](decisoes.md) | Tecnologias e padrões escolhidos pelo grupo |
 | [Equipe e papéis](equipe.md) | Quem faz o quê e a carga de cada papel |
