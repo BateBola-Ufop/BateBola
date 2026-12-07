@@ -33,7 +33,7 @@ A aplicação usa Flutter Web na interface, Supabase (PostgreSQL e autenticaçã
 
 ## 2. Premissas e restrições
 
-O enunciado permite que o grupo defina características do sistema, desde que registradas como premissas. As premissas P1–P9 e as restrições R1–R8 vêm do documento de visão (v1.2); P10–P13 foram definidas durante o desenvolvimento, e P14 e P15 vieram das mudanças aprovadas.
+O enunciado permite que o grupo defina características do sistema, desde que registradas como premissas. As premissas P1–P9 e as restrições R1–R8 vêm do documento de visão (v1.2); P10–P13 e P16 foram definidas durante o desenvolvimento, e P14 e P15 vieram das mudanças aprovadas.
 
 | ID | Premissa |
 | --- | --- |
@@ -52,6 +52,7 @@ O enunciado permite que o grupo defina características do sistema, desde que re
 | P13 | Quadras removidas são apenas desativadas, para preservar o histórico dos relatórios |
 | P14 | O cliente vê as próprias reservas sem senha: entra com nome e celular, e o "Meu perfil" mostra as reservas do telefone de hoje em diante (mudança #121) |
 | P15 | Cada reserva tem um link de convite em que os amigos confirmam presença com nome e telefone, até 3 por jogo (mudança #73) |
+| P16 | O "espaço" é a conta do proprietário, identificada pelo nome do espaço, e reúne as quadras dele. O endereço fica em cada quadra; quadras no mesmo local repetem o endereço, sem cadastro de espaço separado |
 
 | ID | Restrição |
 | --- | --- |

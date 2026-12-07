@@ -27,6 +27,7 @@ Em muitos espaços esportivos, o aluguel de quadras de tênis é combinado por t
 | P13 | Quadra com histórico de reservas não é excluída, só desativada; desativada, some da lista do cliente |
 | P14 | O cliente vê as próprias reservas sem senha, em qualquer aparelho: entra com nome e celular, e o "Meu perfil" mostra as reservas do telefone e as feitas no aparelho (mudança #121). Só aparecem as reservas de hoje em diante; o risco de alguém consultar o telefone de outra pessoa foi aceito pela PM (R7, LGPD) |
 | P15 | Cada reserva tem um link de convite (`/convite/<código da reserva>`). Quem recebe confirma presença com nome e telefone, sem login; cabem até 3 amigos (com quem reservou, 4 jogadores). O link mostra só o primeiro nome das pessoas. O convidado vê os jogos confirmados no "Meu perfil", ao entrar com o próprio telefone (mudança #73) |
+| P16 | O "espaço" do enunciado é a conta do proprietário, identificada pelo nome do espaço informado no cadastro, e reúne todas as quadras dele. O endereço é guardado em cada quadra; quadras no mesmo local repetem o endereço. Não existe um cadastro de espaço separado: o enunciado não o exige, e criá-lo mudaria o banco já em uso |
 
 ## Restrições
 
