@@ -19,8 +19,8 @@ import 'chuva_fisica.dart';
 /// 2. Na rolagem, desce pelo corredor direito, encolhe 100% → 62% → 16% e
 ///    gira, acompanhando o progresso até o fundo azul (vai e volta).
 /// 3. Ao chegar no azul: pausa, encolhe 16% → 10% e some (uma vez só).
-/// 4. Chuva de 72 bolinhas com física (caem, colidem e se empilham); as 6
-///    primeiras saem de onde a bola sumiu.
+/// 4. Chuva de bolinhas com física (caem rápido, quicam, colidem e se
+///    empilham; o mouse as empurra); as 6 primeiras saem de onde a bola sumiu.
 /// 5. 120 ms depois do repouso, chamada + frase + CTA surgem (800 ms).
 ///
 /// Telas pequenas: só entrada e chuva. Com "reduzir movimento" ligado, mostra
@@ -42,10 +42,13 @@ class _SecoesHomeState extends State<SecoesHome> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 1200),
   );
-  // 150 ms de pausa + 120 ms encolhendo e sumindo (3,65 → 3,92 s no Figma).
+  // 150 ms de pausa + encolhendo e sumindo (o Figma tem 120 ms; ficou mais
+  // lento, 450 ms, para a bola não "piscar" ao chegar).
+  static const _msSumico = 600.0;
+  static const _duracaoSumico = Duration(milliseconds: 600);
   late final _sumico = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 270),
+    duration: _duracaoSumico,
   );
   // Chuva com física: as bolinhas caem, colidem e se acomodam num monte.
   final _chuva = SimulacaoChuva(alturaPilha: _alturaPilha);
@@ -54,6 +57,7 @@ class _SecoesHomeState extends State<SecoesHome> with TickerProviderStateMixin {
 
   /// Momento em que o monte parou, para contar o respiro antes da frase.
   Duration? _assentouEm;
+  bool _revelou = false;
 
   /// Respiro entre o fim da chuva e a frase (Figma: 120 ms).
   static const _respiro = Duration(milliseconds: 120);
@@ -122,10 +126,25 @@ class _SecoesHomeState extends State<SecoesHome> with TickerProviderStateMixin {
     _ultimoTique = agora;
     _chuva.avancar(dt.inMicroseconds / 1000);
     if (!_chuva.assentou) return;
-    final assentouEm = _assentouEm ??= agora;
-    if (agora - assentouEm >= _respiro) {
-      _relogioChuva.stop();
-      _revelacao.forward();
+    if (!_revelou) {
+      final assentouEm = _assentouEm ??= agora;
+      if (agora - assentouEm >= _respiro) {
+        _revelou = true;
+        _revelacao.forward();
+      }
+    }
+    // Monte quieto: o relógio descansa até o mouse mexer nas bolinhas.
+    if (_revelou && _chuva.quieta) _relogioChuva.stop();
+  }
+
+  /// O mouse sobre a seção empurra as bolinhas; se o monte já estava quieto,
+  /// religa o relógio.
+  void _empurrarChuva(Offset? posicao) {
+    if (_semMovimento || !_chuva.comecou) return;
+    _chuva.empurrar(posicao);
+    if (posicao != null && !_relogioChuva.isActive) {
+      _ultimoTique = Duration.zero;
+      _relogioChuva.start();
     }
   }
 
@@ -235,64 +254,91 @@ class _SecoesHomeState extends State<SecoesHome> with TickerProviderStateMixin {
             .dy;
         final diametro = retVaga.width;
 
-        // Percurso pela rolagem (só em telas largas).
-        final p = _larga ? _progresso() : 0.0;
-        var escala = p < 0.3
-            ? _lerp(1, 0.62, p / 0.3)
-            : p < 0.6
-            ? _lerp(0.62, 0.16, (p - 0.3) / 0.3)
-            : 0.16;
-
-        final repouso = retVaga.center;
-        final corredor = largura - 32 - diametro * 0.16 / 2; // borda direita
-        final chegada = Offset(largura * 0.896, topoChamada + 84); // 1290 × 84
-        final x = p < 0.6
-            ? _lerp(repouso.dx, corredor, Curves.easeInOut.transform(p / 0.6))
-            : p < 0.85
-            ? corredor
-            : _lerp(corredor, chegada.dx, (p - 0.85) / 0.15);
-        final y = _lerp(repouso.dy, chegada.dy, p);
-        var rotacao = p * math.pi * 3;
-
-        // Entrada: 300 px pela direita com giro até 0,72 s, encosta 18 px
-        // abaixo, sobe 28 px e assenta em 1,2 s.
-        final ms = _entrada.value * 1200;
-        double dx = 0, dy = 0;
-        if (ms < 720) {
-          final k = Curves.easeOut.transform(ms / 720);
-          dx = 300 * (1 - k);
-          dy = 18 * k;
-          rotacao += 0.9 * (1 - k);
-        } else if (ms < 960) {
-          dy = _lerp(18, -10, Curves.easeOut.transform((ms - 720) / 240));
-        } else {
-          dy = _lerp(-10, 0, Curves.easeIn.transform((ms - 960) / 240));
-        }
-
-        // Sumiço: pausa de 150 ms, depois 16% → 10% e some.
-        var opacidade = 1.0;
-        final msSumico = _sumico.value * 270;
-        if (msSumico > 150) {
-          final k = (msSumico - 150) / 120;
-          escala = _lerp(0.16, 0.10, k);
-          opacidade = 1 - k;
-        }
-        if (!_larga && _sumico.value > 0) opacidade = 1 - _sumico.value;
-
-        final tamanho = diametro * escala;
-        return Positioned(
-          left: x + dx - tamanho / 2,
-          top: y + dy - tamanho / 2,
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: Opacity(
-                opacity: opacidade.clamp(0.0, 1.0),
-                child: BolaTenis(tamanho: tamanho, rotacao: rotacao),
-              ),
-            ),
+        // Percurso pela rolagem (só em telas largas). O progresso é suavizado
+        // no tempo: a bola não acompanha cada tique da roda do mouse, ela
+        // "alcança" a rolagem com calma, mudando de tamanho mais devagar.
+        final alvo = _larga ? _progresso() : 0.0;
+        return TweenAnimationBuilder<double>(
+          tween: Tween(end: alvo),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeInOutCubic,
+          builder: (context, p, _) => _posicionarBola(
+            p: p,
+            pilha: pilha,
+            diametro: diametro,
+            retVaga: retVaga,
+            largura: largura,
+            topoChamada: topoChamada,
           ),
         );
       },
+    );
+  }
+
+  Widget _posicionarBola({
+    required double p,
+    required RenderBox pilha,
+    required double diametro,
+    required Rect retVaga,
+    required double largura,
+    required double topoChamada,
+  }) {
+    // 100% → 62% (primeiros 40% do percurso) → 16% (até 80%): mais
+    // espaçado do que no Figma, que só mostra os pontos de chegada.
+    var escala = p < 0.4
+        ? _lerp(1, 0.62, Curves.easeInOut.transform(p / 0.4))
+        : p < 0.8
+        ? _lerp(0.62, 0.16, Curves.easeInOut.transform((p - 0.4) / 0.4))
+        : 0.16;
+
+    final repouso = retVaga.center;
+    final corredor = largura - 32 - diametro * 0.16 / 2; // borda direita
+    final chegada = Offset(largura * 0.896, topoChamada + 84); // 1290 × 84
+    final x = p < 0.6
+        ? _lerp(repouso.dx, corredor, Curves.easeInOut.transform(p / 0.6))
+        : p < 0.85
+        ? corredor
+        : _lerp(corredor, chegada.dx, (p - 0.85) / 0.15);
+    final y = _lerp(repouso.dy, chegada.dy, p);
+    var rotacao = p * math.pi * 3;
+
+    // Entrada: 300 px pela direita com giro até 0,72 s, encosta 18 px
+    // abaixo, sobe 28 px e assenta em 1,2 s.
+    final ms = _entrada.value * 1200;
+    double dx = 0, dy = 0;
+    if (ms < 720) {
+      final k = Curves.easeOut.transform(ms / 720);
+      dx = 300 * (1 - k);
+      dy = 18 * k;
+      rotacao += 0.9 * (1 - k);
+    } else if (ms < 960) {
+      dy = _lerp(18, -10, Curves.easeOut.transform((ms - 720) / 240));
+    } else {
+      dy = _lerp(-10, 0, Curves.easeIn.transform((ms - 960) / 240));
+    }
+
+    // Sumiço: pausa de 150 ms, depois 16% → 10% e some.
+    var opacidade = 1.0;
+    final msSumico = _sumico.value * _msSumico;
+    if (msSumico > 150) {
+      final k = (msSumico - 150) / (_msSumico - 150);
+      escala = _lerp(0.16, 0.10, k);
+      opacidade = 1 - k;
+    }
+    if (!_larga && _sumico.value > 0) opacidade = 1 - _sumico.value;
+
+    final tamanho = diametro * escala;
+    return Positioned(
+      left: x + dx - tamanho / 2,
+      top: y + dy - tamanho / 2,
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: Opacity(
+            opacity: opacidade.clamp(0.0, 1.0),
+            child: BolaGigante(tamanho: tamanho, rotacao: rotacao),
+          ),
+        ),
+      ),
     );
   }
 
@@ -324,6 +370,7 @@ class _SecoesHomeState extends State<SecoesHome> with TickerProviderStateMixin {
                   chuva: _chuva,
                   revelacao: _revelacaoCurva,
                   onReservar: _irParaBusca,
+                  onMouse: _empurrarChuva,
                 ),
               ),
             ),
@@ -613,11 +660,15 @@ class _SecaoChamada extends StatelessWidget {
     required this.chuva,
     required this.revelacao,
     required this.onReservar,
+    required this.onMouse,
   });
 
   final SimulacaoChuva chuva;
   final Animation<double> revelacao;
   final VoidCallback onReservar;
+
+  /// Posição do mouse sobre a seção (nulo ao sair), para empurrar as bolinhas.
+  final ValueChanged<Offset?> onMouse;
 
   @override
   Widget build(BuildContext context) {
@@ -706,14 +757,20 @@ class _SecaoChamada extends StatelessWidget {
             ],
           ),
           Positioned.fill(
-            child: IgnorePointer(
-              child: ExcludeSemantics(
-                // As bolinhas entram por cima da seção azul, não sobre o
-                // branco.
-                child: ClipRect(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: PintorChuva(chuva, _origemChuva),
+            // Não bloqueia cliques: só acompanha o cursor (opaque: false).
+            child: MouseRegion(
+              opaque: false,
+              onHover: (e) => onMouse(e.localPosition),
+              onExit: (_) => onMouse(null),
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  // As bolinhas entram por cima da seção azul, não sobre o
+                  // branco.
+                  child: ClipRect(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: PintorChuva(chuva, _origemChuva),
+                      ),
                     ),
                   ),
                 ),
