@@ -69,7 +69,7 @@ class _VisaoGeralPageState extends State<VisaoGeralPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const TituloPagina(
-            titulo: 'Visão geral',
+            titulo: 'Gerenciar Quadras',
             subtitulo:
                 'Veja como suas quadras estão sendo utilizadas e acompanhe as '
                 'reservas.',

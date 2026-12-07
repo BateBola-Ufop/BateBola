@@ -142,7 +142,7 @@ void main() {
       'Minhas quadras',
       'Agendamentos',
       'Relatórios',
-      'Visão geral',
+      'Gerenciar Quadras',
     ]) {
       expect(
         find.descendant(

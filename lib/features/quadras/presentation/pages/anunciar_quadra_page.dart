@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/breadcrumb.dart';
 import '../../../../core/widgets/painel_widgets.dart';
+import '../../data/cadastro_de_quadras.dart';
 import '../../data/quadras_repositorio.dart';
 import '../../domain/endereco.dart';
 import '../rascunho_anuncio.dart';
@@ -167,6 +168,7 @@ class _AnunciarQuadraPageState extends State<AnunciarQuadraPage> {
         endereco: _endereco.valor,
       );
       RascunhoAnuncio.apagar();
+      CadastroDeQuadras.atual.marcarConcluido();
       if (!mounted) return;
       context.go(AppRoutes.resultadoDaQuadra(id, 'publicada'));
     } on NomeQuadraEmUsoException catch (erro) {

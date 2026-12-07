@@ -22,6 +22,7 @@ import '../../features/auth/presentation/widgets/modal_acesso_proprietario.dart'
 import '../../features/painel/presentation/pages/agendamentos_page.dart';
 import '../../features/painel/presentation/pages/detalhes_agendamento_page.dart';
 import '../../features/perfil/presentation/pages/meu_perfil_page.dart';
+import '../../features/quadras/data/cadastro_de_quadras.dart';
 import '../../features/quadras/presentation/pages/anunciar_quadra_page.dart';
 import '../../features/quadras/presentation/pages/editar_quadra_page.dart';
 import '../../features/quadras/presentation/pages/painel_quadras_page.dart';
@@ -62,7 +63,7 @@ const _menuProprietario = [
     icon: Icons.bar_chart,
   ),
   NavItem(
-    label: 'Visão geral',
+    label: 'Gerenciar Quadras',
     path: AppRoutes.proprietarioVisaoGeral,
     icon: Icons.dashboard_outlined,
   ),
@@ -117,6 +118,28 @@ bool _temRodapeFigma(String caminho) =>
 GoRouter createAppRouter({Autenticacao? autenticacao}) {
   final auth = autenticacao ?? Autenticacao.atual;
   final jogador = ValueNotifier<DadosJogador?>(null);
+
+  // O atalho "Gerenciar Quadras" depende de o proprietário já ter concluído
+  // uma quadra: consulta ao entrar (ou ao abrir o app já logado) e esquece ao
+  // sair.
+  final cadastro = CadastroDeQuadras.atual..limpar();
+  void sincronizarCadastro() {
+    if (auth.logado) {
+      cadastro.atualizar();
+    } else {
+      cadastro.limpar();
+    }
+  }
+
+  var estavaLogado = auth.logado;
+  auth.addListener(() {
+    // O Supabase também avisa ao renovar o token: só consulta quando o login
+    // muda de fato.
+    if (auth.logado == estavaLogado) return;
+    estavaLogado = auth.logado;
+    sincronizarCadastro();
+  });
+  sincronizarCadastro();
 
   /// Login do jogador. Depois dele, a pessoa vai para a lista de quadras (ou
   /// para [depois]); as reservas dela ficam no "Meu perfil" (histórico).
@@ -188,6 +211,8 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
       onContato: () => context.go(AppRoutes.faleConosco),
       atalhos: proprietario ? _atalhosProprietario : const [],
       onAtalho: context.go,
+      caminhoAtual: state.uri.path,
+      caminhoPerfil: AppRoutes.perfil,
       onPerfil: () => context.go(AppRoutes.perfil),
       onSair: () => sair(context),
     );
@@ -220,6 +245,13 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
           ),
           botaoEntrar,
         ],
+        if (proprietario && cadastro.concluido)
+          OutlinedButton(
+            key: const Key('gerenciar-quadras-topo'),
+            onPressed: () => context.go(AppRoutes.proprietarioVisaoGeral),
+            style: _estiloBotaoTopo(context),
+            child: const Text('Gerenciar Quadras'),
+          ),
         avatar,
       ],
       acoesCompactas: [
@@ -234,7 +266,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
 
   return GoRouter(
     initialLocation: AppRoutes.inicio,
-    refreshListenable: Listenable.merge([auth, jogador]),
+    refreshListenable: Listenable.merge([auth, jogador, cadastro]),
     redirect: (context, state) {
       final caminho = state.uri.path;
       // Entrar e se cadastrar são as duas telas públicas do proprietário.
