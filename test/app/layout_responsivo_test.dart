@@ -98,6 +98,6 @@ void main() {
     expect(find.text('Política de privacidade'), findsNothing);
     await tester.tap(find.text('Fale conosco'));
     await tester.pumpAndSettle();
-    expect(find.text('Abrir canal do projeto'), findsOneWidget);
+    expect(find.text('Abrir fórum no GitHub'), findsOneWidget);
   });
 }
