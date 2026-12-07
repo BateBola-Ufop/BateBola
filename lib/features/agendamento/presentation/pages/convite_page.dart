@@ -156,6 +156,7 @@ class _ConvitePageState extends State<ConvitePage> {
       _erro = null;
     });
 
+    final meuNome = primeiroNome(_nome.text);
     String? erro;
     try {
       await _repositorio.entrarNoConvite(
@@ -165,7 +166,20 @@ class _ConvitePageState extends State<ConvitePage> {
       );
     } on AgendamentoException catch (e) {
       erro = e.mensagem;
-    } catch (_) {
+      // "Telefone já confirmado" logo depois de enviar: o pedido anterior
+      // pode ter sido gravado sem a tela avançar. Se a lista já traz o nome
+      // de quem confirmou, é sucesso.
+      if (e.codigo == CodigoErroAgendamento.jaConfirmado) {
+        final agora = await _lerConvite();
+        if (!mounted) return;
+        if (agora != null &&
+            agora.convidados.length > antes.convidados.length &&
+            agora.convidados.contains(meuNome)) {
+          erro = null;
+        }
+      }
+    } catch (e, pilha) {
+      _registrar('entrar_no_convite', e, pilha);
       erro =
           'Não foi possível confirmar agora. Confira sua conexão e tente de '
           'novo.';
@@ -180,62 +194,89 @@ class _ConvitePageState extends State<ConvitePage> {
       return;
     }
 
-    // Sucesso: a lista vem de novo do servidor. A API só traz primeiros
-    // nomes, que podem se repetir; a linha só vira "Você" se a lista nova
-    // for exatamente a antiga mais o primeiro nome de quem confirmou.
-    final meuNome = primeiroNome(_nome.text);
-    bool comMeuNome(Convite? c) {
-      final lista = c?.convidados;
-      return lista != null &&
-          lista.length == antes.convidados.length + 1 &&
-          lista.last == meuNome &&
-          _mesmaLista(lista.sublist(0, lista.length - 1), antes.convidados);
-    }
-
-    // A leitura logo depois da confirmação pode vir sem o nome novo: tenta
-    // mais duas vezes antes de desistir do servidor.
-    Convite? depois;
-    for (var tentativa = 0; tentativa < 3; tentativa++) {
-      if (tentativa > 0) await Future<void>.delayed(atrasoReleitura);
-      try {
-        depois = await _repositorio.verConvite(widget.codigo);
-      } catch (_) {
-        depois = null;
-      }
+    // Daqui em diante a presença já está gravada: a tela SEMPRE avança para
+    // o estado confirmado, mesmo que algo falhe ao montar a lista nova.
+    var atualizado = _comMeuNome(antes, meuNome);
+    int? minhaLinha;
+    try {
+      atualizado = await _listaDepoisDeConfirmar(antes, meuNome);
       if (!mounted) return;
-      if (depois != null &&
-          depois.convidados.length > antes.convidados.length) {
-        break;
-      }
+      minhaLinha = _linhaDe(atualizado, antes, meuNome);
+    } catch (e, pilha) {
+      _registrar('lista depois de confirmar', e, pilha);
     }
-
-    // A confirmação deu certo, então o nome entra na lista mesmo que o
-    // servidor ainda não o tenha devolvido.
-    final cresceu =
-        depois != null && depois.convidados.length > antes.convidados.length;
-    final atualizado = cresceu
-        ? depois
-        : Convite(
-            codigo: antes.codigo,
-            quadraNome: antes.quadraNome,
-            nomeEspaco: antes.nomeEspaco,
-            data: antes.data,
-            hora: antes.hora,
-            responsavel: antes.responsavel,
-            convidados: [...antes.convidados, meuNome],
-            vagas: antes.vagas > 0 ? antes.vagas - 1 : 0,
-            encerrado: antes.encerrado,
-          );
+    if (!mounted) return;
     setState(() {
       _enviando = false;
-      _minhaLinha = comMeuNome(atualizado)
-          ? atualizado.convidados.length - 1
-          : null;
+      _erro = null;
+      _etapa = EtapaConvite.confirmado;
+      _minhaLinha = minhaLinha;
       _atual = atualizado;
       _convite = Future.value(atualizado);
-      _etapa = EtapaConvite.confirmado;
     });
-    await mostrarPresencaConfirmada(context);
+    try {
+      await mostrarPresencaConfirmada(context);
+    } catch (e, pilha) {
+      _registrar('modal de presença confirmada', e, pilha);
+    }
+  }
+
+  /// Lê o convite de novo; `null` se a leitura falhar.
+  Future<Convite?> _lerConvite() async {
+    try {
+      return await _repositorio.verConvite(widget.codigo);
+    } catch (e, pilha) {
+      _registrar('ver_convite', e, pilha);
+      return null;
+    }
+  }
+
+  /// A leitura logo depois da confirmação pode vir sem o nome novo: tenta
+  /// três vezes e, se o servidor ainda não o devolver, acrescenta o nome à
+  /// lista anterior (a confirmação já foi gravada).
+  Future<Convite> _listaDepoisDeConfirmar(Convite antes, String meuNome) async {
+    for (var tentativa = 0; tentativa < 3; tentativa++) {
+      if (tentativa > 0) await Future<void>.delayed(atrasoReleitura);
+      final depois = await _lerConvite();
+      if (!mounted) return _comMeuNome(antes, meuNome);
+      if (depois != null &&
+          depois.convidados.length > antes.convidados.length) {
+        return depois;
+      }
+    }
+    return _comMeuNome(antes, meuNome);
+  }
+
+  /// [antes] com o nome de quem confirmou no fim da lista.
+  static Convite _comMeuNome(Convite antes, String meuNome) => Convite(
+    codigo: antes.codigo,
+    quadraNome: antes.quadraNome,
+    nomeEspaco: antes.nomeEspaco,
+    data: antes.data,
+    hora: antes.hora,
+    responsavel: antes.responsavel,
+    convidados: [...antes.convidados, meuNome],
+    vagas: antes.vagas > 0 ? antes.vagas - 1 : 0,
+    encerrado: antes.encerrado,
+  );
+
+  /// A API só traz primeiros nomes, que podem se repetir: a linha só vira
+  /// "Você" se a lista nova for exatamente a antiga mais o nome de quem
+  /// confirmou.
+  static int? _linhaDe(Convite atualizado, Convite antes, String meuNome) {
+    final lista = atualizado.convidados;
+    final ok =
+        lista.length == antes.convidados.length + 1 &&
+        lista.last == meuNome &&
+        _mesmaLista(lista.sublist(0, lista.length - 1), antes.convidados);
+    return ok ? lista.length - 1 : null;
+  }
+
+  /// Deixa no console do navegador o erro que, na versão publicada, sumiria
+  /// em silêncio.
+  static void _registrar(String onde, Object erro, StackTrace pilha) {
+    debugPrint('[convite] falha em $onde: $erro');
+    debugPrintStack(stackTrace: pilha);
   }
 
   static bool _mesmaLista(List<String> a, List<String> b) {

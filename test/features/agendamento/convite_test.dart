@@ -359,6 +359,94 @@ void main() {
       expect(find.text('Restam 2 lugares.'), findsOneWidget);
     });
 
+    testWidgets('o convidado que completa o jogo vê a presença confirmada', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await _entrar('Arda Lima', '31988880001');
+        await _entrar('Guilherme Reis', '31988880002');
+      });
+      await _abrirConvite(tester, _codigoMaria);
+      await _tocar(tester, const Key('aceitar-convite'));
+      await tester.enterText(_campo('convite-nome'), 'Vitor');
+      await tester.enterText(_campo('convite-telefone'), '12345678978');
+      await _tocar(tester, const Key('confirmar-presenca'));
+
+      expect(
+        find.byKey(const Key('modal-presenca-confirmada')),
+        findsOneWidget,
+      );
+      await _tocar(tester, const Key('fechar-presenca-confirmada'));
+      expect(find.byKey(const Key('presenca-confirmada')), findsOneWidget);
+      expect(find.byKey(const Key('linha-voce')), findsOneWidget);
+      expect(find.text('O jogo está completo.'), findsOneWidget);
+      expect(find.byKey(const Key('confirmar-presenca')), findsNothing);
+    });
+
+    testWidgets('"telefone já confirmado" com o nome já na lista conta como '
+        'presença confirmada', (tester) async {
+      final anterior = AgendamentoRepositorio.atual;
+      AgendamentoRepositorio.atual = _GravaERecusa();
+      addTearDown(() => AgendamentoRepositorio.atual = anterior);
+      await _abrirConvite(tester, _codigoMaria);
+      await _tocar(tester, const Key('aceitar-convite'));
+      await tester.enterText(_campo('convite-nome'), 'Pedro Alves');
+      await tester.enterText(_campo('convite-telefone'), '31988880001');
+      await _tocar(tester, const Key('confirmar-presenca'));
+
+      expect(find.byKey(const Key('erro-convite')), findsNothing);
+      expect(
+        find.byKey(const Key('modal-presenca-confirmada')),
+        findsOneWidget,
+      );
+      await _tocar(tester, const Key('fechar-presenca-confirmada'));
+      expect(find.byKey(const Key('presenca-confirmada')), findsOneWidget);
+      expect(find.text('Restam 2 lugares.'), findsOneWidget);
+    });
+
+    testWidgets('"telefone já confirmado" sem o nome na lista continua sendo '
+        'erro', (tester) async {
+      await tester.runAsync(() => _entrar('Lucas Souza', '31988880001'));
+      await _abrirConvite(tester, _codigoMaria);
+      await _tocar(tester, const Key('aceitar-convite'));
+      await tester.enterText(_campo('convite-nome'), 'Pedro Alves');
+      await tester.enterText(_campo('convite-telefone'), '31988880001');
+      await _tocar(tester, const Key('confirmar-presenca'));
+
+      expect(
+        find.text('Este telefone já está confirmado neste jogo.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('modal-presenca-confirmada')), findsNothing);
+    });
+
+    testWidgets('se a releitura falhar, a tela avança mesmo assim', (
+      tester,
+    ) async {
+      final anterior = AgendamentoRepositorio.atual;
+      final repositorio = _ReleituraFalha();
+      AgendamentoRepositorio.atual = repositorio;
+      addTearDown(() => AgendamentoRepositorio.atual = anterior);
+      await _abrirConvite(tester, _codigoMaria);
+      await _tocar(tester, const Key('aceitar-convite'));
+      await tester.enterText(_campo('convite-nome'), 'Pedro Alves');
+      await tester.enterText(_campo('convite-telefone'), '31988880001');
+      repositorio.falhar = true;
+      await tester.tap(find.byKey(const Key('confirmar-presenca')));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('modal-presenca-confirmada')),
+        findsOneWidget,
+      );
+      await _tocar(tester, const Key('fechar-presenca-confirmada'));
+      expect(find.byKey(const Key('presenca-confirmada')), findsOneWidget);
+      expect(find.byKey(const Key('linha-voce')), findsOneWidget);
+    });
+
     testWidgets('com primeiro nome repetido, marca "Você" se a lista nova '
         'for a antiga mais um', (tester) async {
       await tester.runAsync(() => _entrar('Pedro Alves', '31988880001'));
@@ -618,5 +706,33 @@ class _LeituraAtrasada extends AgendamentoSimulado {
     final convite = await super.verConvite(codigo);
     // A primeira leitura vale para todas as seguintes.
     return _antes ??= convite;
+  }
+}
+
+/// Grava a presença e, mesmo assim, responde "telefone já confirmado", como
+/// quando o primeiro envio foi gravado sem a tela avançar.
+class _GravaERecusa extends AgendamentoSimulado {
+  @override
+  Future<void> entrarNoConvite({
+    required String codigo,
+    required String nome,
+    required String telefone,
+  }) async {
+    await super.entrarNoConvite(codigo: codigo, nome: nome, telefone: telefone);
+    throw const AgendamentoException(
+      CodigoErroAgendamento.jaConfirmado,
+      'Este telefone já está confirmado neste jogo.',
+    );
+  }
+}
+
+/// Depois de [falhar], toda leitura do convite dá erro.
+class _ReleituraFalha extends AgendamentoSimulado {
+  bool falhar = false;
+
+  @override
+  Future<Convite?> verConvite(String codigo) async {
+    if (falhar) throw Exception('sem conexão');
+    return super.verConvite(codigo);
   }
 }
