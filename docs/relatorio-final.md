@@ -203,11 +203,26 @@ Os conflitos de código foram resolvidos no GitHub ou localmente, sempre com os 
 
 ### 4.6 Acompanhamento semanal
 
-Cada semana fechou com uma ata: entregas, decisões, riscos revisados e ações por pessoa. A última, de 30/11 a 04/12, registra 25 PRs integrados à `main`, a integração com o Supabase concluída e 99 testes automatizados.
+Cada semana fechou com uma ata: entregas, decisões, riscos revisados e ações por pessoa. A de 30/11 a 04/12 registra 25 PRs integrados à `main`, a integração com o Supabase concluída e 99 testes automatizados. A última, de 05 a 06/12, registra mais de 40 PRs, as mudanças #121 e #73 implementadas, os cenários CT01–CT13 aprovados e 270 testes automatizados.
 
-> **Ata:** [semana de 30/11 a 04/12 (T43)](atas/2026-11-30-a-12-04.md).
+> **Atas:** [30/11 a 04/12](atas/2026-11-30-a-12-04.md) e [05 a 06/12](atas/2026-12-05-a-12-06.md) (T43).
 
-### 4.7 Situação do produto em 06/12
+### 4.7 Métricas do processo
+
+| ID | Meta | Resultado | Situação |
+| --- | --- | --- | --- |
+| P01 Revisão de código | 100% dos merges por PR com 1 aprovação | Todo o código entrou por PR; 6 dos 77 PRs (8%) entraram sem a aprovação, na fase de PRs empilhados | Parcial (92%) |
+| P02 Integração contínua | 100% dos PRs com CI verde a partir da T06 | Desde 03/12, todos os PRs passaram por format, analyze e test antes do merge | Atendida |
+| P03 Critérios de aceitação | 100% das histórias com Dado/Quando/Então | As HU01–HU10 e as HU das mudanças (HU41–HU45) têm cenários nas issues (T51) | Atendida |
+| P04 Rastreabilidade | 100% das tasks ligadas a épico e rastreio | As 65 tasks são sub-issues dos épicos, com o campo Rastreio | Atendida |
+| P05 Precisão das estimativas | Desvio de até 25% | Desvio médio de 12%; só o pacote 5 passou da meta (33% abaixo) | Atendida |
+| P06 Prazo | SPI ≥ 0,9 nos marcos | M2 com 1 dia de atraso (03/12); M3 entregue no prazo final com todo o escopo: SPI = 1,00 | Atendida |
+| P07 Custo | CPI ≥ 0,9 por fase | Escopo completo (EV = 244 h orçadas) com 224 h gastas: CPI = 244 ÷ 224 = 1,09 | Atendida |
+| P08 Controle de escopo | 100% das mudanças registradas antes do código | As mudanças #73, #112 e #121 passaram por solicitação; as regras P10–P13 entraram antes, sem solicitação, e foram registradas depois | Parcial |
+
+As duas métricas parciais (P01 e P08) aconteceram antes da organização do fluxo de PRs e de mudanças, e viraram lições aprendidas.
+
+### 4.8 Situação do produto em 06/12
 
 A versão **1.31.0** está publicada no GitHub Pages e ligada ao Supabase. Entre 04 e 06/12 entraram os PRs #93 a #161, com o design do Figma aplicado às telas do cliente e do proprietário, o cadastro do proprietário, a foto da quadra, o "Meu perfil" com o histórico de jogos do cliente e o convite com confirmação de presença. Na `main`, `flutter analyze` não aponta problemas e 270 testes automatizados passam.
 
@@ -247,5 +262,5 @@ O detalhamento das situações observadas está em [Lições aprendidas (T46)](l
 | Desvio médio das estimativas por pacote | até 25% | 12,0% (maior desvio no pacote 5: 33,3% abaixo) |
 | Cenários de teste aprovados | 8 de 8 (13 de 13 após as mudanças #112, #121 e #73) | CT01–CT13 aprovados no site publicado; 270 testes automatizados passando |
 | Defeitos encontrados / corrigidos | – | 6 PRs de correção (`fix`) integrados; nenhum defeito aberto |
-| CPI e SPI no M3 | pelo menos 0,9 | O controle foi feito pelas horas: 224 h reais para 244 h estimadas, com o escopo entregue no prazo final |
+| CPI e SPI no M3 | pelo menos 0,9 | CPI = 1,09 e SPI = 1,00 (seção 4.7) |
 

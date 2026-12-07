@@ -50,4 +50,4 @@ O quadro tem 244 h estimadas em 65 tasks, e o grupo usou 224 h, 20 h abaixo da e
 
 O desvio médio por pacote foi de 12%, dentro da meta de 25%. Só o pacote 5 passou da meta (33,3% abaixo): a estimativa da lista de agendamentos e do relatório foi a mais pessimista do plano.
 
-O controle foi feito pelas horas. O plano de custos previa CPI e SPI por fase, mas o valor agregado de cada fase não foi registrado ao longo do projeto. A lição é a mesma das horas reais: registrar o andamento ao fechar cada task, para medir o valor agregado na reunião semanal.
+Com o escopo completo entregue, o CPI no M3 ficou em 1,09 (244 h orçadas ÷ 224 h gastas) e o SPI em 1,00. O valor agregado só foi calculado no fim: a lição é registrar o andamento ao fechar cada task, para medir CPI e SPI por fase na reunião semanal.
