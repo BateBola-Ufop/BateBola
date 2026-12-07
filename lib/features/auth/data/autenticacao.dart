@@ -25,6 +25,32 @@ enum ResultadoCadastro {
   confirmarEmail,
 }
 
+/// Dados do "Meu perfil" do proprietário. Campos que a conta ainda não tem
+/// vêm vazios.
+class PerfilProprietario {
+  const PerfilProprietario({
+    this.nomeCompleto = '',
+    this.telefone = '',
+    this.nomeEspaco = '',
+  });
+
+  final String nomeCompleto;
+
+  /// Só dígitos, com DDD.
+  final String telefone;
+  final String nomeEspaco;
+
+  PerfilProprietario copiaCom({
+    String? nomeCompleto,
+    String? telefone,
+    String? nomeEspaco,
+  }) => PerfilProprietario(
+    nomeCompleto: nomeCompleto ?? this.nomeCompleto,
+    telefone: telefone ?? this.telefone,
+    nomeEspaco: nomeEspaco ?? this.nomeEspaco,
+  );
+}
+
 /// Login do proprietário (T18, T19). Avisa quem escuta (o roteador) quando a
 /// pessoa entra ou sai, para proteger a área restrita.
 abstract class Autenticacao extends ChangeNotifier {
@@ -53,6 +79,18 @@ abstract class Autenticacao extends ChangeNotifier {
   });
 
   Future<void> sair();
+
+  /// Dados do "Meu perfil" da conta que está logada.
+  Future<PerfilProprietario> carregarPerfil();
+
+  /// Grava nome completo e telefone (só dígitos) da conta.
+  Future<void> salvarPerfil({
+    required String nomeCompleto,
+    required String telefone,
+  });
+
+  /// Grava o nome do espaço, mostrado nos anúncios das quadras do dono.
+  Future<void> salvarNomeEspaco(String nomeEspaco);
 }
 
 /// Login pelo Supabase Auth. A conta precisa estar na tabela `proprietarios`;
@@ -162,6 +200,42 @@ class AutenticacaoSupabase extends Autenticacao {
   @override
   Future<void> sair() => _auth.signOut();
 
+  SupabaseClient get _cliente => Supabase.instance.client;
+
+  @override
+  Future<PerfilProprietario> carregarPerfil() async {
+    final linhas = await _cliente.rpc<List<dynamic>>('meu_perfil_proprietario');
+    if (linhas.isEmpty) return PerfilProprietario(nomeEspaco: nomeEspaco ?? '');
+    final linha = linhas.first as Map<String, dynamic>;
+    String texto(String coluna) => ((linha[coluna] as String?) ?? '').trim();
+    return PerfilProprietario(
+      nomeCompleto: texto('nome_completo'),
+      telefone: texto('telefone'),
+      nomeEspaco: texto('nome_espaco'),
+    );
+  }
+
+  @override
+  Future<void> salvarPerfil({
+    required String nomeCompleto,
+    required String telefone,
+  }) => _cliente.rpc<void>(
+    'salvar_perfil_proprietario',
+    params: {'p_nome_completo': nomeCompleto.trim(), 'p_telefone': telefone},
+  );
+
+  @override
+  Future<void> salvarNomeEspaco(String nomeEspaco) async {
+    await _cliente.rpc<void>(
+      'salvar_nome_espaco',
+      params: {'p_nome_espaco': nomeEspaco.trim()},
+    );
+    // Mantém o nome do menu do avatar (vem dos metadados da sessão) em dia.
+    await _auth.updateUser(
+      UserAttributes(data: {'nome_espaco': nomeEspaco.trim()}),
+    );
+  }
+
   @override
   void dispose() {
     _inscricao.cancel();
@@ -226,6 +300,29 @@ class AutenticacaoSimulada extends Autenticacao {
   @override
   Future<void> sair() async {
     _logado = false;
+    notifyListeners();
+  }
+
+  PerfilProprietario _perfil = const PerfilProprietario();
+
+  @override
+  Future<PerfilProprietario> carregarPerfil() async =>
+      _perfil.copiaCom(nomeEspaco: _nomeEspaco ?? '');
+
+  @override
+  Future<void> salvarPerfil({
+    required String nomeCompleto,
+    required String telefone,
+  }) async {
+    _perfil = _perfil.copiaCom(
+      nomeCompleto: nomeCompleto.trim(),
+      telefone: telefone,
+    );
+  }
+
+  @override
+  Future<void> salvarNomeEspaco(String nomeEspaco) async {
+    _nomeEspaco = nomeEspaco.trim();
     notifyListeners();
   }
 }
