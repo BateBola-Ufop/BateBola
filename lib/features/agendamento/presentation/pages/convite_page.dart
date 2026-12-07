@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/datas.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/animacao_modal.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_phone_field.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -144,6 +145,9 @@ class _ConvitePageState extends State<ConvitePage> {
     _erro = null;
   });
 
+  /// Espera entre as leituras da lista depois de confirmar.
+  static const atrasoReleitura = Duration(milliseconds: 700);
+
   Future<void> _confirmar(Convite antes) async {
     if (_enviando) return;
     if (!(_form.currentState?.validate() ?? false)) return;
@@ -180,28 +184,58 @@ class _ConvitePageState extends State<ConvitePage> {
     // nomes, que podem se repetir; a linha só vira "Você" se a lista nova
     // for exatamente a antiga mais o primeiro nome de quem confirmou.
     final meuNome = primeiroNome(_nome.text);
-    Convite? depois;
-    try {
-      depois = await _repositorio.verConvite(widget.codigo);
-    } catch (_) {
-      depois = null;
+    bool comMeuNome(Convite? c) {
+      final lista = c?.convidados;
+      return lista != null &&
+          lista.length == antes.convidados.length + 1 &&
+          lista.last == meuNome &&
+          _mesmaLista(lista.sublist(0, lista.length - 1), antes.convidados);
     }
-    if (!mounted) return;
-    final lista = depois?.convidados;
-    final identificada =
-        lista != null &&
-        lista.length == antes.convidados.length + 1 &&
-        lista.last == meuNome &&
-        _mesmaLista(lista.sublist(0, lista.length - 1), antes.convidados);
+
+    // A leitura logo depois da confirmação pode vir sem o nome novo: tenta
+    // mais duas vezes antes de desistir do servidor.
+    Convite? depois;
+    for (var tentativa = 0; tentativa < 3; tentativa++) {
+      if (tentativa > 0) await Future<void>.delayed(atrasoReleitura);
+      try {
+        depois = await _repositorio.verConvite(widget.codigo);
+      } catch (_) {
+        depois = null;
+      }
+      if (!mounted) return;
+      if (depois != null &&
+          depois.convidados.length > antes.convidados.length) {
+        break;
+      }
+    }
+
+    // A confirmação deu certo, então o nome entra na lista mesmo que o
+    // servidor ainda não o tenha devolvido.
+    final cresceu =
+        depois != null && depois.convidados.length > antes.convidados.length;
+    final atualizado = cresceu
+        ? depois
+        : Convite(
+            codigo: antes.codigo,
+            quadraNome: antes.quadraNome,
+            nomeEspaco: antes.nomeEspaco,
+            data: antes.data,
+            hora: antes.hora,
+            responsavel: antes.responsavel,
+            convidados: [...antes.convidados, meuNome],
+            vagas: antes.vagas > 0 ? antes.vagas - 1 : 0,
+            encerrado: antes.encerrado,
+          );
     setState(() {
       _enviando = false;
-      _minhaLinha = identificada ? lista.length - 1 : null;
-      if (depois != null) {
-        _atual = depois;
-        _convite = Future.value(depois);
-      }
+      _minhaLinha = comMeuNome(atualizado)
+          ? atualizado.convidados.length - 1
+          : null;
+      _atual = atualizado;
+      _convite = Future.value(atualizado);
       _etapa = EtapaConvite.confirmado;
     });
+    await mostrarPresencaConfirmada(context);
   }
 
   static bool _mesmaLista(List<String> a, List<String> b) {
@@ -805,4 +839,75 @@ class _Inicial extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Modal de retorno ao confirmar presença: ícone de sucesso, "Presença
+/// confirmada!" e o botão para ver a lista atualizada.
+Future<void> mostrarPresencaConfirmada(BuildContext context) {
+  return mostrarModalAnimado<void>(
+    context,
+    builder: (context) {
+      final text = Theme.of(context).textTheme;
+      return Dialog(
+        key: const Key('modal-presenca-confirmada'),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: const BoxDecoration(
+                    color: AppColors.successLight,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: AppColors.success,
+                    size: 36,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text.rich(
+                  TextSpan(
+                    text: 'Presença ',
+                    style: text.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w400,
+                    ),
+                    children: const [
+                      TextSpan(
+                        text: 'confirmada!',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Seu nome já está na lista de convidados.',
+                  textAlign: TextAlign.center,
+                  style: text.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const Key('fechar-presenca-confirmada'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Ver lista de jogadores'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }

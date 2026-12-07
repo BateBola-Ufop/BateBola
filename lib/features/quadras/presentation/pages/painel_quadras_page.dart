@@ -9,6 +9,7 @@ import '../../../../core/widgets/animacao_modal.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/painel_widgets.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../data/cadastro_de_quadras.dart';
 import '../../data/quadras_repositorio.dart';
 import '../../domain/quadra.dart';
 import '../widgets/cartao_minha_quadra.dart';
@@ -61,13 +62,15 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
         ativa: ativa,
       );
       return true;
-    } catch (_) {
+    } catch (erro) {
       if (mounted) {
         mostrarToast(
           context,
           tipo: TipoToast.erro,
           titulo: 'Não foi possível alterar a quadra',
-          mensagem: 'Tente de novo em instantes.',
+          mensagem: erro is QuadraSemAcessoException
+              ? erro.mensagem
+              : 'Tente de novo em instantes.',
         );
         setState(_carregar);
       }
@@ -123,17 +126,21 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
 
     try {
       await repositorio.remover(id: quadra.id);
-    } catch (_) {
+    } catch (erro) {
       if (!mounted) return;
       mostrarToast(
         context,
         tipo: TipoToast.erro,
         titulo: 'Não foi possível remover a quadra',
-        mensagem: 'Tente de novo em instantes.',
+        mensagem: erro is QuadraSemAcessoException
+            ? erro.mensagem
+            : 'Tente de novo em instantes.',
       );
       return;
     }
 
+    // Se foi a última quadra, o atalho "Gerenciar Quadras" some do cabeçalho.
+    CadastroDeQuadras.atual.atualizar();
     if (!mounted) return;
     setState(_carregar);
     mostrarToast(

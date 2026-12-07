@@ -148,6 +148,7 @@ class _EntrarPageState extends State<EntrarPage> {
               controller: _senha,
               obscureText: true,
               textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _entrar(),
               validator: (valor) =>
                   Validators.required(valor, message: 'Informe a senha'),
             ),

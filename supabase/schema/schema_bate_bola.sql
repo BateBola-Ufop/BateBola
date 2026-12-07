@@ -1,10 +1,14 @@
--- Documentação deste schema: docs/db/schema-v1.md
+-- Documentação deste schema: docs/db/schema_bate_bola.md
 
 create extension if not exists btree_gist with schema extensions;
 
 create table public.proprietarios (
-  user_id    uuid primary key references auth.users (id) on delete cascade,
-  created_at timestamptz not null default now()
+  user_id     uuid primary key references auth.users (id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  nome_espaco text check (
+    nome_espaco is null
+    or char_length(btrim(nome_espaco)) between 2 and 80
+  )
 );
 
 create or replace function public.is_proprietario()
@@ -18,19 +22,45 @@ as $$
 $$;
 
 create table public.quadras (
-  id          uuid primary key default gen_random_uuid(),
-  nome        text not null check (char_length(btrim(nome)) between 1 and 80),
-  descricao   text check (char_length(descricao) <= 500),
-  ativa       boolean not null default true,
-  excluida_em timestamptz,
+  id              uuid primary key default gen_random_uuid(),
+  nome            text not null check (char_length(btrim(nome)) between 1 and 80),
+  descricao       text check (char_length(descricao) <= 500),
+  ativa           boolean not null default true,
+  excluida_em     timestamptz,
+  proprietario_id uuid not null default auth.uid()
+                    references public.proprietarios (user_id) on delete restrict,
   -- Foto no bucket "quadras" do Storage (migration 20261205210000_quadras_foto).
-  foto_url    text check (char_length(foto_url) <= 1000),
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
+  foto_url        text check (char_length(foto_url) <= 1000),
+  rua             text check (char_length(btrim(rua)) between 1 and 120),
+  numero          text check (char_length(btrim(numero)) between 1 and 20),
+  complemento     text check (char_length(btrim(complemento)) between 1 and 60),
+  bairro          text check (char_length(btrim(bairro)) between 1 and 80),
+  cidade          text check (char_length(btrim(cidade)) between 1 and 80),
+  uf              text check (uf ~ '^[A-Z]{2}$'),
+  cep             text check (cep ~ '^[0-9]{8}$'),
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
 );
 
+create or replace function public.e_dono_da_quadra(p_quadra_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.quadras q
+    where q.id = p_quadra_id
+      and q.proprietario_id = (select auth.uid())
+  );
+$$;
+
+create index quadras_proprietario_idx on public.quadras (proprietario_id);
+
 create unique index quadras_nome_unico
-  on public.quadras (lower(btrim(nome)))
+  on public.quadras (proprietario_id, lower(btrim(nome)))
   where excluida_em is null;
 
 create or replace function public.set_updated_at()
@@ -46,6 +76,20 @@ $$;
 create trigger quadras_set_updated_at
   before update on public.quadras
   for each row execute function public.set_updated_at();
+
+create or replace function public.gerar_codigo_reserva()
+returns text
+language sql
+volatile
+set search_path = ''
+as $$
+  select string_agg(
+    substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', (get_byte(b, i) % 31) + 1, 1),
+    '' order by i
+  )
+  from (select uuid_send(gen_random_uuid()) as b) as aleatorio,
+       generate_series(0, 5) as i;
+$$;
 
 create table public.disponibilidades (
   id          uuid primary key default gen_random_uuid(),
@@ -74,14 +118,66 @@ create table public.agendamentos (
                    ),
   telefone_cliente text not null check (telefone_cliente ~ '^[0-9]{10,11}$'),
   created_at       timestamptz not null default now(),
+  codigo           text not null default public.gerar_codigo_reserva()
+                     check (codigo ~ '^[A-Z0-9]{6}$'),
 
   -- RF05 / RNF08: o banco é a fonte da verdade contra duplicidade, mesmo com
   -- acessos simultâneos (CT05, risco R01).
   constraint agendamentos_quadra_horario_unico unique (quadra_id, data, hora_inicio)
 );
 
+create unique index agendamentos_codigo_unico on public.agendamentos (codigo);
 create index agendamentos_data_quadra_idx on public.agendamentos (data, quadra_id);
 create index agendamentos_telefone_data_idx on public.agendamentos (telefone_cliente, data);
+
+create table public.convidados (
+  id             uuid primary key default gen_random_uuid(),
+  agendamento_id uuid not null references public.agendamentos (id) on delete cascade,
+  nome           text not null check (char_length(btrim(nome)) between 2 and 120),
+  telefone       text not null check (telefone ~ '^[0-9]{10,11}$'),
+  created_at     timestamptz not null default now(),
+  constraint convidados_telefone_unico unique (agendamento_id, telefone)
+);
+
+create table public.bloqueios_quadras (
+  quadra_id  uuid not null references public.quadras (id) on delete cascade,
+  data       date not null,
+  created_at timestamptz not null default now(),
+  constraint bloqueios_quadras_pkey primary key (quadra_id, data)
+);
+
+create or replace function public.serializar_bloqueio_data()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform pg_advisory_xact_lock(
+    hashtextextended(new.quadra_id::text || ':' || new.data::text, 0)
+  );
+  return new;
+end;
+$$;
+
+create trigger bloqueios_quadras_serializar
+  before insert on public.bloqueios_quadras
+  for each row execute function public.serializar_bloqueio_data();
+
+create or replace function public.quadras_bloqueadas_na_data(p_data date)
+returns table (quadra_id uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select b.quadra_id
+  from public.bloqueios_quadras b
+  join public.quadras q on q.id = b.quadra_id
+  where b.data = p_data
+    and q.ativa
+    and q.excluida_em is null;
+$$;
 
 create or replace function public.validar_agendamento()
 returns trigger
@@ -98,12 +194,25 @@ begin
     hashtextextended(new.telefone_cliente || ':' || new.data::text, 0)
   );
 
+  perform pg_advisory_xact_lock(
+    hashtextextended(new.quadra_id::text || ':' || new.data::text, 0)
+  );
+
   if not exists (
     select 1 from public.quadras q
     where q.id = new.quadra_id and q.ativa and q.excluida_em is null
   ) then
     raise exception 'Esta quadra não está disponível para agendamento.'
       using errcode = 'P0001', detail = 'QUADRA_INDISPONIVEL';
+  end if;
+
+  if exists (
+    select 1
+    from public.bloqueios_quadras b
+    where b.quadra_id = new.quadra_id and b.data = new.data
+  ) then
+    raise exception 'Esta quadra está bloqueada para novas reservas nesta data.'
+      using errcode = 'P0001', detail = 'QUADRA_BLOQUEADA_DATA';
   end if;
 
   if not exists (
@@ -163,6 +272,10 @@ as $$
     and q.ativa
     and q.excluida_em is null
     and not exists (
+      select 1 from public.bloqueios_quadras b
+      where b.quadra_id = q.id and b.data = p_data
+    )
+    and not exists (
       select 1 from public.agendamentos a
       where a.quadra_id = q.id and a.data = p_data and a.hora_inicio = h
     )
@@ -183,15 +296,17 @@ returns table (
   quadra_nome    text,
   data           date,
   hora_inicio    smallint,
-  hora_fim       smallint
+  hora_fim       smallint,
+  codigo         text
 )
 language plpgsql security definer
 set search_path = ''
 as $$
 #variable_conflict use_column
 declare
-  v_tel text := regexp_replace(coalesce(p_telefone, ''), '\D', '', 'g');
-  v_id  uuid;
+  v_tel    text := regexp_replace(coalesce(p_telefone, ''), '\D', '', 'g');
+  v_id     uuid;
+  v_codigo text;
 begin
   if char_length(btrim(coalesce(p_nome, ''))) < 5 or btrim(coalesce(p_nome, '')) !~ '\s' then
     raise exception 'Informe o nome completo e o telefone.'
@@ -209,12 +324,33 @@ begin
       using errcode = 'P0001', detail = 'DADOS_OBRIGATORIOS';
   end if;
 
-  insert into public.agendamentos (quadra_id, data, hora_inicio, nome_cliente, telefone_cliente)
-  values (p_quadra_id, p_data, p_hora_inicio, btrim(p_nome), v_tel)
+  loop
+    v_codigo := public.gerar_codigo_reserva();
+    exit when not exists (
+      select 1 from public.agendamentos a where a.codigo = v_codigo
+    );
+  end loop;
+
+  insert into public.agendamentos (
+    quadra_id,
+    data,
+    hora_inicio,
+    nome_cliente,
+    telefone_cliente,
+    codigo
+  )
+  values (
+    p_quadra_id,
+    p_data,
+    p_hora_inicio,
+    btrim(p_nome),
+    v_tel,
+    v_codigo
+  )
   returning public.agendamentos.id into v_id;
 
   return query
-    select a.id, q.nome, a.data, a.hora_inicio, a.hora_fim
+    select a.id, q.nome, a.data, a.hora_inicio, a.hora_fim, a.codigo
     from public.agendamentos a
     join public.quadras q on q.id = a.quadra_id
     where a.id = v_id;
@@ -230,19 +366,31 @@ revoke all on function public.validar_agendamento() from public, anon, authentic
 revoke all on function public.horarios_disponiveis(uuid, date) from public;
 revoke all on function public.agendar_horario(uuid, date, smallint, text, text) from public;
 revoke all on function public.is_proprietario() from public;
+revoke all on function public.e_dono_da_quadra(uuid) from public, anon, service_role;
+revoke all on function public.gerar_codigo_reserva() from public, anon, authenticated, service_role;
+revoke all on function public.quadras_bloqueadas_na_data(date) from public, service_role;
+revoke all on function public.validar_agendamento() from service_role;
+revoke all on function public.serializar_bloqueio_data()
+  from public, anon, authenticated, service_role;
 
 grant execute on function public.horarios_disponiveis(uuid, date) to anon, authenticated;
 grant execute on function public.agendar_horario(uuid, date, smallint, text, text) to anon, authenticated;
 grant execute on function public.is_proprietario() to anon, authenticated;
+grant execute on function public.e_dono_da_quadra(uuid) to authenticated;
+grant execute on function public.quadras_bloqueadas_na_data(date) to anon, authenticated;
 
 alter table public.proprietarios    enable row level security;
 alter table public.quadras          enable row level security;
 alter table public.disponibilidades enable row level security;
 alter table public.agendamentos     enable row level security;
+alter table public.convidados       enable row level security;
+alter table public.bloqueios_quadras enable row level security;
 
 revoke all on public.proprietarios    from anon, authenticated;
 revoke all on public.agendamentos     from anon, authenticated;
 revoke all on public.disponibilidades from anon;
+revoke all on public.convidados from anon, authenticated;
+revoke all on public.bloqueios_quadras from public, anon, authenticated;
 
 -- GRANTs explícitos: projetos novos do Supabase não expõem tabelas do schema
 -- public à Data API automaticamente. O RLS abaixo continua filtrando as linhas.
@@ -250,8 +398,13 @@ grant select on public.quadras to anon, authenticated;
 grant insert, update, delete on public.quadras to authenticated;
 grant select, insert, update, delete on public.disponibilidades to authenticated;
 grant select, delete on public.agendamentos to authenticated;
+grant select (user_id, nome_espaco) on public.proprietarios to anon, authenticated;
+grant select on public.convidados to authenticated;
+grant select, insert, delete on public.bloqueios_quadras to authenticated;
 
--- proprietarios: sem policy = ninguém lê pela API (só funções security definer)
+create policy proprietarios_publico_le on public.proprietarios
+  for select to anon, authenticated
+  using (true);
 
 create policy quadras_publico_le on public.quadras
   for select to anon, authenticated
@@ -259,20 +412,47 @@ create policy quadras_publico_le on public.quadras
 
 create policy quadras_proprietario_tudo on public.quadras
   for all to authenticated
-  using ((select public.is_proprietario()))
-  with check ((select public.is_proprietario()));
+  using (
+    proprietario_id = (select auth.uid())
+    and (select public.is_proprietario())
+  )
+  with check (
+    proprietario_id = (select auth.uid())
+    and (select public.is_proprietario())
+  );
 
 create policy disponibilidades_proprietario_tudo on public.disponibilidades
   for all to authenticated
-  using ((select public.is_proprietario()))
-  with check ((select public.is_proprietario()));
+  using ((select public.e_dono_da_quadra(quadra_id)))
+  with check ((select public.e_dono_da_quadra(quadra_id)));
 
 -- agendamentos: só o proprietário lê e remove (RF10, RF11, RNF07). Ninguém
 -- insere pela API direta: o cliente usa agendar_horario().
 create policy agendamentos_proprietario_le on public.agendamentos
   for select to authenticated
-  using ((select public.is_proprietario()));
+  using ((select public.e_dono_da_quadra(quadra_id)));
 
 create policy agendamentos_proprietario_apaga on public.agendamentos
   for delete to authenticated
-  using ((select public.is_proprietario()));
+  using ((select public.e_dono_da_quadra(quadra_id)));
+
+create policy convidados_proprietario_le on public.convidados
+  for select to authenticated
+  using (exists (
+    select 1
+    from public.agendamentos a
+    where a.id = agendamento_id
+      and public.e_dono_da_quadra(a.quadra_id)
+  ));
+
+create policy bloqueios_quadras_proprietario_le on public.bloqueios_quadras
+  for select to authenticated
+  using ((select public.e_dono_da_quadra(quadra_id)));
+
+create policy bloqueios_quadras_proprietario_insere on public.bloqueios_quadras
+  for insert to authenticated
+  with check ((select public.e_dono_da_quadra(quadra_id)));
+
+create policy bloqueios_quadras_proprietario_apaga on public.bloqueios_quadras
+  for delete to authenticated
+  using ((select public.e_dono_da_quadra(quadra_id)));

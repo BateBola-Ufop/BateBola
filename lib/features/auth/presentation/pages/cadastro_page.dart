@@ -138,6 +138,7 @@ class _CadastroPageState extends State<CadastroPage> {
             controller: _confirmacao,
             obscureText: true,
             textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _cadastrar(),
             validator: (valor) =>
                 valor == _senha.text ? null : 'As senhas não são iguais',
           ),

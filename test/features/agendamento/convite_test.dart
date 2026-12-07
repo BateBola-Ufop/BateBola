@@ -5,6 +5,7 @@ import 'package:batebola/features/agendamento/data/agendamento_simulado.dart';
 import 'package:batebola/features/agendamento/data/agendamento_supabase.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
 import 'package:batebola/features/agendamento/domain/agendamento_erro.dart';
+import 'package:batebola/features/agendamento/domain/convite.dart';
 import 'package:batebola/features/agendamento/domain/reserva.dart';
 import 'package:batebola/features/agendamento/presentation/pages/confirmacao_page.dart';
 import 'package:batebola/features/quadras/domain/quadra.dart';
@@ -307,6 +308,18 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
+      // Retorno visual: o modal de presença confirmada.
+      expect(
+        find.byKey(const Key('modal-presenca-confirmada')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Seu nome já está na lista de convidados.'),
+        findsWidgets,
+      );
+      await _tocar(tester, const Key('fechar-presenca-confirmada'));
+      expect(find.byKey(const Key('modal-presenca-confirmada')), findsNothing);
+
       expect(find.byKey(const Key('presenca-confirmada')), findsOneWidget);
       expect(find.byKey(const Key('linha-voce')), findsOneWidget);
       expect(find.text('Você'), findsOneWidget);
@@ -319,6 +332,31 @@ void main() {
       // Quem reservou vê o amigo no "Meu perfil".
       await _abrirJogos(tester, 'Maria Oliveira', '31999990001');
       expect(find.text('1 amigo tenista participou'), findsOneWidget);
+    });
+
+    testWidgets('a lista mostra quem confirmou mesmo se a leitura do '
+        'servidor vier atrasada', (tester) async {
+      final anterior = AgendamentoRepositorio.atual;
+      AgendamentoRepositorio.atual = _LeituraAtrasada();
+      addTearDown(() => AgendamentoRepositorio.atual = anterior);
+      await _abrirConvite(tester, _codigoMaria);
+      await _tocar(tester, const Key('aceitar-convite'));
+      await tester.enterText(_campo('convite-nome'), 'Pedro Alves');
+      await tester.enterText(_campo('convite-telefone'), '31988880001');
+      await tester.tap(find.byKey(const Key('confirmar-presenca')));
+      // Releituras com espera entre elas.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('modal-presenca-confirmada')),
+        findsOneWidget,
+      );
+      await _tocar(tester, const Key('fechar-presenca-confirmada'));
+      expect(find.byKey(const Key('linha-voce')), findsOneWidget);
+      expect(find.text('Restam 2 lugares.'), findsOneWidget);
     });
 
     testWidgets('com primeiro nome repetido, marca "Você" se a lista nova '
@@ -539,6 +577,7 @@ Future<void> _confirmarPedro(WidgetTester tester) async {
   await tester.enterText(_campo('convite-nome'), 'Pedro Alves');
   await tester.enterText(_campo('convite-telefone'), '31988880001');
   await _tocar(tester, const Key('confirmar-presenca'));
+  await _tocar(tester, const Key('fechar-presenca-confirmada'));
   expect(find.byKey(const Key('presenca-confirmada')), findsOneWidget);
 }
 
@@ -566,5 +605,18 @@ class _OutroConfirmaJunto extends AgendamentoSimulado {
       nome: 'Joana Prado',
       telefone: '31988889999',
     );
+  }
+}
+
+/// Repositório cuja leitura do convite não traz o nome novo logo depois de
+/// confirmar (como uma leitura atrasada no servidor).
+class _LeituraAtrasada extends AgendamentoSimulado {
+  Convite? _antes;
+
+  @override
+  Future<Convite?> verConvite(String codigo) async {
+    final convite = await super.verConvite(codigo);
+    // A primeira leitura vale para todas as seguintes.
+    return _antes ??= convite;
   }
 }

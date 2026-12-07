@@ -16,6 +16,15 @@ class EnderecoQuadraSchemaAusenteException implements Exception {
       'o endereço da quadra.';
 }
 
+/// O banco não atualizou a quadra visada, geralmente por sessão ou RLS.
+class QuadraSemAcessoException implements Exception {
+  const QuadraSemAcessoException();
+
+  String get mensagem =>
+      'A conta atual não tem permissão para alterar esta quadra. '
+      'Verifique o proprietário vinculado à quadra e a sessão atual.';
+}
+
 /// Nome de quadra que já existe (no banco o nome é único).
 class NomeQuadraEmUsoException implements Exception {
   const NomeQuadraEmUsoException();
@@ -257,16 +266,28 @@ class QuadrasSupabase implements QuadrasRepositorio {
     bool removerFoto = false,
     Endereco? endereco,
   }) async {
+    final List<dynamic> alteradas;
     try {
-      await _semEnderecoSeFaltar({
-        'nome': nome,
-        'descricao': descricao,
-        if (removerFoto && foto == null) 'foto_url': null,
-        ...?endereco?.paraBanco(),
-      }, (dados) => _db.from('quadras').update(dados).eq('id', id));
+      alteradas = await _semEnderecoSeFaltar(
+        {
+          'nome': nome,
+          'descricao': descricao,
+          if (removerFoto && foto == null) 'foto_url': null,
+          ...?endereco?.paraBanco(),
+        },
+        (dados) => _db
+            .from('quadras')
+            .update(dados)
+            .eq('id', id)
+            .eq('proprietario_id', _dono)
+            .isFilter('excluida_em', null)
+            .select('id'),
+      );
     } on PostgrestException catch (erro) {
       throw _traduzir(erro);
     }
+    if (alteradas.isEmpty) throw const QuadraSemAcessoException();
+
     // As janelas são trocadas inteiras: apaga as antigas e grava as novas.
     await _db.from('disponibilidades').delete().eq('quadra_id', id);
     await _gravarJanelas(id, janelas);
@@ -318,16 +339,21 @@ class QuadrasSupabase implements QuadrasRepositorio {
   @override
   Future<void> remover({required String id}) async {
     // A exclusão lógica preserva o histórico e evita a restrição da chave estrangeira.
-    final alteradas = await _db
-        .from('quadras')
-        .update({'excluida_em': DateTime.now().toUtc().toIso8601String()})
-        .eq('id', id)
-        .eq('proprietario_id', _dono)
-        .isFilter('excluida_em', null)
-        .select('id');
+    final List<dynamic> alteradas;
+    try {
+      alteradas = await _db
+          .from('quadras')
+          .update({'excluida_em': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', id)
+          .eq('proprietario_id', _dono)
+          .isFilter('excluida_em', null)
+          .select('id');
+    } on PostgrestException catch (erro) {
+      throw _traduzir(erro);
+    }
 
     if (alteradas.isEmpty) {
-      throw StateError('A quadra não existe ou não pôde ser removida.');
+      throw const QuadraSemAcessoException();
     }
   }
 
@@ -374,8 +400,23 @@ class QuadrasSupabase implements QuadrasRepositorio {
   }
 
   @override
-  Future<void> alterarSituacao({required String id, required bool ativa}) =>
-      _db.from('quadras').update({'ativa': ativa}).eq('id', id);
+  Future<void> alterarSituacao({
+    required String id,
+    required bool ativa,
+  }) async {
+    try {
+      final List<dynamic> alteradas = await _db
+          .from('quadras')
+          .update({'ativa': ativa})
+          .eq('id', id)
+          .eq('proprietario_id', _dono)
+          .isFilter('excluida_em', null)
+          .select('id');
+      if (alteradas.isEmpty) throw const QuadraSemAcessoException();
+    } on PostgrestException catch (erro) {
+      throw _traduzir(erro);
+    }
+  }
 
   Future<void> _gravarJanelas(
     String quadraId,
@@ -394,8 +435,11 @@ class QuadrasSupabase implements QuadrasRepositorio {
   }
 
   /// 23505 = violação de índice único (o nome da quadra, por proprietário).
-  Exception _traduzir(PostgrestException erro) =>
-      erro.code == '23505' ? const NomeQuadraEmUsoException() : erro;
+  Exception _traduzir(PostgrestException erro) => switch (erro.code) {
+    '23505' => const NomeQuadraEmUsoException(),
+    '42501' => const QuadraSemAcessoException(),
+    _ => erro,
+  };
 }
 
 /// Converte uma linha de `quadras` com as `disponibilidades` embutidas.
