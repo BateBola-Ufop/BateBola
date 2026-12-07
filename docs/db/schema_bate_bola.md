@@ -225,6 +225,7 @@ O proprietário se cadastra pelo site (`/proprietario/cadastro`, P7 revisada). P
 8. A migration `20261206030000_convidado_ve_reservas.sql` cria `reservas_como_convidado(p_telefone)`, para o convidado encontrar em Minhas reservas os jogos em que confirmou presença. Ela depende da migration do convite.
 9. A migration `20261206040000_bloqueios_data.sql` cria os bloqueios por data e atualiza a consulta e a validação de horários. (Ela tinha a versão `20261206030000`, repetida com `convidado_ve_reservas`; ganhou uma versão própria porque o Supabase exige versões únicas.)
 10. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
+11. Se o painel não permitir editar, ativar/desativar ou remover quadras, rode `supabase/migrations/20261206060000_restaurar_policy_quadras_proprietario.sql`. Ela restaura a policy de escrita do proprietário em `quadras`, sem permitir alterações em quadras de outros proprietários.
 
 Uma conta criada à mão em **Authentication > Users** continua podendo virar proprietária:
 

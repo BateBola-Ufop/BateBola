@@ -97,10 +97,12 @@ class _FormularioState extends State<_Formulario> {
         _salvando = false;
       });
       return;
-    } catch (_) {
+    } catch (erro) {
       if (!mounted) return;
       setState(() {
-        _erroSalvar = 'Não foi possível salvar as alterações. Tente de novo.';
+        _erroSalvar = erro is QuadraSemAcessoException
+            ? erro.mensagem
+            : 'Não foi possível salvar as alterações. Tente de novo.';
         _salvando = false;
       });
       return;

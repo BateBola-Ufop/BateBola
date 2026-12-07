@@ -61,13 +61,15 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
         ativa: ativa,
       );
       return true;
-    } catch (_) {
+    } catch (erro) {
       if (mounted) {
         mostrarToast(
           context,
           tipo: TipoToast.erro,
           titulo: 'Não foi possível alterar a quadra',
-          mensagem: 'Tente de novo em instantes.',
+          mensagem: erro is QuadraSemAcessoException
+              ? erro.mensagem
+              : 'Tente de novo em instantes.',
         );
         setState(_carregar);
       }
@@ -123,13 +125,15 @@ class _PainelQuadrasPageState extends State<PainelQuadrasPage> {
 
     try {
       await repositorio.remover(id: quadra.id);
-    } catch (_) {
+    } catch (erro) {
       if (!mounted) return;
       mostrarToast(
         context,
         tipo: TipoToast.erro,
         titulo: 'Não foi possível remover a quadra',
-        mensagem: 'Tente de novo em instantes.',
+        mensagem: erro is QuadraSemAcessoException
+            ? erro.mensagem
+            : 'Tente de novo em instantes.',
       );
       return;
     }
