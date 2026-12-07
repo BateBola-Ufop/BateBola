@@ -254,6 +254,7 @@ class _ModalAcessoProprietarioState extends State<ModalAcessoProprietario> {
             dica: 'Digite sua senha',
             controller: _senha,
             acao: TextInputAction.done,
+            aoEnviar: (_) => _enviar(),
             validator: (valor) =>
                 (valor ?? '').isEmpty ? 'Informe a senha' : null,
           ),
@@ -367,6 +368,7 @@ class _ModalAcessoProprietarioState extends State<ModalAcessoProprietario> {
             dica: 'Repita a senha',
             controller: _confirmacao,
             acao: TextInputAction.done,
+            aoEnviar: (_) => _enviar(),
             validator: (valor) =>
                 valor == _senha.text ? null : 'As senhas não são iguais',
           ),
@@ -423,6 +425,7 @@ class _CampoSenha extends StatefulWidget {
     required this.controller,
     required this.validator,
     this.acao = TextInputAction.next,
+    this.aoEnviar,
   });
 
   final Key chave;
@@ -431,6 +434,7 @@ class _CampoSenha extends StatefulWidget {
   final TextEditingController controller;
   final String? Function(String?) validator;
   final TextInputAction acao;
+  final ValueChanged<String>? aoEnviar;
 
   @override
   State<_CampoSenha> createState() => _CampoSenhaState();
@@ -449,6 +453,7 @@ class _CampoSenhaState extends State<_CampoSenha> {
       obscureText: !_visivel,
       isRequired: false,
       textInputAction: widget.acao,
+      onSubmitted: widget.aoEnviar,
       validator: widget.validator,
       suffixIcon: IconButton(
         tooltip: _visivel ? 'Esconder senha' : 'Mostrar senha',

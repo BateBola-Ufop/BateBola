@@ -1,6 +1,7 @@
 import 'package:batebola/app/app.dart';
 import 'package:batebola/features/agendamento/data/dados_simulados.dart';
 import 'package:batebola/features/auth/data/autenticacao.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -80,6 +81,68 @@ void main() {
     expect(find.text('Não foi possível entrar'), findsOneWidget);
     expect(find.text('E-mail ou senha incorretos.'), findsOneWidget);
     expect(Autenticacao.atual.logado, isFalse);
+  });
+
+  testWidgets('Enter no campo de senha envia o formulário de login', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/entrar');
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'dona@batebola.test',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), '123');
+    await tester.tap(find.byType(TextFormField).at(1));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('erro-login')), findsOneWidget);
+    expect(Autenticacao.atual.logado, isFalse);
+  });
+
+  testWidgets('Escape na tela de login volta para a lista de quadras', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/entrar');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Entre para gerenciar suas quadras'), findsNothing);
+    expect(find.byKey(const Key('entrar-topo')), findsOneWidget);
+  });
+
+  testWidgets('Tab percorre os campos de login na ordem de leitura', (
+    tester,
+  ) async {
+    await _abrirApp(tester);
+    await _irPara(tester, '/proprietario/entrar');
+
+    final email = find.descendant(
+      of: find.byType(TextFormField).at(0),
+      matching: find.byType(EditableText),
+    );
+    final senha = find.descendant(
+      of: find.byType(TextFormField).at(1),
+      matching: find.byType(EditableText),
+    );
+
+    for (
+      var i = 0;
+      i < 30 && !tester.widget<EditableText>(email).focusNode.hasFocus;
+      i++
+    ) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+
+    expect(tester.widget<EditableText>(email).focusNode.hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(tester.widget<EditableText>(senha).focusNode.hasFocus, isTrue);
   });
 
   testWidgets('T19: sair volta para a tela de entrar', (tester) async {
