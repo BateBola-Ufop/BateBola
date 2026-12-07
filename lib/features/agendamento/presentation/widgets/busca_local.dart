@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/localizacao/servico_localizacao.dart';
 import '../../../../core/widgets/app_alert_box.dart';
 import '../../../../core/widgets/app_toast.dart';
 
@@ -37,16 +38,36 @@ class CampoLocal extends StatelessWidget {
 }
 
 /// Link "Usar minha localização" do Figma. Abre o aviso "Podemos usar sua
-/// localização?"; as quadras ainda não têm coordenadas para comparar com a
-/// posição do aparelho, então, ao aceitar, o cursor vai para o campo de
-/// cidade para a pessoa digitar onde está.
-class LinkUsarLocalizacao extends StatelessWidget {
-  const LinkUsarLocalizacao({super.key, required this.campoLocal});
+/// localização?"; ao aceitar, pede a posição ao navegador, descobre a cidade
+/// ([ServicoLocalizacao]) e preenche o [controller] do campo de cidade,
+/// chamando [onLocal] para filtrar como se a pessoa tivesse digitado. Se não
+/// der (permissão negada, sem internet...), o cursor vai para o campo de
+/// cidade, com um aviso explicando.
+class LinkUsarLocalizacao extends StatefulWidget {
+  const LinkUsarLocalizacao({
+    super.key,
+    required this.campoLocal,
+    required this.controller,
+    this.onLocal,
+  });
 
-  /// Foco do campo de cidade, que recebe o cursor depois do aviso.
+  /// Foco do campo de cidade, que recebe o cursor se a cidade não vier.
   final FocusNode campoLocal;
 
-  Future<void> _usar(BuildContext context) async {
+  /// Texto do campo de cidade, preenchido com a cidade encontrada.
+  final TextEditingController controller;
+
+  /// Chamado depois de preencher o campo (a mesma filtragem da digitação).
+  final VoidCallback? onLocal;
+
+  @override
+  State<LinkUsarLocalizacao> createState() => _LinkUsarLocalizacaoState();
+}
+
+class _LinkUsarLocalizacaoState extends State<LinkUsarLocalizacao> {
+  bool _buscando = false;
+
+  Future<void> _usar() async {
     final aceitou = await mostrarAlerta(
       context,
       titulo: 'Podemos usar sua localização?',
@@ -55,16 +76,58 @@ class LinkUsarLocalizacao extends StatelessWidget {
       rotuloFechar: 'Agora não',
       icone: Icons.location_on_outlined,
     );
-    if (!aceitou || !context.mounted) return;
-    campoLocal.requestFocus();
+    if (!aceitou || !mounted) return;
+
+    setState(() => _buscando = true);
+    CidadeAtual? local;
+    MotivoFalhaLocalizacao? falha;
+    try {
+      local = await ServicoLocalizacao.atual.cidadeAtual();
+    } on FalhaLocalizacao catch (e) {
+      falha = e.motivo;
+    } catch (_) {
+      falha = MotivoFalhaLocalizacao.indisponivel;
+    }
+    if (!mounted) return;
+    setState(() => _buscando = false);
+
+    if (local != null) {
+      final texto = textoCidade(local);
+      widget.controller.value = TextEditingValue(
+        text: texto,
+        selection: TextSelection.collapsed(offset: texto.length),
+      );
+      widget.onLocal?.call();
+      mostrarToast(
+        context,
+        key: const Key('localizacao-encontrada'),
+        tipo: TipoToast.sucesso,
+        titulo: 'Localização encontrada',
+        mensagem: 'Mostrando quadras em $texto.',
+      );
+      return;
+    }
+
+    widget.campoLocal.requestFocus();
     mostrarToast(
       context,
       key: const Key('aviso-localizacao'),
-      tipo: TipoToast.info,
-      titulo: 'Encontre quadras perto de você',
-      mensagem: 'Digite sua cidade ou estado para ver as opções na região.',
+      tipo: TipoToast.aviso,
+      titulo: _tituloFalha(falha!),
+      mensagem: 'Digite sua cidade ou estado para ver as quadras na região.',
     );
   }
+
+  static String _tituloFalha(MotivoFalhaLocalizacao motivo) => switch (motivo) {
+    MotivoFalhaLocalizacao.negada => 'Localização não permitida',
+    MotivoFalhaLocalizacao.tempoEsgotado =>
+      'A localização demorou para responder',
+    MotivoFalhaLocalizacao.indisponivel =>
+      'Não conseguimos obter sua localização',
+    MotivoFalhaLocalizacao.semConexao =>
+      'Sem conexão para encontrar sua cidade',
+    MotivoFalhaLocalizacao.cidadeNaoEncontrada => 'Não encontramos sua cidade',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +135,7 @@ class LinkUsarLocalizacao extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: TextButton.icon(
         key: const Key('usar-localizacao'),
-        onPressed: () => _usar(context),
+        onPressed: _buscando ? null : _usar,
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primaryDark,
           padding: EdgeInsets.zero,
@@ -81,8 +144,15 @@ class LinkUsarLocalizacao extends StatelessWidget {
           textStyle: Theme.of(context).textTheme.labelLarge
               ?.copyWith(fontWeight: FontWeight.w600),
         ),
-        icon: const Icon(Icons.location_on_outlined, size: 18),
-        label: const Text('Usar minha localização'),
+        icon: _buscando
+            ? const SizedBox.square(
+                dimension: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.location_on_outlined, size: 18),
+        label: Text(
+          _buscando ? 'Buscando sua localização...' : 'Usar minha localização',
+        ),
       ),
     );
   }

@@ -141,7 +141,11 @@ class _ModalBuscaState extends State<_ModalBusca> {
                       ],
                     ),
                   const SizedBox(height: AppSpacing.sm),
-                  LinkUsarLocalizacao(campoLocal: _focoLocal),
+                  // No modal, a cidade só preenche o campo; a busca vai com "Buscar".
+                  LinkUsarLocalizacao(
+                    campoLocal: _focoLocal,
+                    controller: _local,
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   if (estreito) ...[
                     atalhos,
