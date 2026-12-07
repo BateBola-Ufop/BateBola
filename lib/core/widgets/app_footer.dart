@@ -13,17 +13,23 @@ class AcoesRodape extends InheritedWidget {
     super.key,
     required this.onVerQuadras,
     required this.onAnunciar,
+    this.naListaDeQuadras = false,
     required super.child,
   });
 
   final VoidCallback onVerQuadras;
   final VoidCallback onAnunciar;
 
+  /// A página atual já é a lista de quadras: "Ver quadras" só rola até o
+  /// topo, onde ficam os filtros e a quadra azul.
+  final bool naListaDeQuadras;
+
   static AcoesRodape? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AcoesRodape>();
 
   @override
-  bool updateShouldNotify(AcoesRodape old) => false;
+  bool updateShouldNotify(AcoesRodape old) =>
+      old.naListaDeQuadras != naListaDeQuadras;
 }
 
 /// Rodapé de todo o site (Figma "Rodapé · continuidade em azul-escuro"):
@@ -94,6 +100,16 @@ class _AppFooterState extends State<AppFooter>
   @override
   Widget build(BuildContext context) {
     final acoes = AcoesRodape.maybeOf(context);
+    void verQuadras() {
+      if (acoes == null) return;
+      if (!acoes.naListaDeQuadras) return acoes.onVerQuadras();
+      Scrollable.maybeOf(context)?.position.animateTo(
+        0,
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOut,
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final largura = constraints.maxWidth;
@@ -102,33 +118,48 @@ class _AppFooterState extends State<AppFooter>
         // abaixo de metade, e as pontas saem da tela.
         final escala = (largura / _larguraFigma).clamp(0.5, double.infinity);
 
-        return ColoredBox(
-          color: AppColors.navy,
-          child: Column(
-            children: [
-              _Topo(
-                larga: larga,
-                // 34 px é o do Figma; em janelas médias os links encolhem
-                // para caber ao lado do logo.
-                fonte: largura >= 1000 ? 34 : (larga ? 24 : 22),
-                onVerQuadras: acoes?.onVerQuadras,
-                onAnunciar: acoes?.onAnunciar,
-              ),
-              ExcludeSemantics(
-                child: SizedBox(
-                  width: largura,
-                  height: _alturaVisivel * escala,
-                  child: ClipRect(
-                    child: _Quadra(
-                      largura: largura,
-                      escala: escala,
-                      movimento: _movimento,
+        // A faixa azul sobe 2 px por cima da seção anterior: quando a emenda
+        // cai no meio de um pixel da tela, o fundo branco aparecia como uma
+        // linha clara entre a chuva de bolinhas e o rodapé.
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: -2,
+              height: 4,
+              child: ColoredBox(color: AppColors.navy),
+            ),
+            ColoredBox(
+              color: AppColors.navy,
+              child: Column(
+                children: [
+                  _Topo(
+                    larga: larga,
+                    // 34 px é o do Figma; em janelas médias os links encolhem
+                    // para caber ao lado do logo.
+                    fonte: largura >= 1000 ? 34 : (larga ? 24 : 22),
+                    onVerQuadras: acoes == null ? null : verQuadras,
+                    onAnunciar: acoes?.onAnunciar,
+                  ),
+                  ExcludeSemantics(
+                    child: SizedBox(
+                      width: largura,
+                      height: _alturaVisivel * escala,
+                      child: ClipRect(
+                        child: _Quadra(
+                          largura: largura,
+                          escala: escala,
+                          movimento: _movimento,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
