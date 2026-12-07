@@ -228,6 +228,7 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
     return AcoesRodape(
       onVerQuadras: () => context.go(AppRoutes.quadras),
       onAnunciar: anunciar,
+      naListaDeQuadras: state.uri.path == AppRoutes.quadras,
       child: ResponsiveScaffold(
         // O proprietário também reserva quadras: nas telas do cliente (busca,
         // horários, reserva) ele continua com o menu de proprietário.

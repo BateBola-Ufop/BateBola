@@ -48,4 +48,35 @@ void main() {
     await tester.pumpWidget(_app());
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('na lista de quadras, "Ver quadras" rola até o topo', (
+    tester,
+  ) async {
+    var navegou = 0;
+    _largura(tester, 1440);
+    final rolagem = ScrollController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AcoesRodape(
+          onVerQuadras: () => navegou++,
+          onAnunciar: () {},
+          naListaDeQuadras: true,
+          child: Scaffold(
+            body: SingleChildScrollView(
+              controller: rolagem,
+              child: const Column(
+                children: [SizedBox(height: 2000), AppFooter()],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    rolagem.jumpTo(rolagem.position.maxScrollExtent);
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('rodape-ver-quadras')));
+    await tester.pumpAndSettle();
+    expect(rolagem.offset, 0);
+    expect(navegou, 0);
+  });
 }
