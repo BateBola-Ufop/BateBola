@@ -3,7 +3,7 @@
 | Pessoa | Papel | Responde por |
 | --- | --- | --- |
 | Jasmin Andrade Cordeiro | Product Manager e Dev geral (front e back) | Backlog, prioridades, critérios de aceitação, cronograma, riscos, relatório final; apoio no desenvolvimento |
-| Eduarda Gomes Camilo | UI/UX Designer | Fluxos, wireframes, guia visual, protótipo, testes manuais e com usuários |
+| Eduarda Gomes Camilo | UI/UX Designer | Fluxos, wireframes, guia visual, protótipo e testes manuais |
 | Guilherme Ferreira Freitas | Dev banco de dados / back-end | Modelo de dados, migrações, RLS, funções de reserva e de horários, login |
 | João Pedro Barbosa Lima | Dev geral (integração e qualidade) | Projeto Flutter, CI, publicação no Pages, camada de acesso aos dados, testes automatizados |
 | Vitor Angelo dos Santos | Dev front-end | Rotas, tema, componentes e telas |
@@ -22,4 +22,4 @@ Capacidade de cada pessoa: 5 dias úteis de 24/11 a 30/11 mais 4 dias de reserva
 | Dev banco / back-end | 42 | −6 |
 | Product Manager | 36 | 0 |
 
-O backlog (235 h) passa da capacidade (180 h) em cerca de 55 h. Os cortes possíveis estão nas issues com a label `candidata-a-corte` e dependem de decisão do grupo (T52).
+O backlog (235 h) passa da capacidade (180 h) em cerca de 55 h. Em 24/11 o grupo decidiu manter o escopo completo (T52); as tasks com a label `candidata-a-corte` (T11, T24 e T33) ficaram como plano B; T24 e T33 acabaram entregues.

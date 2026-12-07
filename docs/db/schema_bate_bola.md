@@ -166,7 +166,7 @@ O telefone é normalizado antes de gravar: ficam só os dígitos e, se sobrarem 
 
 ### `consultar_reservas(p_telefone text)` (RF13, CT11)
 
-Minhas reservas (mudança #121): devolve as reservas do telefone **de hoje em diante** (data de Brasília), em ordem de data e hora. Normaliza o telefone como `agendar_horario`; telefone inválido não devolve nada. Devolve `agendamento_id`, `codigo`, `quadra_id`, `quadra_nome`, `nome_espaco`, `data`, `hora_inicio` e `nome_cliente`.
+Reservas do cliente no "Meu perfil" (mudança #121): devolve as reservas do telefone **de hoje em diante** (data de Brasília), em ordem de data e hora. Normaliza o telefone como `agendar_horario`; telefone inválido não devolve nada. Devolve `agendamento_id`, `codigo`, `quadra_id`, `quadra_nome`, `nome_espaco`, `data`, `hora_inicio` e `nome_cliente`.
 
 Risco aceito pela PM em 06/12 (R07, LGPD): quem souber o telefone de alguém vê onde e quando a pessoa vai jogar. Para reduzir, a consulta não traz reservas passadas. A primeira versão pedia telefone + código (`consultar_reserva`, migração `20261205220000_minhas_reservas.sql`); ela foi trocada por esta em `20261206010000_minhas_reservas_so_telefone.sql`.
 
@@ -180,11 +180,11 @@ Confirma presença. Recusa, pelo `details` do erro: `DADOS_OBRIGATORIOS` (nome c
 
 ### `convidados_do_telefone(p_telefone text)` (RF14)
 
-Para Minhas reservas: nome completo de quem confirmou em cada reserva do telefone, de hoje em diante (o mesmo filtro de `consultar_reservas`).
+Para o "Meu perfil": nome completo de quem confirmou em cada reserva do telefone, de hoje em diante (o mesmo filtro de `consultar_reservas`).
 
 ### `reservas_como_convidado(p_telefone text)` (RF14, CT13)
 
-Para Minhas reservas, do lado do convidado: os jogos de hoje em diante em que o telefone confirmou presença. Devolve `agendamento_id`, `codigo` (para abrir o convite), `quadra_id`, `quadra_nome`, `nome_espaco`, `data`, `hora_inicio` e `responsavel` (só o primeiro nome de quem reservou, como no link do convite).
+Para o "Meu perfil", do lado do convidado: os jogos de hoje em diante em que o telefone confirmou presença. Devolve `agendamento_id`, `codigo` (para abrir o convite), `quadra_id`, `quadra_nome`, `nome_espaco`, `data`, `hora_inicio` e `responsavel` (só o primeiro nome de quem reservou, como no link do convite).
 
 ### Funções auxiliares
 
@@ -199,10 +199,10 @@ Para Minhas reservas, do lado do convidado: os jogos de hoje em diante em que o 
 
 Projetos novos do Supabase não expõem tabelas do schema `public` à Data API automaticamente, então o schema faz **GRANTs explícitos**. O RLS continua filtrando as linhas.
 
-| Papel | `quadras` | `disponibilidades` | `agendamentos` | `bloqueios_quadras` | `proprietarios` |
-| --- | --- | --- | --- | --- |
-| Anônimo | Lê só as ativas e não removidas | Nada | Nada | Nada; consulta apenas os IDs pela função `quadras_bloqueadas_na_data` | Lê `user_id` e `nome_espaco` |
-| Proprietário | Tudo nas **próprias** quadras; lê as ativas dos outros como o público | Tudo nas próprias quadras | Lê e apaga os das próprias quadras | Lê, insere e apaga os bloqueios das próprias quadras | Lê `user_id` e `nome_espaco` |
+| Papel | `quadras` | `disponibilidades` | `agendamentos` | `bloqueios_quadras` | `proprietarios` | `convidados` |
+| --- | --- | --- | --- | --- | --- | --- |
+| Anônimo | Lê só as ativas e não removidas | Nada | Nada | Nada; consulta apenas os IDs pela função `quadras_bloqueadas_na_data` | Lê `user_id` e `nome_espaco` | Nada; usa as funções do convite |
+| Proprietário | Tudo nas **próprias** quadras; lê as ativas dos outros como o público | Tudo nas próprias quadras | Lê e apaga os das próprias quadras | Lê, insere e apaga os bloqueios das próprias quadras | Lê `user_id` e `nome_espaco` | Lê os das próprias quadras |
 
 No Storage, o bucket `quadras` é público para leitura; enviar, trocar e apagar a foto exige ser o dono da quadra.
 
@@ -218,11 +218,11 @@ O proprietário se cadastra pelo site (`/proprietario/cadastro`, P7 revisada). P
 1. Rodar a migração `supabase/migrations/20261205200000_proprietario_cadastro.sql` (SQL Editor ou `supabase db push`).
 2. Em **Authentication > Sign In / Providers**, deixar **Allow new users to sign up** ligado.
 3. Para as fotos, rodar `supabase/migrations/20261205210000_quadras_foto.sql`.
-4. Para Minhas reservas (mudança #121), rodar `supabase/migrations/20261205220000_minhas_reservas.sql`, que acrescenta o código da reserva.
+4. Para as reservas do cliente (mudança #121), rodar `supabase/migrations/20261205220000_minhas_reservas.sql`, que acrescenta o código da reserva.
 5. Para adicionar endereço às quadras, rodar `supabase/migrations/20261206050000_enderecos_quadras.sql`. As colunas são opcionais e preservam os registros existentes.
-6. Para Minhas reservas, rodar `supabase/migrations/20261206010000_minhas_reservas_so_telefone.sql` antes de publicar a versão do app que consulta reservas pelo telefone.
+6. Para as reservas do cliente, rodar `supabase/migrations/20261206010000_minhas_reservas_so_telefone.sql`, que troca a consulta para só o telefone.
 7. Para o convite (mudança #73), rodar `supabase/migrations/20261206020000_convite_reserva.sql`.
-8. A migration `20261206030000_convidado_ve_reservas.sql` cria `reservas_como_convidado(p_telefone)`, para o convidado encontrar em Minhas reservas os jogos em que confirmou presença. Ela depende da migration do convite.
+8. A migration `20261206030000_convidado_ve_reservas.sql` cria `reservas_como_convidado(p_telefone)`, para o convidado encontrar no "Meu perfil" os jogos em que confirmou presença. Ela depende da migration do convite.
 9. A migration `20261206040000_bloqueios_data.sql` cria os bloqueios por data e atualiza a consulta e a validação de horários. (Ela tinha a versão `20261206030000`, repetida com `convidado_ve_reservas`; ganhou uma versão própria porque o Supabase exige versões únicas.)
 10. Se **Confirm email** estiver ligado, o **Site URL** precisa ser `https://batebola-ufop.github.io/BateBola/` e as **Redirect URLs** precisam incluir `https://batebola-ufop.github.io/BateBola/**`; senão o link do e-mail leva para `localhost`.
 11. Se o painel não permitir editar, ativar/desativar ou remover quadras, rode `supabase/migrations/20261206060000_restaurar_policy_quadras_proprietario.sql`. Ela restaura a policy de escrita do proprietário em `quadras`, sem permitir alterações em quadras de outros proprietários.
@@ -278,5 +278,5 @@ order by a.data, a.hora_inicio, q.nome;
 | RF10 Consultar agendamentos | `agendamentos` (leitura pelo proprietário) e seus índices |
 | RF11 Relatório de locações | Consulta da seção 8 |
 | RF12 Cadastro do proprietário | Gatilho `proprietarios_criar_no_cadastro`, `quadras.proprietario_id` e policies por dono |
-| RF13 Minhas reservas | `consultar_reservas()` |
+| RF13 Reservas do cliente ("Meu perfil") | `consultar_reservas()` |
 | RF14 Convite da reserva | `convidados`, `ver_convite()`, `entrar_no_convite()`, `convidados_do_telefone()` e `reservas_como_convidado()` |

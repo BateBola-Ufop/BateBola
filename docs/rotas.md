@@ -33,8 +33,8 @@ se forem abertas direto pelo endereço (ou a página for recarregada), mostram
 uma mensagem e um botão para voltar às quadras.
 
 O botão **Entrar** no cabeçalho e no menu do avatar abre o modal com nome e
-celular. Ele identifica o jogador na sessão atual e abre **Minhas reservas**
-com a busca pelo telefone já iniciada. **Anunciar minha quadra** dá acesso ao
+celular. Ele identifica o jogador na sessão atual e leva para a lista de quadras;
+as reservas dele ficam no **Meu perfil** (`/perfil`). **Anunciar minha quadra** dá acesso ao
 fluxo do proprietário, que usa e-mail e senha.
 
 ## Proprietário

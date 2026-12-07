@@ -117,7 +117,7 @@ A linha de base original está salva como "Linha de base original (out/2026)" (P
       </task>
     </task>
     <task id="27" name="6. Testes e Qualidade" color="#76a5af" meeting="false" start="2026-11-30" duration="5" complete="0" expand="true">
-      <task id="28" name="6.1 Testes automatizados e funcionais (T34–T38)" color="#76a5af" meeting="false" start="2026-11-30" duration="3" complete="0" expand="true">
+      <task id="28" name="6.1 Testes automatizados e funcionais (T34–T37)" color="#76a5af" meeting="false" start="2026-11-30" duration="3" complete="0" expand="true">
         <depend id="29" type="2" difference="0" hardness="Strong"/>
       </task>
       <task id="29" name="6.2 Correção de defeitos (T39)" color="#76a5af" meeting="false" start="2026-12-03" duration="1" complete="0" expand="true">

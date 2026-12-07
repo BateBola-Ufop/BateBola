@@ -2,7 +2,7 @@
 
 Sistema web para **agendamento de quadras de tênis**, feito em Flutter Web com Supabase.
 
-Clientes consultam as quadras e reservam horários sem precisar criar conta. Proprietários fazem login para cadastrar quadras, acompanhar as reservas e gerar relatórios.
+Clientes consultam as quadras, reservam horários e convidam os amigos sem precisar criar conta. Proprietários fazem login para cadastrar quadras, acompanhar as reservas e gerar relatórios.
 
 > Trabalho prático da disciplina **CSI405 – Gerência de Projetos de Software**
 > Universidade Federal de Ouro Preto (UFOP) · ICEA/DECSI · 2026/2
@@ -17,7 +17,8 @@ Clientes consultam as quadras e reservam horários sem precisar criar conta. Pro
 
 | Parte | Situação |
 |---|---|
-| Telas do cliente: quadras, horários livres, reserva e confirmação | Prontas, ligadas ao Supabase |
+| Telas do cliente: busca, quadras, horários livres, reserva e confirmação | Prontas, ligadas ao Supabase |
+| "Meu perfil" do cliente (entra com nome e celular) e convite para os amigos confirmarem presença | Pronto, ligado ao Supabase |
 | Login do proprietário e área restrita | Pronto |
 | Cadastro do proprietário pelo site, cada um com as próprias quadras | Pronto |
 | Painel do proprietário: cadastrar, editar, desativar e horários de funcionamento | Pronto, ligado ao Supabase |
@@ -31,17 +32,19 @@ O rodapé da aplicação mostra a versão e o commit publicados (por exemplo `Ve
 
 ## ✨ Funcionalidades
 
-### Cliente (sem login)
-- Consultar as quadras disponíveis
+### Cliente (sem senha)
+- Buscar as quadras por cidade, nome e data
 - Ver os horários livres de cada quadra por data
 - Reservar um horário de **1 hora** informando **nome e telefone**
 - Limite de **2 reservas por dia** por telefone
+- Mandar o **link de convite** para até 3 amigos confirmarem presença
+- Entrar com **nome e celular** e ver no **Meu perfil** as próprias reservas e os jogos em que foi convidado
 
 ### Proprietário (com login)
 - Criar a própria conta pelo site (nome do espaço, e-mail e senha)
 - Entrar com e-mail e senha
 - Ver e gerenciar **só as próprias quadras e reservas**
-- Cadastrar, editar e desativar quadras
+- Anunciar a quadra com foto e endereço, editar e desativar
 - Definir os horários de funcionamento
 - Consultar as reservas de cada quadra
 - Gerar **relatório por período**, com as reservas e os clientes
