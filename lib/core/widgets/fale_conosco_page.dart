@@ -69,7 +69,10 @@ class FaleConoscoPage extends StatelessWidget {
   static const _larguraDuasColunas = 900.0;
 
   Future<void> _abrirForum(BuildContext context) async {
-    final forum = Uri.https('github.com', '/BateBola-Ufop/BateBola/issues');
+    final forum = Uri.https(
+      'github.com',
+      '/BateBola-Ufop/BateBola/discussions',
+    );
     if (await launchUrl(forum) || !context.mounted) return;
     mostrarToast(
       context,
@@ -241,8 +244,7 @@ class _PerguntasFrequentes extends StatelessWidget {
   }
 }
 
-/// Cartão de pergunta que abre e fecha a resposta. Começa aberto, como no
-/// Figma.
+/// Cartão de pergunta que abre e fecha a resposta. Começa fechado.
 class _ItemPergunta extends StatefulWidget {
   const _ItemPergunta({required this.pergunta});
 
@@ -253,7 +255,7 @@ class _ItemPergunta extends StatefulWidget {
 }
 
 class _ItemPerguntaState extends State<_ItemPergunta> {
-  bool _aberta = true;
+  bool _aberta = false;
 
   @override
   Widget build(BuildContext context) {

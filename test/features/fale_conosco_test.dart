@@ -38,7 +38,7 @@ void main() {
     const resposta =
         'Abra o link do convite, informe seu nome completo e telefone e '
         'selecione Se juntar ao jogo.';
-    expect(find.text(resposta), findsOneWidget);
+    expect(find.text(resposta), findsNothing);
 
     final pergunta = find.byKey(
       const ValueKey(
@@ -48,11 +48,11 @@ void main() {
     await tester.ensureVisible(pergunta);
     await tester.tap(pergunta);
     await tester.pumpAndSettle();
-    expect(find.text(resposta), findsNothing);
+    expect(find.text(resposta), findsOneWidget);
 
     await tester.tap(pergunta);
     await tester.pumpAndSettle();
-    expect(find.text(resposta), findsOneWidget);
+    expect(find.text(resposta), findsNothing);
   });
 
   testWidgets('em tela estreita empilha as colunas sem estourar', (
