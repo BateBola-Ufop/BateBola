@@ -16,9 +16,6 @@ import '../../../agendamento/data/reservas_do_aparelho.dart';
 import '../../../agendamento/domain/reserva.dart';
 import '../../../agendamento/presentation/pages/confirmacao_page.dart';
 
-/// Quem abriu o "Meu perfil".
-enum TipoPerfil { proprietario, jogador }
-
 /// Jogo do histórico: a reserva e quem participou.
 class JogoDoHistorico {
   const JogoDoHistorico({
@@ -36,6 +33,59 @@ class JogoDoHistorico {
   final String? conviteDe;
 }
 
+/// Junta as reservas guardadas neste aparelho (inclusive as que já
+/// passaram), as reservas do celular de hoje em diante e os jogos em que a
+/// pessoa entrou pelo convite de alguém. O mais recente vem primeiro.
+/// `erro` indica que a consulta ao servidor falhou (a lista pode vir só com
+/// o que está neste aparelho).
+Future<({List<JogoDoHistorico> jogos, bool erro})> carregarHistoricoDeJogos(
+  String telefone,
+) async {
+  final repositorio = AgendamentoRepositorio.atual;
+  final porId = <String, JogoDoHistorico>{};
+  var erro = false;
+  for (final reserva in ReservasDoAparelho.listar()) {
+    if (reserva.telefone == telefone) {
+      porId[reserva.id] = JogoDoHistorico(reserva: reserva);
+    }
+  }
+  try {
+    final minhas = await repositorio.consultarReservas(telefone: telefone);
+    final comoConvidado = await repositorio.reservasComoConvidado(telefone);
+    var amigos = const <String, List<String>>{};
+    try {
+      amigos = await repositorio.convidadosDoTelefone(telefone);
+    } catch (_) {
+      // Sem os convidados, os cartões aparecem sem os amigos.
+    }
+    for (final reserva in minhas) {
+      porId[reserva.id] = JogoDoHistorico(reserva: reserva);
+    }
+    for (final MapEntry(key: id, value: jogo) in porId.entries.toList()) {
+      porId[id] = JogoDoHistorico(
+        reserva: jogo.reserva,
+        amigos: amigos[id] ?? const [],
+      );
+    }
+    for (final reserva in comoConvidado) {
+      porId.putIfAbsent(
+        reserva.id,
+        () => JogoDoHistorico(reserva: reserva, conviteDe: reserva.nomeCliente),
+      );
+    }
+  } catch (_) {
+    erro = true;
+  }
+  final jogos = porId.values.toList()
+    ..sort((a, b) {
+      final porData = b.reserva.horario.data.compareTo(a.reserva.horario.data);
+      return porData != 0
+          ? porData
+          : b.reserva.horario.hora.compareTo(a.reserva.horario.hora);
+    });
+  return (jogos: jogos, erro: erro);
+}
+
 /// "Meu perfil" (Figma 21): identificação à esquerda, "Editar perfil" à
 /// direita e, para o jogador, "Seu histórico de jogos" com um cartão por
 /// jogo e os amigos que aceitaram o convite.
@@ -44,28 +94,20 @@ class JogoDoHistorico {
 /// o cartão tem "Copiar convite"; nos jogos em que ela foi convidada, "Ver
 /// quem vai jogar".
 ///
-/// A mesma tela serve ao proprietário, que não tem jogos: ele vê só os
-/// dados da conta.
+/// O proprietário tem a própria tela: `PerfilProprietarioPage`.
 class MeuPerfilPage extends StatefulWidget {
   const MeuPerfilPage({
     super.key,
-    required this.tipo,
     required this.nome,
     this.telefone,
-    this.email,
     this.onSalvarNome,
   });
 
-  final TipoPerfil tipo;
-
-  /// Nome completo do jogador ou nome do espaço do proprietário.
+  /// Nome completo do jogador.
   final String nome;
 
   /// Celular do jogador (só dígitos): é por ele que as reservas são achadas.
   final String? telefone;
-
-  /// E-mail da conta do proprietário.
-  final String? email;
 
   /// Grava o nome novo do jogador.
   final ValueChanged<String>? onSalvarNome;
@@ -80,12 +122,10 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
   late final _telefone = TextEditingController(
     text: Formatters.phone(widget.telefone ?? ''),
   );
-  late final _email = TextEditingController(text: widget.email ?? '');
 
   List<JogoDoHistorico>? _jogos;
   bool _erroJogos = false;
 
-  bool get _jogador => widget.tipo == TipoPerfil.jogador;
   bool get _alterado => _nome.text.trim() != widget.nome.trim();
 
   @override
@@ -93,67 +133,23 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
     super.initState();
     _nome.addListener(() => setState(() {}));
     final telefone = widget.telefone;
-    if (_jogador && telefone != null) _carregarJogos(telefone);
+    if (telefone != null) _carregarJogos(telefone);
   }
 
   @override
   void dispose() {
     _nome.dispose();
     _telefone.dispose();
-    _email.dispose();
     super.dispose();
   }
 
-  /// Junta as reservas guardadas neste aparelho (inclusive as que já
-  /// passaram), as reservas do celular de hoje em diante e os jogos em que a
-  /// pessoa entrou pelo convite de alguém. O mais recente vem primeiro.
   Future<void> _carregarJogos(String telefone) async {
-    final repositorio = AgendamentoRepositorio.atual;
-    final porId = <String, JogoDoHistorico>{};
-    for (final reserva in ReservasDoAparelho.listar()) {
-      if (reserva.telefone == telefone) {
-        porId[reserva.id] = JogoDoHistorico(reserva: reserva);
-      }
-    }
-    try {
-      final minhas = await repositorio.consultarReservas(telefone: telefone);
-      final comoConvidado = await repositorio.reservasComoConvidado(telefone);
-      var amigos = const <String, List<String>>{};
-      try {
-        amigos = await repositorio.convidadosDoTelefone(telefone);
-      } catch (_) {
-        // Sem os convidados, os cartões aparecem sem os amigos.
-      }
-      for (final reserva in minhas) {
-        porId[reserva.id] = JogoDoHistorico(reserva: reserva);
-      }
-      for (final MapEntry(key: id, value: jogo) in porId.entries.toList()) {
-        porId[id] = JogoDoHistorico(
-          reserva: jogo.reserva,
-          amigos: amigos[id] ?? const [],
-        );
-      }
-      for (final reserva in comoConvidado) {
-        porId.putIfAbsent(
-          reserva.id,
-          () =>
-              JogoDoHistorico(reserva: reserva, conviteDe: reserva.nomeCliente),
-        );
-      }
-    } catch (_) {
-      if (mounted) setState(() => _erroJogos = true);
-    }
+    final historico = await carregarHistoricoDeJogos(telefone);
     if (!mounted) return;
-    final jogos = porId.values.toList()
-      ..sort((a, b) {
-        final porData = b.reserva.horario.data.compareTo(
-          a.reserva.horario.data,
-        );
-        return porData != 0
-            ? porData
-            : b.reserva.horario.hora.compareTo(a.reserva.horario.hora);
-      });
-    setState(() => _jogos = jogos);
+    setState(() {
+      _erroJogos = historico.erro;
+      _jogos = historico.jogos;
+    });
   }
 
   void _salvar() {
@@ -172,11 +168,9 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
     final largura = MediaQuery.sizeOf(context).width;
     final larga = largura >= 900;
     final identificacao = _Identificacao(
-      nome: _jogador ? _nome.text.trim() : widget.nome,
-      linha: _jogador
-          ? Formatters.phone(widget.telefone ?? '')
-          : (widget.email ?? ''),
-      jogos: _jogador ? _jogos?.length : null,
+      nome: _nome.text.trim(),
+      linha: Formatters.phone(widget.telefone ?? ''),
+      jogos: _jogos?.length,
     );
 
     return PageBody(
@@ -198,10 +192,8 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
             const SizedBox(height: AppSpacing.xl),
             _editarPerfil(context),
           ],
-          if (_jogador) ...[
-            const SizedBox(height: AppSpacing.xxl),
-            _historico(context, largura),
-          ],
+          const SizedBox(height: AppSpacing.xxl),
+          _historico(context, largura),
           const SizedBox(height: AppSpacing.xxl),
         ],
       ),
@@ -210,42 +202,23 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
 
   Widget _editarPerfil(BuildContext context) {
     final estilos = Theme.of(context).textTheme;
-    final campos = _jogador
-        ? [
-            AppTextField(
-              key: const Key('perfil-nome'),
-              label: 'Nome completo',
-              hint: 'Digite seu nome completo',
-              controller: _nome,
-              validator: Validators.nomeCompleto,
-            ),
-            AppTextField(
-              key: const Key('perfil-telefone'),
-              label: 'Número de telefone',
-              hint: '',
-              controller: _telefone,
-              readOnly: true,
-              helper: 'É por ele que encontramos suas reservas.',
-            ),
-          ]
-        : [
-            AppTextField(
-              key: const Key('perfil-espaco'),
-              label: 'Nome do espaço',
-              hint: '',
-              controller: _nome,
-              readOnly: true,
-              isRequired: false,
-            ),
-            AppTextField(
-              key: const Key('perfil-email'),
-              label: 'E-mail',
-              hint: '',
-              controller: _email,
-              readOnly: true,
-              isRequired: false,
-            ),
-          ];
+    final campos = [
+      AppTextField(
+        key: const Key('perfil-nome'),
+        label: 'Nome completo',
+        hint: 'Digite seu nome completo',
+        controller: _nome,
+        validator: Validators.nomeCompleto,
+      ),
+      AppTextField(
+        key: const Key('perfil-telefone'),
+        label: 'Número de telefone',
+        hint: '',
+        controller: _telefone,
+        readOnly: true,
+        helper: 'É por ele que encontramos suas reservas.',
+      ),
+    ];
 
     return Form(
       key: _formulario,
@@ -276,30 +249,18 @@ class _MeuPerfilPageState extends State<MeuPerfilPage> {
                     ],
                   ),
           ),
-          if (_jogador) ...[
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                FilledButton(
-                  key: const Key('perfil-salvar'),
-                  onPressed: _alterado ? _salvar : null,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(96, 44),
-                  ),
-                  child: const Text('Salvar'),
-                ),
-              ],
-            ),
-          ] else ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Para mudar esses dados, fale com o suporte pelo Fale conosco.',
-              style: estilos.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              FilledButton(
+                key: const Key('perfil-salvar'),
+                onPressed: _alterado ? _salvar : null,
+                style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+                child: const Text('Salvar'),
               ),
-            ),
-          ],
+            ],
+          ),
         ],
       ),
     );
@@ -561,7 +522,7 @@ class CartaoJogo extends StatelessWidget {
             key: ValueKey('jogo-amigos-${reserva.id}'),
             children: [
               if (amigos.isNotEmpty) ...[
-                _AvataresAmigos(nomes: amigos, maximo: _maximoAvatares),
+                AvataresAmigos(nomes: amigos, maximo: _maximoAvatares),
                 const SizedBox(width: AppSpacing.sm),
               ],
               Expanded(
@@ -600,8 +561,8 @@ class CartaoJogo extends StatelessWidget {
 }
 
 /// Avatares dos amigos, um pouco sobrepostos, com "+N" se passar do máximo.
-class _AvataresAmigos extends StatelessWidget {
-  const _AvataresAmigos({required this.nomes, required this.maximo});
+class AvataresAmigos extends StatelessWidget {
+  const AvataresAmigos({super.key, required this.nomes, required this.maximo});
 
   final List<String> nomes;
   final int maximo;

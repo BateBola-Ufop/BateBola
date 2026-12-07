@@ -22,6 +22,7 @@ import '../../features/auth/presentation/widgets/modal_acesso_proprietario.dart'
 import '../../features/painel/presentation/pages/agendamentos_page.dart';
 import '../../features/painel/presentation/pages/detalhes_agendamento_page.dart';
 import '../../features/perfil/presentation/pages/meu_perfil_page.dart';
+import '../../features/perfil/presentation/pages/perfil_proprietario_page.dart';
 import '../../features/quadras/presentation/pages/anunciar_quadra_page.dart';
 import '../../features/quadras/presentation/pages/editar_quadra_page.dart';
 import '../../features/quadras/presentation/pages/painel_quadras_page.dart';
@@ -353,17 +354,14 @@ GoRouter createAppRouter({Autenticacao? autenticacao}) {
                 auth.logado || jogador.value != null ? null : AppRoutes.quadras,
             builder: (context, state) {
               if (auth.logado) {
-                return MeuPerfilPage(
+                return PerfilProprietarioPage(
                   key: const ValueKey('perfil-proprietario'),
-                  tipo: TipoPerfil.proprietario,
-                  nome: auth.nomeEspaco ?? 'Minha conta',
-                  email: auth.email,
+                  autenticacao: auth,
                 );
               }
               final conta = jogador.value!;
               return MeuPerfilPage(
                 key: ValueKey('perfil-${conta.telefone}'),
-                tipo: TipoPerfil.jogador,
                 nome: conta.nome,
                 telefone: conta.telefone,
                 onSalvarNome: (nome) =>

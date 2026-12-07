@@ -158,13 +158,13 @@ void main() {
     );
     expect(find.text('Relatório de locações'), findsOneWidget);
 
-    // "Meu perfil" abre a tela de perfil, só com os dados da conta.
+    // "Meu perfil" abre o perfil completo do proprietário.
     await _tocar(tester, find.byKey(const Key('avatar')));
     await _tocar(tester, find.byKey(const Key('perfil-avatar')));
-    expect(find.text('Editar perfil'), findsOneWidget);
+    expect(find.text('Dados pessoais'), findsOneWidget);
     expect(find.byKey(const Key('perfil-email')), findsOneWidget);
     expect(find.text('proprietario@exemplo.com'), findsWidgets);
-    expect(find.byKey(const Key('titulo-historico')), findsNothing);
+    expect(find.byKey(const Key('titulo-historico')), findsOneWidget);
   });
 
   testWidgets('T21: o anúncio não passa da primeira etapa sem nome', (
