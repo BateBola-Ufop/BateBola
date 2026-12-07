@@ -5,7 +5,6 @@ import '../layout/page_body.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
-import 'app_footer.dart';
 import 'app_toast.dart';
 
 /// Pergunta frequente: texto fixo, embutido no código.
@@ -61,7 +60,8 @@ const _perguntasProprietarios = [
 ];
 
 /// "Fale conosco" (Figma G01): chamada para o fórum do projeto no GitHub e as
-/// perguntas frequentes de jogadores e proprietários, com o rodapé do site.
+/// perguntas frequentes de jogadores e proprietários. O rodapé do site vem
+/// do `PageBody`.
 class FaleConoscoPage extends StatelessWidget {
   const FaleConoscoPage({super.key});
 
@@ -89,7 +89,6 @@ class FaleConoscoPage extends StatelessWidget {
     const faq = _PerguntasFrequentes();
 
     return PageBody(
-      footer: const AppFooter(),
       child: larga
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
