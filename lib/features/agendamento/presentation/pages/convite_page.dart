@@ -148,6 +148,10 @@ class _ConvitePageState extends State<ConvitePage> {
   /// Espera entre as leituras da lista depois de confirmar.
   static const atrasoReleitura = Duration(milliseconds: 700);
 
+  // Nenhuma variável local é alterada dentro de try/catch e depois lida num
+  // closure (setState): no build web de produção (dart2js), esse padrão
+  // gerava "ReferenceError: t3 is not defined" logo depois de o banco gravar
+  // a presença, e a tela mostrava o erro de conexão.
   Future<void> _confirmar(Convite antes) async {
     if (_enviando) return;
     if (!(_form.currentState?.validate() ?? false)) return;
@@ -157,67 +161,81 @@ class _ConvitePageState extends State<ConvitePage> {
     });
 
     final meuNome = primeiroNome(_nome.text);
-    String? erro;
+    final erro = await _enviar(antes, meuNome);
+    if (!mounted) return;
+    if (erro != null) {
+      // Os campos continuam preenchidos para tentar de novo.
+      _mostrarErro(erro);
+      return;
+    }
+
+    // A presença já está gravada: a tela SEMPRE avança para o estado
+    // confirmado, mesmo que algo falhe ao montar a lista nova.
+    final resultado = await _resultado(antes, meuNome);
+    if (!mounted) return;
+    _mostrarConfirmado(resultado.convite, resultado.minhaLinha);
+    try {
+      await mostrarPresencaConfirmada(context);
+    } catch (e, pilha) {
+      _registrar('modal de presença confirmada', e, pilha);
+    }
+  }
+
+  void _mostrarErro(String mensagem) => setState(() {
+    _enviando = false;
+    _erro = mensagem;
+  });
+
+  void _mostrarConfirmado(Convite convite, int? minhaLinha) => setState(() {
+    _enviando = false;
+    _erro = null;
+    _etapa = EtapaConvite.confirmado;
+    _minhaLinha = minhaLinha;
+    _atual = convite;
+    _convite = Future.value(convite);
+  });
+
+  /// Grava a presença. Devolve a mensagem de erro, ou `null` se deu certo.
+  Future<String?> _enviar(Convite antes, String meuNome) async {
     try {
       await _repositorio.entrarNoConvite(
         codigo: widget.codigo,
         nome: _nome.text,
         telefone: _telefone.text,
       );
+      return null;
     } on AgendamentoException catch (e) {
-      erro = e.mensagem;
       // "Telefone já confirmado" logo depois de enviar: o pedido anterior
       // pode ter sido gravado sem a tela avançar. Se a lista já traz o nome
       // de quem confirmou, é sucesso.
       if (e.codigo == CodigoErroAgendamento.jaConfirmado) {
         final agora = await _lerConvite();
-        if (!mounted) return;
         if (agora != null &&
             agora.convidados.length > antes.convidados.length &&
             agora.convidados.contains(meuNome)) {
-          erro = null;
+          return null;
         }
       }
+      return e.mensagem;
     } catch (e, pilha) {
       _registrar('entrar_no_convite', e, pilha);
-      erro =
-          'Não foi possível confirmar agora. Confira sua conexão e tente de '
-          'novo.';
+      return 'Não foi possível confirmar agora. Confira sua conexão e tente '
+          'de novo.';
     }
-    if (!mounted) return;
-    if (erro != null) {
-      // Os campos continuam preenchidos para tentar de novo.
-      setState(() {
-        _enviando = false;
-        _erro = erro;
-      });
-      return;
-    }
+  }
 
-    // Daqui em diante a presença já está gravada: a tela SEMPRE avança para
-    // o estado confirmado, mesmo que algo falhe ao montar a lista nova.
-    var atualizado = _comMeuNome(antes, meuNome);
-    int? minhaLinha;
+  /// Lista nova e a linha de "Você" nela, depois de confirmar.
+  Future<({Convite convite, int? minhaLinha})> _resultado(
+    Convite antes,
+    String meuNome,
+  ) async {
     try {
-      atualizado = await _listaDepoisDeConfirmar(antes, meuNome);
-      if (!mounted) return;
-      minhaLinha = _linhaDe(atualizado, antes, meuNome);
+      final convite = await _listaDepoisDeConfirmar(antes, meuNome);
+      return (convite: convite, minhaLinha: _linhaDe(convite, antes, meuNome));
     } catch (e, pilha) {
       _registrar('lista depois de confirmar', e, pilha);
-    }
-    if (!mounted) return;
-    setState(() {
-      _enviando = false;
-      _erro = null;
-      _etapa = EtapaConvite.confirmado;
-      _minhaLinha = minhaLinha;
-      _atual = atualizado;
-      _convite = Future.value(atualizado);
-    });
-    try {
-      await mostrarPresencaConfirmada(context);
-    } catch (e, pilha) {
-      _registrar('modal de presença confirmada', e, pilha);
+      final convite = _comMeuNome(antes, meuNome);
+      return (convite: convite, minhaLinha: _linhaDe(convite, antes, meuNome));
     }
   }
 
@@ -460,10 +478,20 @@ class _ConvitePageState extends State<ConvitePage> {
           subtitulo('Preencha seus dados para entrar na lista de jogadores.'),
         ],
         EtapaConvite.confirmado => [
-          const Icon(
-            Icons.check_circle_outline,
-            color: AppColors.success,
-            size: 32,
+          // Figma: check verde sobre um círculo verde-claro.
+          Container(
+            key: const Key('icone-presenca-confirmada'),
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: AppColors.successLight,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_circle_outline,
+              color: AppColors.success,
+              size: 24,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           titulo('Presença ', 'confirmada!', const Key('presenca-confirmada')),
@@ -600,7 +628,10 @@ class _ConvitePageState extends State<ConvitePage> {
       children: [
         Text('Continue no BateBola', style: text.titleSmall),
         const SizedBox(height: AppSpacing.xs),
-        Text('Entre para acompanhar seus jogos e reservas.', style: secundario),
+        Text(
+          'Entre ou crie uma conta para organizar seus próprios jogos.',
+          style: secundario,
+        ),
         const SizedBox(height: AppSpacing.md),
         acessarSite,
         const SizedBox(height: AppSpacing.sm),
@@ -609,9 +640,7 @@ class _ConvitePageState extends State<ConvitePage> {
           onPressed: widget.onEntrar,
           child: const Text('Entrar'),
         ),
-        const SizedBox(height: AppSpacing.xl),
-        const Divider(height: 1),
-        const SizedBox(height: AppSpacing.xl),
+        const SizedBox(height: AppSpacing.xxl),
         Text.rich(
           const TextSpan(
             text: 'Você tem uma ',
@@ -822,7 +851,7 @@ class _ListaConfirmados extends StatelessWidget {
 
     Widget linha(String nome, String? detalhe, {Key? key}) => Padding(
       key: key,
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
         children: [
           _Inicial(nome: nome),
@@ -849,12 +878,15 @@ class _ListaConfirmados extends StatelessWidget {
         Text(vagas, key: const Key('vagas-convite'), style: secundario),
         const SizedBox(height: AppSpacing.sm),
         linha(convite.responsavel, 'Quem reservou'),
-        for (final (i, nome) in convite.convidados.indexed)
+        // Figma: uma linha fina separa os jogadores.
+        for (final (i, nome) in convite.convidados.indexed) ...[
+          const Divider(height: 1),
           linha(
             nome,
             i == minhaLinha ? 'Você' : null,
             key: i == minhaLinha ? const Key('linha-voce') : null,
           ),
+        ],
       ],
     );
   }
