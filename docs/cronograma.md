@@ -1,6 +1,6 @@
 # Cronograma
 
-Resumo do Gerenciamento do Tempo entregue no Moodle. O arquivo do GanttProject fica com a PM.
+Resumo do Gerenciamento do Tempo entregue no Moodle. O arquivo do GanttProject está nesta pasta.
 
 > **Replanejamento registrado em 24/11 (T52, issue #64).** O arquivo editável [Cronograma.gan](Cronograma.gan) e a imagem exportada [Cronograma.png](Cronograma.png) estão nesta pasta. A imagem registra a visualização do cronograma; use o `.gan` para consultar ou editar o plano.
 
@@ -14,11 +14,11 @@ Resumo do Gerenciamento do Tempo entregue no Moodle. O arquivo do GanttProject f
 
 ## Marcos
 
-| Marco | Data planejada | O que precisa estar pronto |
+| Marco | Data planejada | Realizado |
 | --- | --- | --- |
-| M1 – Planejamento concluído | 23/10/2026 | Visão, requisitos, EAP, cronograma, custos, riscos e qualidade (concluído) |
-| M2 – Protótipo funcional | 17/11/2026 (original); 02/12/2026 (replanejado) | Relatório registra protótipo em 03/12 com dados e integração com Supabase em 04/12 |
-| M3 – Entrega no Moodle | 04/12/2026 (planejado); prazo final 06/12/2026 | Data efetiva de envio |
+| M1 – Planejamento concluído | 23/10/2026 | 23/10/2026: visão, requisitos, EAP, cronograma, custos, riscos e qualidade |
+| M2 – Protótipo funcional | 17/11/2026 (original); 02/12/2026 (replanejado) | 03/12/2026 com dados simulados; integração com o Supabase em 04/12/2026 |
+| M3 – Entrega no Moodle | 04/12/2026 (planejado); prazo final 06/12/2026 | 06/12/2026 |
 
 ### Gantt exportado
 

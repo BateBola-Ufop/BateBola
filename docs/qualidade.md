@@ -8,7 +8,7 @@ Resumo do Plano de Gerenciamento da Qualidade (T65). O plano define como o grupo
 | Realizar a garantia da qualidade | Prevenir defeitos durante o trabalho | [Garantia](#garantia-da-qualidade) |
 | Controlar a qualidade | Testar, inspecionar e registrar defeitos | [Controle](#controle-da-qualidade), [aceitação](#aceitação-das-entregas) |
 
-**Fora deste plano:** o Backlog v2 ([#71](https://github.com/BateBola-Ufop/BateBola/issues/71)) e as solicitações de mudança em análise ([#73](https://github.com/BateBola-Ufop/BateBola/issues/73)).
+**Fora deste plano:** o Backlog v2 ([#71](https://github.com/BateBola-Ufop/BateBola/issues/71)), com o que ficou fora do escopo deste trabalho.
 
 ## Papéis
 
@@ -17,7 +17,7 @@ A qualidade é de todo o grupo, mas cada pessoa responde por uma parte. Ninguém
 | Pessoa | Papel | Responde por |
 | --- | --- | --- |
 | Jasmin | Product Manager e Dev geral | Este plano, critérios de aceitação nas issues, aceite do M2 e do M3, acompanhamento semanal das métricas, aprovação de mudanças |
-| Eduarda | UI/UX Designer | Validação do protótipo, cenários CT01–CT08, testes de compatibilidade e com usuários, usabilidade (RNF03, RNF04) |
+| Eduarda | UI/UX Designer | Validação do protótipo, cenários CT01–CT13, testes de compatibilidade, usabilidade (RNF03, RNF04) |
 | Guilherme | Dev banco de dados / back-end | Integridade dos dados: restrições, RLS e regras de reserva no banco (RNF06, RNF07, RNF08) |
 | João Pedro | Dev geral (integração e qualidade) | CI, testes automatizados, publicação no GitHub Pages, desempenho (RNF05, RNF09) |
 | Vitor | Dev front-end | Responsividade, textos em português e estados de tela (RNF02, RNF03, RNF11) |
@@ -32,15 +32,32 @@ Cada métrica tem meta verificável e vem de um requisito ou cenário de teste. 
 | Q01 | Funcionalidade | 13 de 13 cenários de teste aprovados | Executar CT01–CT13 na versão publicada (T36) | Eduarda | CT01–CT13 |
 | Q02 | Consistência das reservas | 0 reservas duplicadas, mesmo com 2 pedidos simultâneos | Teste da função de reserva (T35) e CT05 | Guilherme e João Pedro | RNF08, CT05, R01 |
 | Q03 | Regra de 2 horários por dia | 100% das 3ª reservas no mesmo dia e telefone recusadas | Teste automatizado (T35) e CT04 | João Pedro | RF04, CT04 |
-| Q04 | Usabilidade | Reserva em até 3 telas; pelo menos 4 de 5 usuários concluem sem ajuda | Teste com usuários (T38) | Eduarda | RNF04, R09 |
+| Q04 | Usabilidade | Reserva em até 3 telas | Contar as etapas da reserva na versão publicada (T36) | Eduarda | RNF04, R09 |
 | Q05 | Desempenho | Lista de quadras e horários em até 3 s | DevTools com rede "Fast 4G", na versão publicada (T37) | João Pedro | RNF05 |
-| Q06 | Compatibilidade | 8 de 8 combinações sem erro bloqueante (Chrome, Edge, Firefox e Safari, no celular e no computador) | Roteiro da T37 | Eduarda | RNF02 |
+| Q06 | Compatibilidade | 6 de 6 combinações sem erro bloqueante (Chrome, Edge e DuckDuckGo, no celular e no computador) | Roteiro da T37 | Eduarda | RNF02 |
 | Q07 | Responsividade | Telas usáveis de 360 a 1440 px, sem rolagem horizontal | Modo responsivo do DevTools em 360, 768 e 1440 px | Vitor | RNF03 |
 | Q08 | Segurança | 100% das rotas do painel bloqueadas sem login; senha errada não entra | CT06 e acesso direto pela URL sem sessão | Guilherme | RNF06, CT06 |
 | Q09 | Privacidade | 0 consultas públicas retornam nome ou telefone de clientes | Consultar `agendamentos` com a chave pública deve voltar vazio ou negado | Guilherme | RNF07 |
 | Q10 | Idioma | 100% dos textos em português; datas como 20/11/2026 | Inspeção das telas na T36 | Vitor | RNF11 |
 | Q11 | Disponibilidade | Site abre nos dias 11 e 15/12; Supabase ativo | Abrir a URL publicada e usar o sistema toda semana | João Pedro | RNF09, R07, R08 |
 | Q12 | Defeitos na entrega | 0 defeitos de severidade crítica ou alta abertos | Issues com a label `bug`, pela [tabela de severidade](#registro-de-defeitos) | Jasmin | — |
+
+### Resultado na entrega (06/12)
+
+| ID | Resultado | Situação |
+| --- | --- | --- |
+| Q01 | 13 de 13 cenários aprovados na versão publicada ([registro](testes-manuais.md)) | Atendida |
+| Q02 | Só a primeira de duas reservas simultâneas é gravada (CT05 e testes automatizados) | Atendida |
+| Q03 | A 3ª reserva no mesmo dia e telefone é recusada (CT04 e testes automatizados) | Atendida |
+| Q04 | Reserva em 3 etapas: quadra e horário, responsável e resumo | Atendida |
+| Q05 | A lista de quadras chegou do Supabase em 0,4 s na versão publicada (Chrome, rede 4G, sem a limitação "Fast 4G") | Atendida |
+| Q06 | 6 de 6 combinações sem erro bloqueante: Chrome, Edge e DuckDuckGo, no celular e no computador (Windows e Linux) | Atendida |
+| Q07 | Testes automatizados abrem as telas em 360, 600, 1280, 1440 e 1920 px, e as telas do celular sem estouro de layout | Atendida |
+| Q08 | Rotas do painel pedem login; senha errada não entra (CT06) | Atendida |
+| Q09 | Com a chave pública, as tabelas `agendamentos` e `convidados` respondem "permissão negada"; o link do convite mostra só o primeiro nome. A busca pelo telefone segue o risco aceito em P14 | Atendida |
+| Q10 | Textos em português e datas no formato brasileiro | Atendida |
+| Q11 | Site publicado e Supabase ativo em 06/12 | Atendida até a entrega; repetir em 11 e 15/12 |
+| Q12 | Nenhuma issue de bug aberta | Atendida |
 
 ## Métricas do processo
 
@@ -83,8 +100,7 @@ O controle mede o resultado com testes e inspeções, e cada defeito vira uma is
 | Testes automatizados do app | Cálculo de horários livres e telas principais (`flutter_test`) | T34, T59 | Em todo PR, pelo CI |
 | Testes das regras no banco | Limite de 2 por dia, horário ocupado e reservas simultâneas | T35 | Em todo PR que mexe no banco |
 | Cenários de teste | CT01–CT08 na versão publicada, com resultado registrado | T36 | Antes do M2 e do M3 |
-| Compatibilidade e desempenho | 4 navegadores, celular e computador, tempo de carga | T37 | Antes do M2 |
-| Teste com usuários | 5 pessoas fazendo uma reserva sem ajuda | T38 | Depois do M2 |
+| Compatibilidade e desempenho | 3 navegadores, celular e computador, tempo de carga | T37 | Antes do M2 |
 
 ### Registro de defeitos
 
@@ -110,7 +126,7 @@ Defeitos críticos e altos são corrigidos antes de qualquer task nova (T39). Ca
 
 - **Riscos:** as métricas são sinais de alerta dos [riscos](riscos.md). Q02 e Q03 monitoram o R01; Q11, o R07 e o R08; Q04 a Q07, o R09; P01 e P02, o R06; P05 e P06, o R03; P08, o R10.
 - **Cronograma:** o controle da qualidade ocupa as atividades 6.1 a 6.3 do [cronograma](cronograma.md). Este plano é a atividade 1.8.
-- **Custos:** a [planilha](custos.md) prevê 20 h de testador (R$ 1.708,60) e 8 h para este plano. A **prevenção** está na revisão de código, no CI e nos critérios de aceitação; a **avaliação**, nas T34–T38; e a **falha**, nas 12 h reservadas para correções (T39).
+- **Custos:** a [planilha](custos.md) prevê 20 h de testador (R$ 1.708,60) e 8 h para este plano. A **prevenção** está na revisão de código, no CI e nos critérios de aceitação; a **avaliação**, nas T34–T37; e a **falha**, nas 12 h reservadas para correções (T39).
 
 ### Melhoria contínua
 

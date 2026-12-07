@@ -2,7 +2,7 @@
 
 Sistema de Agendamento de Quadras de Tênis · dados de desenvolvimento e de testes de integração
 
-Este seed é para o schema v1 (`nome_cliente` e `telefone_cliente` dentro de `agendamentos`). O schema está descrito em [schema-v1.md](schema-v1.md).
+Este seed é para o schema v1 (`nome_cliente` e `telefone_cliente` dentro de `agendamentos`). O schema está descrito em [schema_bate_bola.md](schema_bate_bola.md).
 
 ## 1. Como usar
 

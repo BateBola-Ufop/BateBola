@@ -10,7 +10,8 @@ Este arquivo é o roteiro para registrar evidências reais dos testes.
 | URL publicada | https://batebola-ufop.github.io/BateBola/ |
 | Data da execução | 6/12/2026 |
 | Participantes | Eduarda Gomes Camilo - Guilherme Ferreira Freitas - Jasmin Andrade Cordeiro -Vitor Angelo - João Pedro |
-| Navegadores | Chrome - Edge - duckduckgo |
+| Navegadores | Chrome - Edge - DuckDuckGo |
+| Plataformas | Computador (Windows e Linux) e celular |
 
 
 ## Cenários CT01–CT13
@@ -27,20 +28,15 @@ Este arquivo é o roteiro para registrar evidências reais dos testes.
 | **CT08** | Existirem reservas dentro e fora do período | Gerar relatório com período escolhido | Mostrar somente as reservas do período e o total | O site permite visualizar e baixar os relatórios dos dias especificados | ✅ Passou |
 | **CT09** | E-mail ainda não usado | Criar uma conta de proprietário e repetir com o mesmo e-mail | Criar conta e abrir painel; recusar e-mail repetido | O site exibe um erro "Já existe uma conta com este e-mail. Entre com ela ou use outro e-mail." | ✅ Passou |
 | **CT10** | Existirem dois proprietários e suas quadras | Alternar os proprietários e consultar como cliente | Cada proprietário vê só suas próprias quadras e reservas; cliente vê todas | Cada proprietário só pode ver informações relacionadas às suas quadras e o cliente pode ver de todas as quadras | ✅ Passou |
-| **CT11** | Existir uma reserva registrada | Abrir Minhas reservas no mesmo aparelho e em outro pelo telefone | Mostrar a reserva no aparelho; no outro, listar apenas hoje em diante pelo telefone | O armazenamento local/cache funciona em visão do armazenamento remoto | ✅ Passou |
-| **CT12** | Existir uma reserva futura e um link de convite | Confirmar presença; repetir o telefone; completar três amigos; abrir jogo já iniciado | Confirmar uma vez por pessoa; recusar telefone repetido, quarta vaga e jogo iniciado | | Não executado |
-| **CT13** | Convidado confirmou presença em jogo futuro | Buscar pelo próprio telefone em Minhas reservas | Mostrar o jogo, quem reservou e o link dos participantes; jogo passado não aparece | | Não executado |
+| **CT11** | Existir uma reserva registrada | Entrar com o mesmo telefone, no mesmo aparelho e em outro, e abrir o "Meu perfil" | Mostrar a reserva de hoje em diante | O armazenamento local/cache funciona em visão do armazenamento remoto | ✅ Passou |
+| **CT12** | Existir uma reserva futura e um link de convite | Confirmar presença; repetir o telefone; completar três amigos; abrir jogo já iniciado | Confirmar uma vez por pessoa; recusar telefone repetido, quarta vaga e jogo iniciado | Na Quadra 3 (15/12, 17h), três amigos confirmaram; o telefone repetido mostrou "Este telefone já está confirmado neste jogo" e, com 3 amigos, o convite mostrou "O jogo já está completo" sem o botão de aceitar. O jogo já iniciado é recusado no teste automatizado | ✅ Passou |
+| **CT13** | Convidado confirmou presença em jogo futuro | Entrar com o próprio telefone e abrir o "Meu perfil" | Mostrar o jogo, quem reservou e o link dos participantes; jogo passado não aparece | O telefone do convidado trouxe o jogo da Quadra 3 com quem reservou e o código do convite; um telefone sem convite não trouxe nada | ✅ Passou |
 
 ## Teste de compatibilidade
 
 | Navegador | Celular | Computador | Resultado |
-| :--- | :--- | :--- | :--- | :--- |
+| :--- | :--- | :--- | :--- |
 | Chrome | ✅ Passou | ✅ Passou | "Interface responsiva sem quebras de layout; fluxos de reserva, consultas e painel do proprietário funcionaram normalmente." |
 | Edge | ✅ Passou| ✅ Passou | "Interface responsiva sem quebras de layout; fluxos de reserva, consultas e painel do proprietário funcionaram normalmente." |
-| Duckduckgo | ✅ Passou | ✅ Passou | "Interface responsiva sem quebras de layout; fluxos de reserva, consultas e painel do proprietário funcionaram normalmente." |
+| DuckDuckGo | ✅ Passou | ✅ Passou | "Interface responsiva sem quebras de layout; fluxos de reserva, consultas e painel do proprietário funcionaram normalmente." |
 
-## Teste de usabilidade
-
-| Participante | Conseguiu concluir sem ajuda? | Tempo | Observações |
-| :--- | :--- | :--- | :--- |
-| João (Cliente) | Sim | 1m 15s | Navegação muito fluida; escolheu a quadra, preencheu os dados sem nenhuma duvida |

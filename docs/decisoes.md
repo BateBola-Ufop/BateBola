@@ -18,9 +18,12 @@ Aprovadas pelo grupo em 24/11/2026 (task T50, issue #62). Para mudar uma decisã
 | 12 | Testes | `flutter_test` + `mocktail` e testes da função no banco | CT04 e CT05 dependem das regras do banco |
 | 13 | CI/CD | GitHub Actions: análise e testes em cada PR, publicação no Pages a cada merge | Publicar cedo e sempre reduz o risco R08 |
 
-## Pendente
+## O que mudou na implementação
 
-- Canal de comunicação do grupo (WhatsApp, Discord ou Slack).
+- **Estado (decisão 3):** o Riverpod não foi usado. O estado ficou simples, com `ValueNotifier` e o estado das próprias telas, sem precisar de outro pacote.
+- **Testes (decisão 12):** no lugar do `mocktail`, os testes usam o repositório simulado (`DadosSimulados`), que segue as mesmas regras do banco (limite de 2 por dia, horário ocupado, 30 dias de antecedência).
+- **Exportar relatório (decisão 11):** o CSV opcional (T33) foi entregue.
+- **Comunicação:** WhatsApp e Slack no dia a dia e Google Meet nas reuniões.
 
 ## Pontos de atenção
 
